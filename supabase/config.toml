@@ -1,0 +1,2 @@
+[functions.faceid-gateway]
+verify_jwt = true

@@ -1,0 +1,137 @@
+FACE ID TAEKWONDO UIT - V4.1 (DOI GOOGLE SHEET TRONG APP)
+======================================================
+BAN NAY DANH CHO BAN: CHUA CAI V3/V4, DUNG GOOGLE SHEET HKI CU,
+NHUNG DANG KY LAI FACE ID TU DAU (KHONG PHAI KHOI PHUC DATA FACE ID CU).
+
+CHUC NANG MOI
+- Manager vao Google Sheets > "Đổi Google Sheet (quản lý)".
+- Dan LINK Sheet moi + ten tab, KIEM TRA (khong ghi), XAC NHAN DOI.
+- Tat ca laptop dung Sheet moi tren Cloud ngay sau khi doi, khong can chinh config.json.
+- Tai khoan chi diem danh khong co quyen doi Sheet (Cloud cung tu choi).
+- Du lieu, lich su Google Sheet cu GIU NGUYEN. Cac ban Face ID van o Supabase.
+- Co bang lich su doi Sheet tren Supabase.
+
+A. CAI LAN DAU, KHONG CAN CAI V3/V4
+--------------------------------
+1. Giai nen ZIP V4.1 vao vi tri moi, vi du C:\FaceID_UIT_V41.
+2. Vao https://supabase.com/dashboard > du an Supabase da tao truoc day.
+   Neu truoc day chi dung Cloud Sync V2 (Storage), CO THE DUNG LAI DU AN NAY.
+   Neu da co bang tk_face_state V3/V4 chua Face ID THAT: DUNG LAI va kiem tra,
+   KHONG xoa/reset bang. V4 snapshot khong tu dong giai ma V3.
+3. Supabase > SQL Editor > New query. Chay DUNG THU TU:
+   supabase\migrations\001_cloud_gateway.sql
+   supabase\migrations\002_login_and_versioned_backups.sql
+   supabase\migrations\003_sheet_switch_manager.sql
+   Moi file: mo bang Notepad, Ctrl+A, Ctrl+C, dan vao SQL Editor, Run.
+   Neu 001/002 da chay truoc, khong can chay lai; chay 003.
+   SQL 003 TỰ chọn Sheet cũ: REPLACE_WITH_YOUR_SHEET_ID,
+   tab HKI. SQL KHONG CHINH SUA noi dung Google Sheet.
+4. Kiem tra trong SQL Editor (chi doc):
+   select spreadsheet_id,tab_name,version from public.tk_sheet_settings;
+   Phai hien Sheet ID cu + HKI + version 1 (neu chua tung doi).
+
+B. GOOGLE SERVICE ACCOUNT + SECRETS (CHI QUAN LY LAM 1 LAN)
+---------------------------------------------------------
+1. Su dung Service Account cu dang co quyen EDITOR tren Google Sheet HKI cu.
+2. Supabase > Edge Functions > Secrets, dat cac gia tri sau:
+   GOOGLE_SERVICE_ACCOUNT_JSON_B64 = Base64 cua file credentials.json
+   FACEID_DATA_KEY_B64 = khoa 32 byte tao 1 LAN, dung lai ve sau
+   SHEET_NAME_COLUMN = A
+   SHEET_ID_COLUMN = B
+   SHEET_PERSON_START_ROW = 6
+   SHEET_DATE_HEADER_ROW = 5
+   SHEET_DATE_START_COLUMN = C
+   LUU Y: SHEET_ID/SHEET_TAB secret CU khong con duoc dung de chon Sheet
+   khi da dung V4.1. Bang tk_sheet_settings la nguon chon Sheet duy nhat.
+3. Tao GOOGLE_SERVICE_ACCOUNT_JSON_B64: Mo PowerShell TRONG THU MUC
+   CHUA credentials.json va chay:
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\credentials.json))) | Set-Clipboard
+   Paste vao Value cua secret GOOGLE_SERVICE_ACCOUNT_JSON_B64.
+   Base64 KHONG PHAI MA HOA: TUYET DOI KHONG CHIA SE gia tri nay.
+4. Tao FACEID_DATA_KEY_B64 neu CHUA TUNG TAO KHOA CHO V4:
+   $bytes = New-Object byte[] 32
+   $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+   $rng.GetBytes($bytes)
+   $rng.Dispose()
+   [Convert]::ToBase64String($bytes) | Set-Clipboard
+   Paste vao Value secret FACEID_DATA_KEY_B64.
+   LUONG DU LIEU FACE ID PHU THUOC KHOA NAY; LUU AN TOAN va KHONG DOI.
+   Neu da co khoa V4 va data hien tai, DUNG LAI KHOA CU.
+
+C. DEPLOY CLOUD
+--------------
+1. Supabase > Edge Functions > Deploy a new function > Via Editor.
+2. Dat ten CHINH XAC: faceid-gateway.
+3. Mo file supabase\functions\faceid-gateway\index.ts bang Notepad,
+   sao chep TOAN BO ma nguon, dan vao Editor, bam Deploy function.
+4. Neu da co Edge Function faceid-gateway, vao Function do > Edit code,
+   thay bang ban V4.1, Deploy updates (khong tao function trung ten).
+5. Bat "Verify JWT" (co the nam o tab Details/Settings); V4.1 kiem tra
+   them JWT Supabase Auth + role manager/attendance trong Edge Function.
+
+D. TAO TAI KHOAN DUOC PHEP DANG NHAP
+-----------------------------------
+1. Supabase > Authentication > Users > Add user. Tao EMAIL + mat khau.
+2. Supabase > SQL Editor: cap role manager cho email ban vua tao:
+
+   insert into public.tk_app_users(user_id,role,active)
+   select id,'manager',true from auth.users
+   where lower(email)=lower('admin@example.com')
+   on conflict(user_id) do update set role=excluded.role,active=true;
+
+   THAY admin@example.com BANG EMAIL THUC TE.
+3. Tai khoan chi diem danh: thay 'manager' thanh 'attendance'.
+4. Tai khoan KHONG duoc cap trong tk_app_users KHONG SU DUNG APP DUOC.
+
+E. APP TREN LAPTOP QUAN LY
+-------------------------
+1. Mo APP_WINDOWS\cloud_public_config.json bang Notepad, dien:
+   url = Project URL (https://...supabase.co)
+   publishable_key = sb_publishable_... (KEY CONG KHAI)
+   Khong bo mat khau/secret_key vao day.
+2. APP_WINDOWS\config.json da dung ID Sheet CU + HKI, KHONG PHAI SUA.
+3. Khong copy faces.json CU: BAN MUON DANG KY FACE ID LAI TU DAU.
+4. Windows: cai Python 3.12, chay APP_WINDOWS\1_CAI_DAT_MOT_LAN.bat.
+5. Nhan dup APP_WINDOWS\2_MO_APP.vbs > Dang nhap bang tai khoan manager.
+6. Vao tab Google Sheets > "Kiểm tra kết nối Cloud & Sheet".
+7. Dang ky 1 Face ID test voi MSSV GIONG tren Sheet cu, thu diem danh.
+   Theo doi Google Sheets: GHI 1 dung MSSV, dung ngay, khong xoa lich su cu.
+8. Neu GUI khong mo, chay MO_APP_CO_HIEN_LOI.bat de xem loi.
+
+F. DOI GOOGLE SHEET SAU NAY (KHONG CAN SUA CONFIG TUNG MAY)
+----------------------------------------------------------
+1. Chuan bi Google Sheet MOI voi cau truc:
+   A = Ho ten, B = MSSV; hang 5 tu cot C = ngay (VD 27/10/2026);
+   nguoi tap tu hang 6; khong co MSSV trung. Co the sao chep danh sach.
+2. Mo Google Sheet moi > Share > chia se quyen EDITOR cho EMAIL Service Account.
+3. Tren may quan ly, DUNG CAMERA tren may do va bao quan ly cac may khac
+   tam dung diem danh; dang nhap bang role manager.
+4. Tab Google Sheets > "Đổi Google Sheet (quản lý)".
+5. Dan URL bang moi, nhap ten tab chinh xac (VD HKII).
+6. "1. KIỂM TRA SHEET MỚI": chi doc, xac minh Service Account, ten tab,
+   cot ngay va MSSV khong trung. Khong sua du lieu nao.
+7. Kiem tra so nguoi trong thong bao > "2. XAC NHAN DOI" > Yes.
+8. Dung tab Google Sheets > "Kiểm tra kết nối Cloud & Sheet".
+   Nut "Mở Google Sheet" se lay link moi truc tiep tu Cloud.
+9. Laptop khac (V4.1): sau khoang 15 giay khi app mo va co Internet se
+   cap nhat ten tab; tung yeu cau diem danh lay Sheet dich tu Cloud.
+   KHONG can sua cloud_public_config.json, config.json hay cai lai app.
+10. NEU MUON QUAY LAI SHEET CU: lam lai F4-F7, dan URL Sheet cu va tab HKI.
+    Bang tk_sheet_settings_history ghi lai moi lan chuyen, nhung KHONG hoan
+    tac cac diem danh da ghi vao Sheet khac trong khoang thoi gian do.
+
+G. DONG GOI EXE CHO LAPTOP KHAC
+-----------------------------
+1. Tren Windows co Python 3.12, APP_WINDOWS\TAO_EXE_CLOUD.bat.
+2. Sau khi thanh cong, thu toan bo thu muc
+   APP_WINDOWS\dist\FaceID_Taekwondo_UIT\ tren mot laptop KHAC.
+3. Chia se zip TOAN BO thu muc dist\FaceID_Taekwondo_UIT, KHONG chi EXE.
+4. TUYET DOI KHONG kem: credentials.json, faces.json, faces.json.enc,
+   data\local_backups, token, mat khau, FACEID_DATA_KEY_B64.
+5. Thanh vien mo FaceID_Taekwondo_UIT.exe > nhap email va mat khau
+   da duoc cap role trong Supabase, sau do app tu dong dong bo Face ID.
+
+QUAN TRONG: CHUA KIEM THU TREN SUPABASE / GOOGLE SHEET THAT CUA BAN.
+Da qua bo unit test va kiem tra syntax, day la ban BETA.
+Dot doi Sheet nen duoc lam GIUA CAC BUOI TAP, khong doi khi dang diem danh.
+Khong co mang thi khong dang nhap/ghi Sheet/dong bo duoc.

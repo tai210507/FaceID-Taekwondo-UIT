@@ -1,0 +1,26 @@
+# NEVER commit service account credentials, private keys, biometric templates, auth sessions
+**/credentials.json
+**/service-account*.json
+**/*private_key*.json
+**/*.pem
+**/.env
+**/.env.*
+!**/.env.example
+**/cloud_config.json
+**/gateway_config.json
+**/config.json
+**/cloud_public_config.json
+**/data/*
+!**/data/README.txt
+**/models/*.onnx
+**/PHAT_HANH/
+**/dist/
+**/build/
+**/*.spec
+**/*.exe
+**/*.log
+**/__pycache__/
+**/*.py[cod]
+.DS_Store
+Thumbs.db
+.venv/

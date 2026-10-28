@@ -1,0 +1,19 @@
+{
+  "spreadsheet_id": "REPLACE_WITH_YOUR_SHEET_ID",
+  "worksheet_name": "HKI",
+  "name_column": "A",
+  "student_id_column": "B",
+  "name_start_row": 6,
+  "date_header_row": 5,
+  "date_start_column": "C",
+  "day_only_month": "",
+  "auto_create_date": true,
+  "camera_index": 0,
+  "recognition_threshold": 0.5,
+  "second_best_margin": 0.05,
+  "frames_required": 4,
+  "timezone": "Asia/Ho_Chi_Minh",
+  "ai_fps": 8,
+  "preview_fps": 10,
+  "preview_width": 560
+}

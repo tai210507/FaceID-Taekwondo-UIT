@@ -1,0 +1,6 @@
+opencv-python>=4.10,<5
+numpy>=1.26,<3
+Pillow>=10,<13
+tzdata>=2025.1
+requests>=2.31,<3
+cryptography>=42,<47

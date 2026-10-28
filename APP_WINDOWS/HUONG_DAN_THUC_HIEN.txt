@@ -1,0 +1,21 @@
+FACE ID TAEKWONDO UIT V4.4 - TAO BO ZIP EXE DE TAI LEN GOOGLE DRIVE
+
+BUOC 1: Giai nen BO_TAO_EXE_DRIVE.zip len laptop QUAN LY (Windows).
+BUOC 2: Trong APP_WINDOWS, chay TAO_GOI_CHO_MAY_KHAC.bat.
+BUOC 3: Neu duoc hoi, dan duong dan APP_WINDOWS dang chay Face ID thanh cong
+        (noi co cloud_public_config.json da dien Supabase URL va Publishable Key).
+        Ban cung co the nhap hai thong tin CONG KHAI tu Supabase.
+BUOC 4: Bam Enter de xac nhan. Can Python 3.12, Internet va mot lan cai PyInstaller.
+        Cong cu se sao chep URL/Publishable Key, nap 2 model AI, tao EXE va nen ZIP.
+BUOC 5: Lay file:
+        APP_WINDOWS\PHAT_HANH\FaceID_Taekwondo_UIT_V44_CHI_DANG_NHAP.zip
+BUOC 6: Ban co the tai ZIP NAY len Google Drive va chia se cho thanh vien duoc cap quyen.
+
+THANH VIEN: Tai ZIP tu Drive -> Extract All -> mo FaceID_Taekwondo_UIT.exe
+           -> dang nhap email/mat khau da duoc quan ly cap trong Supabase.
+Khong can cai Python tren may thanh vien, khong can credentials.json.
+
+CANH BAO: KHONG dua credentials.json, faces.json.enc, tai khoan, mat khau,
+           file Supabase Secrets hay thu muc data laptop quan ly len Drive.
+
+Neu gap loi dong goi, chup lai toan bo loi tren man hinh cmd, khong gui mat khau.

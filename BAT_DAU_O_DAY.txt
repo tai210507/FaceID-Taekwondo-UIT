@@ -1,0 +1,10 @@
+FACE ID TAEKWONDO UIT V4.4 - BO DONG GOI CHO DRIVE (DA SUA LOI)
+
+1. Giai nen ZIP tren may QUAN LY co Python 3.12.
+2. Mo APP_WINDOWS -> nhap dup TAO_GOI_CHO_MAY_KHAC.bat.
+3. Neu duoc hoi, dan duong dan APP_WINDOWS cua app dang chay tot.
+4. Cho cong cu tao EXE Windows va nen ZIP.
+5. Chi upload: APP_WINDOWS\PHAT_HANH\FaceID_Taekwondo_UIT_V44_CHI_DANG_NHAP.zip len Google Drive.
+6. May khac: Tai ZIP, giai nen, mo FaceID_Taekwondo_UIT.exe va dang nhap.
+
+Khong gui credentials.json, Face ID local, hay mat khau len Drive.
