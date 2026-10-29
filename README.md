@@ -6,6 +6,29 @@ Mã nguồn ứng dụng điểm danh nội bộ Windows: Python/Tkinter, OpenCV
 
 Người được mời vào repository có thể clone, sửa file, chạy thử và gửi Pull Request. Để người dùng thông thường chỉ cần mở EXE và đăng nhập, người quản lý phải đóng gói riêng trên Windows bằng công cụ tạo EXE của dự án.
 
+## Kết nối Supabase trên máy mới (không cần credentials.json)
+
+Ứng dụng đọc `APP_WINDOWS/cloud_public_config.json` khi đăng nhập. **File này cần có trong bản source clone về hoặc bộ EXE phát hành**; `cloud_public_config.example.json` chỉ là mẫu và không được chương trình tự đọc.
+
+Trên laptop quản lý đang chạy tốt:
+
+1. Mở `APP_WINDOWS/cloud_public_config.json` (hoặc tạo từ `cloud_public_config.example.json`).
+2. Kiểm tra file chỉ có đúng hai trường `url` và `publishable_key`, với URL `https://<project-ref>.supabase.co` và khóa bắt đầu `sb_publishable_`.
+3. Sao chép **chỉ file cấu hình công khai** này vào `APP_WINDOWS/` của repository đã clone.
+4. Kiểm tra `GitHub Desktop → Changes`: chỉ thêm `APP_WINDOWS/cloud_public_config.json`, không thêm `credentials.json`, `faces.json`, `.env`, token, mật khẩu hay `sb_secret_`.
+5. `Commit` và `Push origin`. Khi clone trên máy khác, file cấu hình sẽ có sẵn và người được cấp tài khoản có thể đăng nhập.
+
+Ví dụ (thay bằng Publishable Key thật của dự án):
+
+```json
+{
+  "url": "https://YOUR-PROJECT-REF.supabase.co",
+  "publishable_key": "sb_publishable_PASTE_YOUR_PUBLIC_KEY_HERE"
+}
+```
+
+**Lưu ý:** Publishable Key là khóa công khai của ứng dụng khách; bảo mật thực sự phải do Supabase Auth, RLS và Edge Function kiểm tra quyền. **Không bao giờ đưa Google Service Account JSON vào GitHub.** Kết nối Google Sheets được thực hiện trong Supabase Edge Function bằng Secrets phía máy chủ.
+
 ## Cấu hình máy phát triển
 
 1. Cài Python 3.12 trên Windows.
