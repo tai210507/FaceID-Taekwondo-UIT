@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, Camera, Check, ChevronRight, FileSpreadsheet, ExternalLink, ScanFace, Sparkles, Wifi, X } from "lucide-react";
+import { Activity, ArrowUpRight, Camera, Check, ChevronRight, FileSpreadsheet, ExternalLink, ScanFace, Sparkles, UserPlus, Users, Wifi, X } from "lucide-react";
 import { Button, Panel, classNames } from "../components/ui.jsx";
 
 export function Overview({ state, frame, working, onStart, onStop, onCapture, onRegister, onOpenPeople, onOpenSheet }) {

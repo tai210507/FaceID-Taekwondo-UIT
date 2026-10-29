@@ -257,6 +257,14 @@ function App() {
     setConsent(false);
   }
 
+  async function addPersonToSheet(event) {
+    event.preventDefault();
+    const studentId = registerId.trim();
+    const name = registerName.trim();
+    const queued = await perform("sync_person_from_form", studentId, name, "form");
+    if (!queued && queued === false) notify("Đang đồng bộ người khác. Vui lòng thử lại sau.", "error");
+  }
+
   async function registerAndSyncPerson(event) {
     event.preventDefault();
     const studentId = registerId.trim();
@@ -469,6 +477,7 @@ function App() {
               setRegisterName={setRegisterName}
               consent={consent}
               setConsent={setConsent}
+              onAddToSheet={addPersonToSheet}
               onRegisterAndSync={registerAndSyncPerson}
               onRefresh={() => perform("refresh_people")}
               onDelete={deleteSelectedPeople}

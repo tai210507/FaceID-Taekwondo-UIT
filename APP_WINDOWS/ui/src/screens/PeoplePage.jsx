@@ -1,7 +1,7 @@
 import { Camera, CheckCircle2, FileSpreadsheet, Plus, RefreshCw, Search, ScanFace, Trash2 } from "lucide-react";
 import { Button, Field, Panel, classNames } from "../components/ui.jsx";
 
-export function PeoplePage({ state, visiblePeople, search, setSearch, selectedIds, onTogglePerson, onToggleVisible, registerId, setRegisterId, registerName, setRegisterName, consent, setConsent, onRegisterAndSync, onRefresh, onDelete }) {
+export function PeoplePage({ state, visiblePeople, search, setSearch, selectedIds, onTogglePerson, onToggleVisible, registerId, setRegisterId, registerName, setRegisterName, consent, setConsent, onAddToSheet, onRegisterAndSync, onRefresh, onDelete }) {
   return (
     <div className="mt-7 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -94,9 +94,14 @@ export function PeoplePage({ state, visiblePeople, search, setSearch, selectedId
                 <input type="checkbox" className="mt-1 accent-blue-600" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
                 Người đăng ký đã đồng ý lưu và sử dụng mẫu sinh trắc khuôn mặt để điểm danh.
               </label>
-              <Button className="w-full" icon={Camera} type="submit" disabled={!state.isManager || state.sheetSyncBusy || Boolean(state.cameraMode) || !consent}>
-                Thêm vào Sheet & mở camera
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="secondary" className="flex-1" icon={FileSpreadsheet} type="button" onClick={onAddToSheet} disabled={!state.isManager || state.sheetSyncBusy || Boolean(state.cameraMode) || !consent}>
+                  Thêm vào Sheet
+                </Button>
+                <Button className="flex-1" icon={Camera} type="button" onClick={onRegisterAndSync} disabled={!state.isManager || state.sheetSyncBusy || Boolean(state.cameraMode) || !consent}>
+                  Đăng ký Face ID
+                </Button>
+              </div>
             </form>
           </Panel>
         </div>
