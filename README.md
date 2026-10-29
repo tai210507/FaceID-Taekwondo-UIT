@@ -1,6 +1,6 @@
 # Face ID Taekwondo UIT — V4.5
 
-Ứng dụng **điểm danh tập luyện nội bộ Taekwondo UIT trên Windows** bằng camera và nhận diện khuôn mặt. Chương trình sử dụng Python/Tkinter, OpenCV YuNet + SFace, Supabase Auth/Edge Function để đăng nhập và đồng bộ Face ID, và Google Sheets để ghi điểm danh theo MSSV và ngày.
+Mã nguồn ứng dụng điểm danh nội bộ Windows: giao diện React + Tailwind CSS chạy trong pywebview, với Python/OpenCV cho xử lý camera, Supabase Auth + Edge Function và Google Sheets.
 
 > **Lưu ý:** Repository này là **mã nguồn để phát triển**, không phải bộ EXE đã đóng gói. Người tải source cần cài Python và thư viện. Người chỉ muốn mở EXE và đăng nhập cần tải **ZIP phát hành Windows** do quản lý tạo riêng.
 
@@ -132,7 +132,12 @@ Kết quả mong đợi là `AI MODELS READY`. Sau bước này, thư mục `mod
 3. Nhấn **ĐĂNG NHẬP VÀ ĐỒNG BỘ**.
 4. Khi thành công, app mở giao diện điểm danh và đồng bộ Face ID từ Cloud.
 
-**Lưu ý:** Tài khoản phải tồn tại trong Supabase Auth **và có quyền trong `tk_app_users`**. Có email/mật khẩu hợp lệ nhưng chưa được cấp quyền thì chưa thể dùng app. Lần đầu đồng bộ cần Internet và có thể lâu hơn các lần tiếp theo.
+1. Cài Python 3.12 trở lên trên Windows.
+2. Tại `APP_WINDOWS`, tạo bản sao `config.example.json` thành `config.json` và `cloud_public_config.example.json` thành `cloud_public_config.json`.
+3. Trong `cloud_public_config.json`, điền **chỉ** Supabase Project URL và khóa `sb_publishable_...` của môi trường phát triển. Tuyệt đối không điền `sb_secret_...` hay `service_role`.
+4. Trong `config.json`, thay `REPLACE_WITH_YOUR_SHEET_ID` bằng Google Sheet ID khi cần; tên tab mặc định `HKI`.
+5. Chạy `1_CAI_DAT_MOT_LAN.bat`, rồi `2_MO_APP.vbs`. Mô hình AI có thể cần tải riêng qua `prepare_models.py`.
+6. Giao diện React đã được build trong `APP_WINDOWS/ui/dist`. Khi sửa giao diện, cài Node.js LTS, chạy `npm ci` rồi `npm run build` trong `APP_WINDOWS/ui`.
 
 ## 6. Kiểm tra Face ID và Google Sheets
 

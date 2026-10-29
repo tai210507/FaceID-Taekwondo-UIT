@@ -4,3 +4,4 @@ Pillow>=10,<13
 tzdata>=2025.1
 requests>=2.31,<3
 cryptography>=42,<47
+pywebview>=6,<7
