@@ -9,7 +9,9 @@
 **/cloud_config.json
 **/gateway_config.json
 **/config.json
-**/cloud_public_config.json
+# Chỉ chứa Supabase Project URL và sb_publishable_... (khóa CÔNG KHAI).
+# File này được theo dõi để máy khác có thể đăng nhập ngay.
+# TUYỆT ĐỐI không đặt sb_secret_, service_role, credentials.json hoặc mật khẩu vào đây.
 **/data/*
 !**/data/README.txt
 **/models/*.onnx
