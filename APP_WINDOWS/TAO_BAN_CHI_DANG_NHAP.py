@@ -185,8 +185,8 @@ QUAN TRONG:
 def main():
     if os.name!='nt':
         raise RuntimeError('Phai chay tren WINDOWS de tao duoc Windows EXE (khong tao tu Linux).')
-    if sys.version_info[:2]!=(3,12):
-        raise RuntimeError('Yeu cau Python 3.12 tren laptop quan ly.')
+    if sys.version_info < (3,12):
+        raise RuntimeError('Yeu cau Python 3.12 tro len tren laptop quan ly.')
     info=config_interactive()
     say('\n[1/4] Cai cong cu dong goi PyInstaller va thu vien...')
     run([sys.executable,'-m','pip','install','-r','requirements.txt'])

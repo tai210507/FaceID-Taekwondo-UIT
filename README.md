@@ -31,7 +31,7 @@ Ví dụ (thay bằng Publishable Key thật của dự án):
 
 ## Cấu hình máy phát triển
 
-1. Cài Python 3.12 trên Windows.
+1. Cài Python 3.12 trở lên trên Windows.
 2. Tại `APP_WINDOWS`, tạo bản sao `config.example.json` thành `config.json` và `cloud_public_config.example.json` thành `cloud_public_config.json`.
 3. Trong `cloud_public_config.json`, điền **chỉ** Supabase Project URL và khóa `sb_publishable_...` của môi trường phát triển. Tuyệt đối không điền `sb_secret_...` hay `service_role`.
 4. Trong `config.json`, thay `REPLACE_WITH_YOUR_SHEET_ID` bằng Google Sheet ID khi cần; tên tab mặc định `HKI`.

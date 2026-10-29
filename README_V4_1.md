@@ -14,7 +14,7 @@
 
 **Mở file [`CAI_DAT_TUNG_BUOC.txt`](CAI_DAT_TUNG_BUOC.txt) để làm theo từng bước trên Windows và Supabase.**
 
-Nếu dự án Supabase của bạn hiện **chỉ có bản Cloud Sync V2** (bucket Storage `faceid-backups`), chạy ba file SQL trong `supabase/migrations` theo thứ tự **001 → 002 → 003**, thêm Secrets, triển khai function `faceid-gateway` mới nhất từ `supabase/functions/faceid-gateway/index.ts`, tạo tài khoản quản lý, điền hai khóa **công khai** vào `APP_WINDOWS/cloud_public_config.json`, sau đó chạy `APP_WINDOWS/1_CAI_DAT_MOT_LAN.bat` và `APP_WINDOWS/2_MO_APP.vbs` trên Windows Python 3.12.
+Nếu dự án Supabase của bạn hiện **chỉ có bản Cloud Sync V2** (bucket Storage `faceid-backups`), chạy ba file SQL trong `supabase/migrations` theo thứ tự **001 → 002 → 003**, thêm Secrets, triển khai function `faceid-gateway` mới nhất từ `supabase/functions/faceid-gateway/index.ts`, tạo tài khoản quản lý, điền hai khóa **công khai** vào `APP_WINDOWS/cloud_public_config.json`, sau đó chạy `APP_WINDOWS/1_CAI_DAT_MOT_LAN.bat` và `APP_WINDOWS/2_MO_APP.vbs` trên Windows với Python 3.12 trở lên.
 
 Nếu **đã chạy SQL 001 và 002** rồi, chỉ cần chạy **SQL 003**, cập nhật Edge Function và app Windows. Đừng chạy lại migration khi chưa biết trạng thái dự án; nhất là khi Cloud đã có Face ID thực trong `tk_face_state`.
 

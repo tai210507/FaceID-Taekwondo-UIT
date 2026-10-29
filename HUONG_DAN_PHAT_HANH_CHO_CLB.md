@@ -7,7 +7,7 @@
 ## Cách thực hiện trên laptop quản lý (Windows)
 
 1. Giải nén toàn bộ ZIP này ra `C:\FaceID_UIT_PhatHanh` hoặc một thư mục khác có quyền ghi, **không chép đè** lên bản Face ID V4.4 đang sử dụng.
-2. Mở `APP_WINDOWS`, nhấp đúp **`TAO_GOI_CHO_MAY_KHAC.bat`**. Cần Python 3.12 và Internet trên laptop quản lý.
+2. Mở `APP_WINDOWS`, nhấp đúp **`TAO_GOI_CHO_MAY_KHAC.bat`**. Cần Python 3.12 trở lên và Internet trên laptop quản lý.
 3. Nếu chương trình yêu cầu cấu hình Supabase, dán **đường dẫn thư mục `APP_WINDOWS` đang chạy tốt trên laptop chính** (nơi có `cloud_public_config.json` đã điền). Công cụ chỉ đọc hai thông tin công khai: Project URL và Publishable Key. Hoặc nhấn Enter và nhập trực tiếp hai giá trị công khai đó.
 4. Kiểm tra Project URL rồi nhập `Y` hoặc Enter để xác nhận. Công cụ cài PyInstaller, tải 2 model ONNX nếu thiếu, tạo EXE Windows và nén ZIP.
 5. Lấy file sau khi chạy xong:

@@ -1,6 +1,6 @@
 FACE ID TAEKWONDO UIT V4.4 - BO DONG GOI CHO DRIVE (DA SUA LOI)
 
-1. Giai nen ZIP tren may QUAN LY co Python 3.12.
+1. Giai nen ZIP tren may QUAN LY co Python 3.12 tro len.
 2. Mo APP_WINDOWS -> nhap dup TAO_GOI_CHO_MAY_KHAC.bat.
 3. Neu duoc hoi, dan duong dan APP_WINDOWS cua app dang chay tot.
 4. Cho cong cu tao EXE Windows va nen ZIP.
