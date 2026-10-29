@@ -2,12 +2,14 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo Tao file EXE khong kem du lieu Face ID hay credentials.json...
-py -3.12 -m pip install pyinstaller
+py -3 -c "import sys; raise SystemExit(sys.version_info < (3, 12))"
+if errorlevel 1 goto FAIL
+py -3 -m pip install pyinstaller
 if errorlevel 1 goto FAIL
 echo Dang chuan bi 2 AI model de nguoi dung chi can dang nhap...
-py -3.12 prepare_models.py
+py -3 prepare_models.py
 if errorlevel 1 goto FAIL
-py -3.12 -m PyInstaller --noconfirm --clean --onedir --noconsole --name FaceID_Taekwondo_UIT --icon "assets\taekwondo_uit_logo.ico" --hidden-import login_dialog --hidden-import sheet_switch_dialog gui_app.py
+py -3 -m PyInstaller --noconfirm --clean --onedir --noconsole --name FaceID_Taekwondo_UIT --icon "assets\taekwondo_uit_logo.ico" --hidden-import login_dialog --hidden-import sheet_switch_dialog gui_app.py
 if errorlevel 1 goto FAIL
 xcopy /E /I /Y "assets" "dist\FaceID_Taekwondo_UIT\assets" >nul
 xcopy /E /I /Y "models" "dist\FaceID_Taekwondo_UIT\models" >nul

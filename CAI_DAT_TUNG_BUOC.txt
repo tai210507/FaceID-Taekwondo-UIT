@@ -91,7 +91,7 @@ E. APP TREN LAPTOP QUAN LY
    Khong bo mat khau/secret_key vao day.
 2. APP_WINDOWS\config.json da dung ID Sheet CU + HKI, KHONG PHAI SUA.
 3. Khong copy faces.json CU: BAN MUON DANG KY FACE ID LAI TU DAU.
-4. Windows: cai Python 3.12, chay APP_WINDOWS\1_CAI_DAT_MOT_LAN.bat.
+4. Windows: cai Python 3.12 tro len, chay APP_WINDOWS\1_CAI_DAT_MOT_LAN.bat.
 5. Nhan dup APP_WINDOWS\2_MO_APP.vbs > Dang nhap bang tai khoan manager.
 6. Vao tab Google Sheets > "Kiểm tra kết nối Cloud & Sheet".
 7. Dang ky 1 Face ID test voi MSSV GIONG tren Sheet cu, thu diem danh.
@@ -122,7 +122,7 @@ F. DOI GOOGLE SHEET SAU NAY (KHONG CAN SUA CONFIG TUNG MAY)
 
 G. DONG GOI EXE CHO LAPTOP KHAC
 -----------------------------
-1. Tren Windows co Python 3.12, APP_WINDOWS\TAO_EXE_CLOUD.bat.
+1. Tren Windows co Python 3.12 tro len, APP_WINDOWS\TAO_EXE_CLOUD.bat.
 2. Sau khi thanh cong, thu toan bo thu muc
    APP_WINDOWS\dist\FaceID_Taekwondo_UIT\ tren mot laptop KHAC.
 3. Chia se zip TOAN BO thu muc dist\FaceID_Taekwondo_UIT, KHONG chi EXE.
