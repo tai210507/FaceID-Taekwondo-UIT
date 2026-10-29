@@ -1,6 +1,6 @@
 # Face ID Taekwondo UIT V4.5 — mã nguồn dành cho GitHub Private
 
-Mã nguồn ứng dụng điểm danh nội bộ Windows: Python/Tkinter, OpenCV, Supabase Auth + Edge Function và Google Sheets.
+Mã nguồn ứng dụng điểm danh nội bộ Windows: giao diện React + Tailwind CSS chạy trong pywebview, với Python/OpenCV cho xử lý camera, Supabase Auth + Edge Function và Google Sheets.
 
 ## Quan trọng: Đây là mã nguồn, KHÔNG phải EXE đã biên dịch
 
@@ -36,6 +36,7 @@ Ví dụ (thay bằng Publishable Key thật của dự án):
 3. Trong `cloud_public_config.json`, điền **chỉ** Supabase Project URL và khóa `sb_publishable_...` của môi trường phát triển. Tuyệt đối không điền `sb_secret_...` hay `service_role`.
 4. Trong `config.json`, thay `REPLACE_WITH_YOUR_SHEET_ID` bằng Google Sheet ID khi cần; tên tab mặc định `HKI`.
 5. Chạy `1_CAI_DAT_MOT_LAN.bat`, rồi `2_MO_APP.vbs`. Mô hình AI có thể cần tải riêng qua `prepare_models.py`.
+6. Giao diện React đã được build trong `APP_WINDOWS/ui/dist`. Khi sửa giao diện, cài Node.js LTS, chạy `npm ci` rồi `npm run build` trong `APP_WINDOWS/ui`.
 
 **Không triển khai SQL trực tiếp lên dự án Supabase đang dùng thật nếu chưa kiểm tra.** Trong `supabase/migrations/003_sheet_switch_manager.sql` có placeholder `REPLACE_WITH_YOUR_SHEET_ID` cho cài đặt mới. Với dự án đã triển khai, giữ nguyên bảng cấu hình Sheet trên Supabase; không chạy lại để thay Sheet.
 

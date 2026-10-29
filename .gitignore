@@ -17,11 +17,14 @@
 **/models/*.onnx
 **/PHAT_HANH/
 **/dist/
+!APP_WINDOWS/ui/dist/
+!APP_WINDOWS/ui/dist/**
 **/build/
 **/*.spec
 **/*.exe
 **/*.log
 **/__pycache__/
+APP_WINDOWS/ui/node_modules/
 **/*.py[cod]
 .DS_Store
 Thumbs.db

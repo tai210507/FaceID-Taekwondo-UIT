@@ -7,9 +7,9 @@
 ## Cách thực hiện trên laptop quản lý (Windows)
 
 1. Giải nén toàn bộ ZIP này ra `C:\FaceID_UIT_PhatHanh` hoặc một thư mục khác có quyền ghi, **không chép đè** lên bản Face ID V4.4 đang sử dụng.
-2. Mở `APP_WINDOWS`, nhấp đúp **`TAO_GOI_CHO_MAY_KHAC.bat`**. Cần Python 3.12 trở lên và Internet trên laptop quản lý.
+2. Mở `APP_WINDOWS`, nhấp đúp **`TAO_GOI_CHO_MAY_KHAC.bat`**. Cần Python 3.12 trở lên, Node.js/npm và Internet trên laptop quản lý.
 3. Nếu chương trình yêu cầu cấu hình Supabase, dán **đường dẫn thư mục `APP_WINDOWS` đang chạy tốt trên laptop chính** (nơi có `cloud_public_config.json` đã điền). Công cụ chỉ đọc hai thông tin công khai: Project URL và Publishable Key. Hoặc nhấn Enter và nhập trực tiếp hai giá trị công khai đó.
-4. Kiểm tra Project URL rồi nhập `Y` hoặc Enter để xác nhận. Công cụ cài PyInstaller, tải 2 model ONNX nếu thiếu, tạo EXE Windows và nén ZIP.
+4. Kiểm tra Project URL rồi nhập `Y` hoặc Enter để xác nhận. Công cụ cài PyInstaller/dependencies, build giao diện React + Tailwind, tải 2 model ONNX nếu thiếu, tạo EXE Windows và nén ZIP.
 5. Lấy file sau khi chạy xong:
    `APP_WINDOWS\PHAT_HANH\FaceID_Taekwondo_UIT_V44_CHI_DANG_NHAP.zip`
 6. Gửi **duy nhất file ZIP đó** cho những người có tài khoản CLB; không gửi cả thư mục `APP_WINDOWS` trên máy quản lý.

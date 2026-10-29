@@ -109,6 +109,10 @@ def run(cmd):
     say('\nDang chay: '+' '.join(map(str,cmd[:6]))+ (' ...' if len(cmd)>6 else ''))
     subprocess.check_call([str(x) for x in cmd],cwd=str(HERE))
 
+def run_ui(cmd):
+    say('\nDang chay giao dien: '+' '.join(map(str,cmd)))
+    subprocess.check_call([str(x) for x in cmd],cwd=str(HERE/'ui'))
+
 def package_dist():
     original=BASE/'dist'/NAME
     exe=original/(NAME+'.exe')
@@ -124,6 +128,7 @@ def package_dist():
         else:shutil.copy2(item,client/item.name)
     for item in ('assets','models'):
         shutil.copytree(HERE/item,client/item,dirs_exist_ok=True)
+    shutil.copytree(HERE/'ui'/'dist',client/'ui'/'dist',dirs_exist_ok=True)
     for item in ('config.json','cloud_public_config.json'):
         shutil.copy2(HERE/item,client/item)
     (client/'data').mkdir(exist_ok=True)
@@ -191,6 +196,10 @@ def main():
     say('\n[1/4] Cai cong cu dong goi PyInstaller va thu vien...')
     run([sys.executable,'-m','pip','install','-r','requirements.txt'])
     run([sys.executable,'-m','pip','install','pyinstaller>=6,<7'])
+    if shutil.which('npm') is None:
+        raise RuntimeError('Can cai Node.js va npm de tao giao dien React.')
+    run_ui(['npm','ci'])
+    run_ui(['npm','run','build'])
     say('\n[2/4] Tai 2 model AI ve MAY QUAN LY, kem vao ban phat hanh...')
     run([sys.executable,'prepare_models.py'])
     from face_core import make_engine
@@ -200,8 +209,7 @@ def main():
     for path in (bld,dst,spec):path.mkdir(parents=True,exist_ok=True)
     run([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onedir','--noconsole',
          '--name',NAME,'--icon',str(HERE/'assets'/'taekwondo_uit_logo.ico'),
-         '--hidden-import','login_dialog','--hidden-import','gateway_dialog',
-         '--hidden-import','sheet_switch_dialog','--hidden-import','gateway_sync',
+         '--collect-all','webview','--collect-all','pythonnet','--collect-all','clr_loader',
          '--collect-data','tzdata',
          '--distpath',str(dst),'--workpath',str(bld),'--specpath',str(spec),
          'gui_app.py'])
