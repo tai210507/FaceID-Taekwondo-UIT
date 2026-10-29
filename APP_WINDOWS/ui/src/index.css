@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, "Segoe UI", "Helvetica Neue", sans-serif;
+  font-family: "Roboto", Arial, sans-serif;
   color: #123052;
   background: #f4f8fc;
   font-synthesis: none;

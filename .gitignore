@@ -24,7 +24,7 @@
 **/*.exe
 **/*.log
 **/__pycache__/
-APP_WINDOWS/ui/node_modules/
+**/node_modules/
 **/*.py[cod]
 .DS_Store
 Thumbs.db

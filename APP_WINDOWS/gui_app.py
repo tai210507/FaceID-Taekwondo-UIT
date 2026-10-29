@@ -418,16 +418,18 @@ class FaceAttendanceApp:
         self.log(f"Đã xóa mẫu Face ID: {person.get('name', '')} ({student_id}).")
         return self.get_state()
 
-    def sync_person_from_form(self, student_id, name):
+    def sync_person_from_form(self, student_id, name, origin="form"):
         if not self.gateway.is_manager:
             raise PermissionError("Tài khoản này không có quyền Quản lý.")
         if self.camera_mode:
             raise RuntimeError("Dừng camera trước khi đồng bộ danh sách.")
+        if origin not in ("form", "registration"):
+            raise ValueError("Nguồn đồng bộ người tập không hợp lệ.")
         student_id = str(student_id or "").strip()
         name = str(name or "").strip()
         if not student_id or not name:
             raise ValueError("Nhập đủ họ tên và MSSV.")
-        return self._start_sheet_sync(student_id, name, "form")
+        return self._start_sheet_sync(student_id, name, origin)
 
     def _start_sheet_sync(self, student_id, name, origin):
         if self._sheet_sync_busy:
@@ -466,7 +468,7 @@ class FaceAttendanceApp:
         except Exception as exc:
             self._sheet_sync_busy = False
             self.log("CHƯA THÊM ĐƯỢC VÀO GOOGLE SHEET: " + str(exc))
-            self.emit("sync_error", str(exc))
+            self.emit("sync_error", str(exc), origin)
 
     def resolve_sheet_add(self, confirm):
         plan = self._pending_sheet_plan
@@ -509,7 +511,7 @@ class FaceAttendanceApp:
         except Exception as exc:
             self._sheet_sync_busy = False
             self.log("CHƯA THÊM ĐƯỢC VÀO GOOGLE SHEET: " + str(exc))
-            self.emit("sync_error", str(exc))
+            self.emit("sync_error", str(exc), origin)
 
     def sync_cloud(self):
         if not self.cloud_manager or not self.gateway.paired:
