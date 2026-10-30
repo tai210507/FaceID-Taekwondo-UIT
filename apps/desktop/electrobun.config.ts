@@ -4,9 +4,9 @@ const webBuildDir = "../web/dist";
 
 export default {
   app: {
-    name: "tku-face-id",
-    identifier: "dev.bettertstack.tku-face-id.desktop",
-    version: "0.0.1",
+    name: "taekwondo-uit-faceid",
+    identifier: "vn.taekwondouit.faceid",
+    version: "5.0.0",
   },
   runtime: {
     exitOnLastWindowClosed: true,

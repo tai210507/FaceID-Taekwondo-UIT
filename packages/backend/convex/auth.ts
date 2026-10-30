@@ -15,7 +15,8 @@ export const authComponent = createClient<DataModel>(components.betterAuth);
 function createAuth(ctx: GenericCtx<DataModel>) {
   return betterAuth({
     baseURL: process.env.CONVEX_SITE_URL,
-    trustedOrigins: [siteUrl],
+    // The Electrobun desktop app serves the same bundle from this origin (apps/desktop/src/bun/index.ts).
+    trustedOrigins: [siteUrl, "http://localhost:47821"],
     database: authComponent.adapter(ctx),
     emailAndPassword: {
       enabled: true,

@@ -4,6 +4,9 @@ import { ALIGNED_SIZE, alignCrop, sfaceInput } from "./align";
 import type { Embedding, Face, Frame } from "./types";
 import { YUNET_INPUT, decodeYunet, yunetInput, type YunetOutputs } from "./yunet";
 
+// Both OpenCV Zoo exports list weights as graph inputs; ORT warns once per tensor, which floods the console.
+ort.env.logLevel = "error";
+
 export interface FaceEngine {
   detect(frame: Frame): Promise<Face[]>;
   embed(frame: Frame, face: Face): Promise<Embedding>;
