@@ -9,7 +9,8 @@
     "serve": "vp preview",
     "start": "vp dev",
     "check-types": "vp build && tsc --noEmit",
-    "env:generate": "varlock codegen"
+    "env:generate": "varlock codegen",
+    "test": "vp test run"
   },
   "dependencies": {
     "@convex-dev/better-auth": "catalog:",
@@ -23,6 +24,7 @@
     "convex": "catalog:",
     "lucide-react": "^1.56.0",
     "next-themes": "catalog:",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "sonner": "catalog:",

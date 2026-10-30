@@ -11,8 +11,12 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  optimizeDeps: {
+    exclude: ["onnxruntime-web"],
+  },
   plugins: [
-    varlockVitePlugin({ ssrInjectMode: "auto-load" }),
+    // Unit tests never talk to Convex, so they must not require its env.
+    ...(process.env.VITEST ? [] : [varlockVitePlugin({ ssrInjectMode: "auto-load" })]),
     tailwindcss(),
     tanstackRouter({
       target: "react",
