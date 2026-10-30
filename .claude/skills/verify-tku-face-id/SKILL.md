@@ -28,7 +28,8 @@ Always redirect `launch` to a file as shown. On Windows the long-lived children 
 4. Restores `packages/backend/.env.local`, which agent mode rewrites on first configure.
 5. Sets Convex env `SITE_URL=http://localhost:3101` and a random `BETTER_AUTH_SECRET` if none exists.
 6. Starts the web dev server (`vp dev --port 3101 --strictPort` in `apps/web`) with `VITE_CONVEX_URL` and `VITE_CONVEX_SITE_URL` overridden to the local backend, so it never touches the cloud URL in `apps/web/.env`.
-7. Runs `doctor` and prints `READY web=http://localhost:3101 ...`.
+7. Requests every module under `apps/web/src` until Vite stops re-optimizing dependencies, so a first-visit reload cannot wipe a form mid-journey.
+8. Runs `doctor` and prints `READY web=http://localhost:3101 ...`.
 
 Ready means `READY` printed and every doctor line passed. A fresh launch takes about 30 seconds after the first run. The very first run also downloads the Convex local backend binary.
 
@@ -36,7 +37,7 @@ Port 3101 is deliberately not the repo's usual 3001, so the user's own `bun run 
 
 ## Doctor
 
-`doctor` is read-only. Run it first whenever anything looks off. It checks that the recorded `convex dev` and web PIDs are alive, that the `healthCheck:get` query returns `OK` over the Convex HTTP API, that better-auth answers `GET :3211/api/auth/ok` with 200, that `SITE_URL` and `BETTER_AUTH_SECRET` are set on the deployment, and that a headless browser on `http://localhost:3101` shows `Connected` under API Status. That last check proves the web app talks to this local backend. Every line prints `PASS` or `FAIL`. Any `FAIL` exits 1. Read `.verify/logs/convex.log` and `.verify/logs/web.log` next.
+`doctor` is read-only. Run it first whenever anything looks off. It checks that the recorded `convex dev` and web PIDs are alive, that the `healthCheck:get` query returns `OK` over the Convex HTTP API, that better-auth answers `GET :3211/api/auth/ok` with 200, that `SITE_URL` and `BETTER_AUTH_SECRET` are set on the deployment, and that a headless browser opening `http://localhost:3101/` is sent to the `Đăng nhập` page. That last check proves the bundle boots and reads its auth state from this local backend. Every line prints `PASS` or `FAIL`. Any `FAIL` exits 1. Read `.verify/logs/convex.log` and `.verify/logs/web.log` next.
 
 ## Drive
 
@@ -44,9 +45,14 @@ Port 3101 is deliberately not the repo's usual 3001, so the user's own `bun run 
 
 | Journey | Covers |
 | --- | --- |
-| `auth` | Sign up a unique `verify-<ms>@example.test` user from `/dashboard`, see the private dashboard, open the user menu, sign out, sign back in, then confirm the user row exists in the `betterAuth` component's `user` table. |
+| `auth` | Seeds a manager and an attendance account, proves an HTTP sign-up gets 403 and creates no user row, checks the signed-out redirect to `/login`, a wrong password, manager sign-in and sign-out, and that the attendance role sees the members list read-only. |
+| `face` | With Chrome's fake camera showing fixture person A, a manager registers MSSV `VERIFY-A` (5 samples, overwriting a previous run), starts attendance, sees `VERIFY-A` recognized and marked, and still exactly one row for today 10 s later. Then fixture person B is shown and must stay `Không rõ` with no new attendance row. Checks the member row holds 5x128 embeddings. |
 
-To add a journey, write an `async (dir) => result` function next to `driveAuth`, register it in `JOURNEYS`, and add or update its feature file. Select elements by role and accessible name (`getByRole("button", { name: "Sign In", exact: true })`, `getByLabel("Email")`), never by CSS class or position. For camera features, pass Chrome fake-media flags through `launchBrowser(chromium, [...args])`. See `features/attendance-session.md`.
+Seed accounts the way the club does, through the CLI, because public sign-up is closed: from `packages/backend`, `CONVEX_AGENT_MODE=anonymous CONVEX_DEPLOYMENT=anonymous:anonymous-agent node node_modules/convex/bin/main.js run staff:createAccount '{"email":"m@example.test","password":"m-pass-1234","name":"M","role":"manager"}'`. Journeys do this themselves with unique emails.
+
+The `face` journey needs two fake-camera clips, `.verify/fixtures/person-a.y4m` and `person-b.y4m` (override with `FACE_FIXTURE_A` and `FACE_FIXTURE_B`). Make each from a photo of one consenting person, or of a synthetic face, with `uv run --no-project --with "opencv-python<5" python .claude/skills/verify-tku-face-id/scripts/make_fake_camera.py <photo> .verify/fixtures/person-a.y4m`. The faces must be at least about 30 px wide in a 640x480 frame for YuNet to score them above 0.9. Fixtures are biometric data and stay out of git.
+
+To add a journey, write an `async (dir) => result` function next to `driveAuth` and `driveFace`, register it in `JOURNEYS`, and add or update its feature file. Select elements by role and accessible name (`getByRole("button", { name: "Đăng nhập", exact: true })`, `getByLabel("Mật khẩu")`), never by CSS class or position. For camera features use `cameraBrowser(fixture)`, which passes Chrome's fake-media flags. Recognition results are drawn on a canvas, so assert them through the screen-reader list `getByRole("list", { name: "Khuôn mặt đang thấy" })`, whose items are the same labels (`<MSSV> · <score|OK>` or `Không rõ`).
 
 For ad hoc checks outside a journey:
 
@@ -77,8 +83,17 @@ Cleanup kills only the two PIDs recorded in `.verify/state.json`, each with its 
 
 ## Helpers
 
-`scripts/verify.ts` is the only helper. Its subcommands are `launch [--fresh]`, `doctor`, `drive <journey>`, and `cleanup [--wipe-db]`. It needs `bun install` at the repo root first, which provides `playwright` as a root devDependency. If neither Chrome nor Playwright's Chromium is present, run `npx playwright install chromium`.
+`scripts/make_fake_camera.py` turns a photo into a looping 640x480 Y4M clip for the fake camera (invocation above). `scripts/verify.ts` runs everything else. Its subcommands are `launch [--fresh]`, `doctor`, `drive <journey>`, and `cleanup [--wipe-db]`. It needs `bun install` at the repo root first, which provides `playwright` as a root devDependency. If neither Chrome nor Playwright's Chromium is present, run `npx playwright install chromium`.
 
 ## Desktop surface
 
-The Electrobun app is not scripted yet. `bun run dev:desktop` builds the web app and opens a CEF window that loads `http://localhost:3001` when a dev server is up, or `views://mainview/index.html` otherwise. The harness's web server listens on 3101, so the desktop shell falls back to the built bundle, which points at whatever `apps/web/.env` names. Verify camera permission and desktop-only behavior by hand, and say so in the report, until a CDP recipe for Electrobun's CEF exists.
+The Electrobun app loads the same web bundle. In the dev channel, `apps/desktop/src/bun/index.ts` uses `http://localhost:3001` when a web dev server answers there. Otherwise it serves `apps/desktop/build/.../views/mainview` itself on `http://localhost:47821`, the desktop origin that `packages/backend/convex/auth.ts` trusts. Do not go back to `views://`. CEF gives it a `null` origin, so Better Auth refuses sign-in with `MISSING_OR_NULL_ORIGIN`, and it serves `.wasm` as JavaScript.
+
+To drive it:
+
+1. Build the web bundle against the harness backend: from `apps/web`, run `VITE_CONVEX_URL=http://127.0.0.1:3210 VITE_CONVEX_SITE_URL=http://127.0.0.1:3211 ../../node_modules/.bin/vp build`. Leave `apps/web/.env` alone.
+2. With the harness running, start the shell from `apps/desktop`: `./node_modules/.bin/electrobun dev > ../../.verify/logs/desktop.log 2>&1 < /dev/null &`. Ready when the log shows `DevTools listening on ws://127.0.0.1:9222`. The first run downloads CEF.
+3. Connect with `chromium.connectOverCDP("http://127.0.0.1:9222")` and take `browser.contexts()[0].pages()[0]`. Drive it with the same selectors. Call `browser.close()` to disconnect, which does not quit the app.
+4. Stop it by killing the `electrobun.exe` tree you started (`taskkill /PID <pid> /T /F`). Cleanup does not know about it.
+
+The desktop window uses the machine's real webcam, not a fixture. Treat anything captured there as personal data. Do not save screenshots of a live camera into evidence.
