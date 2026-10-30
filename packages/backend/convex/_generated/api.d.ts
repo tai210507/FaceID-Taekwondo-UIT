@@ -8,10 +8,15 @@
  * @module
  */
 
+import type * as attendance from "../attendance.js";
 import type * as auth from "../auth.js";
 import type * as healthCheck from "../healthCheck.js";
 import type * as http from "../http.js";
-import type * as privateData from "../privateData.js";
+import type * as lib_clubDate from "../lib/clubDate.js";
+import type * as lib_sheetGrid from "../lib/sheetGrid.js";
+import type * as members from "../members.js";
+import type * as sheets from "../sheets.js";
+import type * as staff from "../staff.js";
 
 import type {
   ApiFromModules,
@@ -20,10 +25,15 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  attendance: typeof attendance;
   auth: typeof auth;
   healthCheck: typeof healthCheck;
   http: typeof http;
-  privateData: typeof privateData;
+  "lib/clubDate": typeof lib_clubDate;
+  "lib/sheetGrid": typeof lib_sheetGrid;
+  members: typeof members;
+  sheets: typeof sheets;
+  staff: typeof staff;
 }>;
 
 /**
