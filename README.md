@@ -18,34 +18,60 @@ The project was scaffolded with [Better-T-Stack](https://github.com/AmanVarshney
 - **Oxlint** - Oxlint + Oxfmt (linting & formatting)
 - **Vite+** - Unified Vite toolchain, workspace task runner, linting, and formatting
 
-## Getting Started
+## Local Development
 
-First, install the dependencies:
+The app needs three things configured: the Convex deployment that `npx convex dev` pushes to, the deployment's own environment variables, and the URLs the web app connects to.
 
-```bash
-bun install
-```
+1. Install dependencies:
 
-## Convex Setup
+   ```bash
+   bun install
+   ```
 
-This project uses Convex as a backend. You'll need to set up Convex before running the app:
+2. Link a Convex dev deployment. Skip this if `packages/backend/.env.local` already has a `CONVEX_DEPLOYMENT=dev:...` line.
 
-```bash
-bun run dev:setup
-```
+   ```bash
+   bun run dev:setup
+   ```
 
-Follow the prompts to create a new Convex project and connect it to your application.
+   This writes `CONVEX_DEPLOYMENT`, `CONVEX_URL`, and `CONVEX_SITE_URL` to `packages/backend/.env.local` (gitignored).
 
-Copy environment variables from `packages/backend/.env.local` to `apps/*/.env`.
+3. Set the deployment's environment variables, from `packages/backend`. Better Auth needs both before anyone can sign in.
 
-Then, run the development server:
+   ```bash
+   npx convex env set SITE_URL http://localhost:3001
+   npx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+   ```
 
-```bash
-bun run dev
-```
+   `SITE_URL` is the web app's origin. Sign-in from any other origin gets HTTP 403, except the desktop app's `http://localhost:47821`, which `convex/auth.ts` also trusts.
 
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application.
-Your app will connect to the Convex cloud backend automatically.
+4. Point the web app at the deployment. Create `apps/web/.env` (gitignored) with the two URLs from `packages/backend/.env.local`:
+
+   ```bash
+   VITE_CONVEX_URL=https://<deployment>.convex.cloud
+   VITE_CONVEX_SITE_URL=https://<deployment>.convex.site
+   ```
+
+   `apps/web/.env.schema` validates them. The app refuses to start with the `example.convex` placeholders.
+
+5. Start everything. This runs `convex dev`, which pushes functions on every save, alongside the web dev server:
+
+   ```bash
+   bun run dev
+   ```
+
+   Open [http://localhost:3001](http://localhost:3001). It shows the **Đăng nhập** page.
+
+6. Create your first account. The web app has no sign-up page, so accounts come from the CLI (see Club Deployment Setup below):
+
+   ```bash
+   cd packages/backend
+   npx convex run staff:createAccount '{"email":"you@example.com","password":"<at least 8 characters>","name":"Your Name","role":"manager"}'
+   ```
+
+Without a Google service account, attendance still works, but every mark shows **Chưa ghi** (not written) with "Chưa cấu hình Google Sheet". Configure Sheets as below when you need it.
+
+Use the desktop shell with `bun run dev:desktop`. It loads the web dev server on port 3001 with hot reload.
 
 ## Club Deployment Setup
 
