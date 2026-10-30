@@ -32,7 +32,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@tanstack/react-router-devtools": "^1.167.2",
     "@tanstack/router-plugin": "^1.168.45",
     "@tku-face-id/config": "workspace:*",
     "@types/node": "^26.6.5",

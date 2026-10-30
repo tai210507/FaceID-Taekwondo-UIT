@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { FaceIndex, normalize } from "./match";
 
 const axis = (i: number, tilt = 0) => {
-  const v = new Array<number>(128).fill(0);
+  const v = Array.from({ length: 128 }, () => 0);
   v[i] = 1;
   v[127] = tilt;
   return v;
@@ -43,5 +43,5 @@ describe("FaceIndex", () => {
 test("normalize rejects wrong-length, non-finite, and zero vectors", () => {
   expect(normalize([1, 2])).toBeNull();
   expect(normalize(axis(0).map((v, i) => (i === 3 ? Infinity : v)))).toBeNull();
-  expect(normalize(new Array(128).fill(0))).toBeNull();
+  expect(normalize(Array.from({ length: 128 }, () => 0))).toBeNull();
 });
