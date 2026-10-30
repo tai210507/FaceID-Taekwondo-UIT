@@ -4,6 +4,27 @@ This plan moves the club's Face ID attendance app out of `D:/dev/FaceID-Taekwond
 
 For the club, nothing about the job changes. Staff sign in, a manager registers members' faces, and a camera session marks attendance in the same Google Sheet. What does change is the setup. No Python install, no `.bat` setup scripts, no model download step, and the same app also runs in a browser. For the next maintainer, there is one TypeScript codebase with typed backend calls, and no hand-rolled encryption or polling bridge.
 
+## Implementation status
+
+Phases 1 to 5 and 7 are implemented. Phase 6 has its tooling in place but has not been run against club data. Every built phase is driven end to end by `.claude/skills/verify-tku-face-id`.
+
+| Phase | State | Evidence |
+| --- | --- | --- |
+| 1. Parity gate | Passed | Detection scores match OpenCV to 4 decimals, boxes to 0.1 px, embedding cosine ≥ 0.99999 (`apps/web/src/face/parity`). Camera works in Chrome and in Electrobun's CEF window on Windows. |
+| 2. Roles, members, registration | Done | `auth` and `face` journeys. Public sign-up returns 403. |
+| 3. Attendance session | Done | `face` journey: one row per member per day, an unknown face never marks. Also passes on the production build. |
+| 4. Google Sheets | Done, live write unverified | Pure rules unit-tested. The real Sheets API path needs a service account and a test spreadsheet, which this environment lacks. |
+| 5. Settings | Done | Device settings and the manager Sheet switch. No journey yet. |
+| 6. Import and cutover | Tooling only | `tools/legacy-export/export_members.py` plus `convex import`. The import path was tested with synthetic rows. Template leftovers are deleted. |
+| 7. Desktop | Done, not installed on a clean machine | `electrobun dev` signs in and recognizes from the real webcam. No `build:stable` install was tested. |
+
+Changes from the plan below:
+
+- **Desktop origin.** The desktop shell serves the bundle over `http://localhost:47821` instead of `views://`. CEF gives `views://` an opaque `null` origin, which Better Auth's CSRF check rejects. It also serves `.wasm` with a JavaScript MIME type.
+- **Legacy import.** The import uses `convex import --table members` instead of an `importLegacy` mutation. A CLI argument cannot carry hundreds of embeddings on Windows.
+- **Frames are mirrored.** As in the legacy app, frames are mirrored before detection. Stored embeddings came from mirrored frames, so un-mirroring would break imported Face IDs.
+- **Staff provisioning.** `staff:createAccount` creates accounts in-process. Better Auth's HTTP sign-up route refuses every request.
+
 ## What the legacy app does
 
 These are the facts the plan rests on. All come from reading the legacy source.

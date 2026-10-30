@@ -1,6 +1,10 @@
 # tku-face-id
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Router, Convex, and more.
+Face ID attendance for CLB Taekwondo UIT. Staff sign in, a manager registers members' faces, and a camera session recognizes members and marks them present in the club's Google Sheet. Face detection and recognition (OpenCV Zoo's YuNet and SFace models on onnxruntime-web) run on the device. Convex stores staff roles, face embeddings, and attendance, and writes the Sheet. The same web app runs in a browser and in the Electrobun desktop shell.
+
+This replaces the Python/pywebview app in FaceID-Taekwondo-UIT. See [docs/migration-plan.md](docs/migration-plan.md) for the decisions behind the port.
+
+The project was scaffolded with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack).
 
 ## Features
 
@@ -42,6 +46,39 @@ bun run dev
 
 Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application.
 Your app will connect to the Convex cloud backend automatically.
+
+## Club Deployment Setup
+
+Staff accounts are provisioned from the CLI. Public sign-up is closed. Run these from `packages/backend` against the target deployment (add `--prod` for production):
+
+```bash
+# First manager, or any new staff account (role: manager | attendance)
+npx convex run staff:createAccount '{"email":"ql@example.com","password":"...","name":"Quản Lý","role":"manager"}'
+# Change the role of an existing account, or lock it with "active": false
+npx convex run staff:grant '{"email":"ql@example.com","role":"attendance"}'
+```
+
+Google Sheets needs a service account that has editor access to the club Sheet:
+
+```bash
+npx convex env set GOOGLE_SERVICE_ACCOUNT_JSON_B64 "$(base64 -w0 service-account.json)"
+# Optional layout overrides, shown with their defaults
+npx convex env set SHEET_NAME_COLUMN A
+npx convex env set SHEET_ID_COLUMN B
+npx convex env set SHEET_PERSON_START_ROW 6
+npx convex env set SHEET_DATE_HEADER_ROW 5
+npx convex env set SHEET_DATE_START_COLUMN C
+```
+
+Then a manager picks the Sheet and tab in **Cài đặt**.
+
+To bring over the Face IDs registered in the legacy app, a manager runs [tools/legacy-export/export_members.py](tools/legacy-export/export_members.py) from the legacy `APP_WINDOWS` folder. Then import its output with `npx convex import --table members --append members.jsonl`, and delete the file afterwards. The embeddings are compatible: the TypeScript pipeline matches OpenCV's output (embedding cosine ≥ 0.99999 in `apps/web/src/face/parity`).
+
+## Testing
+
+- `bun run --filter web test` runs the face pipeline, matcher, and attendance tracker tests. The OpenCV parity test runs only when `.verify/parity/reference.json` exists. Generate it with `apps/web/src/face/parity/make_reference.py`.
+- `bun run --filter @tku-face-id/backend test` runs the Google Sheet rule tests.
+- `.claude/skills/verify-tku-face-id` launches a local Convex backend and the web app, and drives sign-in, registration, and attendance in a real browser with a fake camera.
 
 ## UI Customization
 
@@ -90,10 +127,12 @@ Run standalone Node/Bun tools that use Varlock from the owning app directory so 
 ```
 tku-face-id/
 ├── apps/
-│   ├── web/         # Frontend application (React + TanStack Router)
+│   ├── web/         # Web app: React + TanStack Router, on-device face pipeline (src/face)
+│   ├── desktop/     # Electrobun shell that serves the web bundle on localhost:47821
 ├── packages/
 │   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── backend/     # Convex backend functions and schema
+│   ├── backend/     # Convex: staff roles, members, attendance, Google Sheets
+├── tools/legacy-export/  # One-off export of the legacy app's Face IDs
 ```
 
 ## Available Scripts
