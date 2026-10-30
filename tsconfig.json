@@ -1,0 +1,3 @@
+{
+  "extends": "@tku-face-id/config/tsconfig.base.json"
+}
