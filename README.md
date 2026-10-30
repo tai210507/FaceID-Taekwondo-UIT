@@ -20,7 +20,9 @@ The project was scaffolded with [Better-T-Stack](https://github.com/AmanVarshney
 
 ## Local Development
 
-The app needs three things configured: the Convex deployment that `npx convex dev` pushes to, the deployment's own environment variables, and the URLs the web app connects to.
+The app needs three things configured: the Convex deployment that `bunx convex dev` pushes to, the deployment's own environment variables, and the URLs the web app connects to.
+
+Use `bunx`, not `npx`, for package CLIs in this repo. npm cannot read the bun `catalog:` versions in the root `package.json`, so `npx convex ...` fails with `npm error code EOVERRIDE` before Convex starts.
 
 1. Install dependencies:
 
@@ -39,8 +41,8 @@ The app needs three things configured: the Convex deployment that `npx convex de
 3. Set the deployment's environment variables, from `packages/backend`. Better Auth needs both before anyone can sign in.
 
    ```bash
-   npx convex env set SITE_URL http://localhost:3001
-   npx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+   bunx convex env set SITE_URL http://localhost:3001
+   bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
    ```
 
    `SITE_URL` is the web app's origin. Sign-in from any other origin gets HTTP 403, except the desktop app's `http://localhost:47821`, which `convex/auth.ts` also trusts.
@@ -66,7 +68,7 @@ The app needs three things configured: the Convex deployment that `npx convex de
 
    ```bash
    cd packages/backend
-   npx convex run staff:createAccount '{"email":"you@example.com","password":"<at least 8 characters>","name":"Your Name","role":"manager"}'
+   bunx convex run staff:createAccount '{"email":"you@example.com","password":"<at least 8 characters>","name":"Your Name","role":"manager"}'
    ```
 
 Without a Google service account, attendance still works, but every mark shows **Chưa ghi** (not written) with "Chưa cấu hình Google Sheet". Configure Sheets as below when you need it.
@@ -79,26 +81,26 @@ Staff accounts are provisioned from the CLI. Public sign-up is closed. Run these
 
 ```bash
 # First manager, or any new staff account (role: manager | attendance)
-npx convex run staff:createAccount '{"email":"ql@example.com","password":"...","name":"Quản Lý","role":"manager"}'
+bunx convex run staff:createAccount '{"email":"ql@example.com","password":"...","name":"Quản Lý","role":"manager"}'
 # Change the role of an existing account, or lock it with "active": false
-npx convex run staff:grant '{"email":"ql@example.com","role":"attendance"}'
+bunx convex run staff:grant '{"email":"ql@example.com","role":"attendance"}'
 ```
 
 Google Sheets needs a service account that has editor access to the club Sheet:
 
 ```bash
-npx convex env set GOOGLE_SERVICE_ACCOUNT_JSON_B64 "$(base64 -w0 service-account.json)"
+bunx convex env set GOOGLE_SERVICE_ACCOUNT_JSON_B64 "$(base64 -w0 service-account.json)"
 # Optional layout overrides, shown with their defaults
-npx convex env set SHEET_NAME_COLUMN A
-npx convex env set SHEET_ID_COLUMN B
-npx convex env set SHEET_PERSON_START_ROW 6
-npx convex env set SHEET_DATE_HEADER_ROW 5
-npx convex env set SHEET_DATE_START_COLUMN C
+bunx convex env set SHEET_NAME_COLUMN A
+bunx convex env set SHEET_ID_COLUMN B
+bunx convex env set SHEET_PERSON_START_ROW 6
+bunx convex env set SHEET_DATE_HEADER_ROW 5
+bunx convex env set SHEET_DATE_START_COLUMN C
 ```
 
 Then a manager picks the Sheet and tab in **Cài đặt**.
 
-To bring over the Face IDs registered in the legacy app, a manager runs [tools/legacy-export/export_members.py](tools/legacy-export/export_members.py) from the legacy `APP_WINDOWS` folder. Then import its output with `npx convex import --table members --append members.jsonl`, and delete the file afterwards. The embeddings are compatible: the TypeScript pipeline matches OpenCV's output (embedding cosine ≥ 0.99999 in `apps/web/src/face/parity`).
+To bring over the Face IDs registered in the legacy app, a manager runs [tools/legacy-export/export_members.py](tools/legacy-export/export_members.py) from the legacy `APP_WINDOWS` folder. Then import its output with `bunx convex import --table members --append members.jsonl`, and delete the file afterwards. The embeddings are compatible: the TypeScript pipeline matches OpenCV's output (embedding cosine ≥ 0.99999 in `apps/web/src/face/parity`).
 
 ## Testing
 
@@ -119,7 +121,7 @@ React web apps in this stack share shadcn/ui primitives through `packages/ui`.
 Run this from the project root to add more primitives to the shared UI package:
 
 ```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
+bunx --bun shadcn@latest add accordion dialog popover sheet table -c packages/ui
 ```
 
 Import shared components like this:

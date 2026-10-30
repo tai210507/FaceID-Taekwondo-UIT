@@ -9,7 +9,7 @@ cloud_public_config.json and Python modules):
 It logs in through the legacy Supabase gateway, downloads the encrypted cloud snapshot, decrypts it with the
 session's vault key, and writes one JSON object per member. Then, from tku-face-id/packages/backend:
 
-  npx convex import --table members --append members.jsonl
+  bunx convex import --table members --append members.jsonl
 
 The output holds biometric data in plaintext. Keep it off shared drives and delete it after the import.
 """
