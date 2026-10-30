@@ -27,6 +27,8 @@ export default defineConfig({
     singleQuote: false,
     semi: true,
     sortPackageJson: true,
+    tabWidth: 2,
+    trailingComma: "es5",
   },
   staged: {
     "*.{js,ts,jsx,tsx,vue,svelte,json,jsonc,css,md}": "vp check --fix",
