@@ -4,10 +4,14 @@ import { ConvexReactClient } from "convex/react";
 import ReactDOM from "react-dom/client";
 
 import { authClient } from "@/lib/auth-client";
+import { routeExternalLinksToSystemBrowser } from "@/lib/external-links";
 
 import Loader from "./components/loader";
 import { ENV } from "./env";
 import { routeTree } from "./routeTree.gen";
+
+routeExternalLinksToSystemBrowser();
+
 const convex = new ConvexReactClient(ENV.VITE_CONVEX_URL);
 
 const router = createRouter({

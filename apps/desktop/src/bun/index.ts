@@ -1,6 +1,6 @@
 import { join, normalize } from "node:path";
 
-import { BrowserWindow, PATHS, Updater } from "electrobun/main";
+import Electrobun, { BrowserWindow, PATHS, Updater, Utils } from "electrobun/main";
 
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth.ts.
@@ -43,10 +43,28 @@ async function getMainViewUrl(): Promise<string> {
   return serveBundle();
 }
 
-new BrowserWindow({
+// apps/web/src/lib/external-links.ts sends external links here. Left to CEF, a target=_blank link opens an
+// in-app popup window with no way back instead of the user's browser.
+Electrobun.events.on("host-message", (event: { data: { detail: unknown } }) => {
+  const message = event.data.detail as { type?: unknown; url?: unknown } | null;
+  if (message?.type !== "open-external" || typeof message.url !== "string") return;
+  const url = URL.parse(message.url);
+  if (url?.protocol === "https:") Utils.openExternal(url.href);
+});
+
+const mainWindow = new BrowserWindow({
   title: "Taekwondo UIT · Điểm danh Face ID",
   url: await getMainViewUrl(),
   frame: { width: 1280, height: 820, x: 120, y: 120 },
+});
+
+// On Windows the first webview takes the outer window size, title bar and borders included, so the page's
+// bottom edge and scrollbar sit outside the window until it is resized. A resize makes Electrobun fit the webview
+// to the client area, so nudge one as soon as the page exists.
+mainWindow.webview.on("dom-ready", () => {
+  const { width, height } = mainWindow.getSize();
+  mainWindow.setSize(width, height - 1);
+  mainWindow.setSize(width, height);
 });
 
 console.log("Electrobun desktop shell started.");
