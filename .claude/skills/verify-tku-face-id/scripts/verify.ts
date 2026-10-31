@@ -308,7 +308,7 @@ function evidence(dir: string) {
 async function signIn(page: Page, account: Account) {
   await page.goto(`${WEB_URL}/login`);
   await page.getByLabel("Tên đăng nhập").fill(account.username);
-  await page.getByLabel("Mật khẩu").fill(account.password);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await page.getByRole("navigation", { name: "Chính" }).waitFor({ timeout: 20_000 });
 }
@@ -342,7 +342,7 @@ async function driveAuth(dir: string) {
     await shot(page, "signed-out-members-redirects-to-login");
 
     await page.getByLabel("Tên đăng nhập").fill(manager.username);
-    await page.getByLabel("Mật khẩu").fill("wrong-password");
+    await page.getByLabel("Mật khẩu", { exact: true }).fill("wrong-password");
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
     await page.getByText("Sai tên đăng nhập hoặc mật khẩu.").waitFor({ timeout: 20_000 });
     await shot(page, "wrong-password-rejected");

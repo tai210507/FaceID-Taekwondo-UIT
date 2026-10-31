@@ -142,6 +142,11 @@
     background: var(--border);
     border-radius: 5px;
   }
+  /* PasswordInput draws its own toggle; Edge's native reveal and clear buttons would double it. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;

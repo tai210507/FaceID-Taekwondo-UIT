@@ -3,6 +3,7 @@ import { Navigate, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Button } from "@tku-face-id/ui/components/button";
 import { Input } from "@tku-face-id/ui/components/input";
 import { Label } from "@tku-face-id/ui/components/label";
+import { PasswordInput } from "@tku-face-id/ui/components/password-input";
 import { useConvexAuth } from "convex/react";
 import { toast } from "sonner";
 import z from "zod";
@@ -71,15 +72,19 @@ function LoginPage() {
                 Dùng tài khoản quản lý hoặc điểm danh của CLB.
               </p>
             </div>
-            {(["username", "password"] as const).map((name) => (
+            {(
+              [
+                ["username", Input],
+                ["password", PasswordInput],
+              ] as const
+            ).map(([name, Control]) => (
               <form.Field key={name} name={name}>
                 {(field) => (
                   <div className="space-y-2">
                     <Label htmlFor={name}>{name === "username" ? "Tên đăng nhập" : "Mật khẩu"}</Label>
-                    <Input
+                    <Control
                       id={name}
                       name={name}
-                      type={name === "password" ? "password" : "text"}
                       autoComplete={name === "username" ? "username" : "current-password"}
                       value={field.state.value}
                       onBlur={field.handleBlur}
