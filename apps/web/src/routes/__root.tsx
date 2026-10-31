@@ -29,7 +29,7 @@ function RootComponent() {
         storageKey="vite-ui-theme"
       >
         <Outlet />
-        <Toaster richColors position="top-right" />
+        <Toaster richColors position="bottom-right" mobileOffset={{ bottom: 72 }} />
       </ThemeProvider>
     </>
   );

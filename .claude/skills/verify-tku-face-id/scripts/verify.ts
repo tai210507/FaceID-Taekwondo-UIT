@@ -348,17 +348,18 @@ async function driveAuth(dir: string) {
     await shot(page, "wrong-password-rejected");
 
     await signIn(page, manager);
-    await page.getByText(`${manager.email} · Quản lý`).waitFor();
     await page.getByRole("heading", { name: "Điểm danh", exact: true }).waitFor();
+    await page.getByRole("button", { name: /^Tài khoản: .*, Quản lý$/ }).click();
+    await page.getByRole("menu").getByText(manager.email).waitFor();
     await shot(page, "manager-signed-in");
 
-    await page.getByRole("button", { name: "Đăng xuất" }).click();
+    await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
     await page.getByRole("heading", { name: "Đăng nhập" }).waitFor({ timeout: 20_000 });
     await shot(page, "signed-out");
 
     await signIn(page, staff);
     await page.getByRole("link", { name: "Người tập" }).click();
-    await page.getByRole("heading", { name: "Face ID người tập" }).waitFor();
+    await page.getByRole("heading", { name: "Người tập", exact: true }).waitFor();
     if (await page.getByRole("button", { name: "Đăng ký Face ID" }).count())
       throw new Error("attendance-role staff must not see Đăng ký Face ID");
     await shot(page, "attendance-role-members-read-only");

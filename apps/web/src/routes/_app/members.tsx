@@ -27,6 +27,7 @@ import { ScanFace, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { Panel } from "@/components/panel";
 import { RegisterDialog } from "@/components/register-dialog";
 import { errorMessage, useStaff } from "@/lib/staff";
 
@@ -65,91 +66,115 @@ function MembersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight">Người tập</h1>
           <p className="text-sm text-muted-foreground">
-            {members ? `${members.length} người đã đăng ký` : "Đang tải..."}
+            {members ? `${members.length} người đã đăng ký Face ID` : "Đang tải..."}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight">Face ID người tập</h1>
         </div>
         {isManager && (
-          <div className="flex gap-2">
-            <Button
-              variant="destructive"
-              disabled={selected.size === 0}
-              onClick={() => setConfirming(true)}
-            >
-              <Trash2 className="size-4" />
-              Xóa đã chọn ({selected.size})
-            </Button>
-            <Button onClick={() => setRegistering(true)}>
-              <ScanFace className="size-4" />
-              Đăng ký Face ID
-            </Button>
-          </div>
+          <Button size="lg" onClick={() => setRegistering(true)}>
+            <ScanFace className="size-4" />
+            Đăng ký Face ID
+          </Button>
         )}
       </header>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          aria-label="Tìm theo tên hoặc MSSV"
-          placeholder="Tìm theo tên hoặc MSSV"
-          className="pl-9"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+      <Panel>
+        <div className="flex flex-wrap items-center gap-3 border-b p-3">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Tìm theo tên hoặc MSSV"
+              placeholder="Tìm theo tên hoặc MSSV"
+              className="pl-8"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          {isManager && selected.size > 0 && (
+            <div className="flex items-center gap-2 sm:ml-auto">
+              <span className="text-xs text-muted-foreground tabular-nums">
+                Đã chọn {selected.size}
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+                Bỏ chọn
+              </Button>
+              <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}>
+                <Trash2 />
+                Xóa đã chọn ({selected.size})
+              </Button>
+            </div>
+          )}
+        </div>
 
-      {members && members.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyTitle>Chưa có Face ID nào</EmptyTitle>
-            <EmptyDescription>
-              {isManager
-                ? "Bấm Đăng ký Face ID để thêm người tập đầu tiên."
-                : "Quản lý CLB cần đăng ký Face ID trước."}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <Table aria-label="Danh sách Face ID">
-          <TableHeader>
-            <TableRow>
-              {isManager && (
-                <TableHead className="w-10">
-                  <Checkbox
-                    aria-label="Chọn tất cả người đang hiển thị"
-                    checked={allVisibleSelected}
-                    onCheckedChange={(on) => visible.forEach((m) => toggle(m.studentId, on))}
-                  />
-                </TableHead>
-              )}
-              <TableHead>Họ tên</TableHead>
-              <TableHead>MSSV</TableHead>
-              <TableHead>Ngày đăng ký</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visible.map((m) => (
-              <TableRow key={m.studentId}>
-                {isManager && (
-                  <TableCell>
-                    <Checkbox
-                      aria-label={`Chọn ${m.name}`}
-                      checked={selected.has(m.studentId)}
-                      onCheckedChange={(on) => toggle(m.studentId, on)}
-                    />
-                  </TableCell>
-                )}
-                <TableCell className="font-medium">{m.name}</TableCell>
-                <TableCell>{m.studentId}</TableCell>
-                <TableCell>{new Date(m.createdAt).toLocaleDateString("vi-VN")}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+        {members && members.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>Chưa có Face ID nào</EmptyTitle>
+              <EmptyDescription>
+                {isManager
+                  ? "Bấm Đăng ký Face ID để thêm người tập đầu tiên."
+                  : "Quản lý CLB cần đăng ký Face ID trước."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : members && visible.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>Không tìm thấy ai</EmptyTitle>
+              <EmptyDescription>
+                Không có tên hoặc MSSV nào khớp “{search.trim()}”.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="px-3 pb-2">
+            <Table aria-label="Danh sách Face ID">
+              <TableHeader>
+                <TableRow>
+                  {isManager && (
+                    <TableHead className="w-10">
+                      <Checkbox
+                        aria-label="Chọn tất cả người đang hiển thị"
+                        checked={allVisibleSelected}
+                        onCheckedChange={(on) => visible.forEach((m) => toggle(m.studentId, on))}
+                      />
+                    </TableHead>
+                  )}
+                  <TableHead>Họ tên</TableHead>
+                  <TableHead>MSSV</TableHead>
+                  <TableHead className="text-right">Ngày đăng ký</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visible.map((m) => (
+                  <TableRow key={m.studentId} data-state={selected.has(m.studentId) && "selected"}>
+                    {isManager && (
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`Chọn ${m.name}`}
+                          checked={selected.has(m.studentId)}
+                          onCheckedChange={(on) => toggle(m.studentId, on)}
+                        />
+                      </TableCell>
+                    )}
+                    <TableCell className="font-medium">{m.name}</TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">
+                      {m.studentId}
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                      {new Date(m.createdAt).toLocaleDateString("vi-VN")}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </Panel>
 
       {isManager && (
         <RegisterDialog open={registering} onOpenChange={setRegistering} existingIds={ids} />

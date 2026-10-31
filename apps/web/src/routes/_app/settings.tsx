@@ -3,13 +3,6 @@ import { api } from "@tku-face-id/backend/convex/_generated/api";
 import type { SheetTarget } from "@tku-face-id/backend/convex/sheets";
 import { Button } from "@tku-face-id/ui/components/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tku-face-id/ui/components/card";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -24,17 +17,30 @@ import { ExternalLink, PlugZap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { DEFAULT_SETTINGS, useDeviceSettings, type DeviceSettings } from "@/lib/device-settings";
+import { Panel, PanelHeader } from "@/components/panel";
+import {
+  DEFAULT_SETTINGS,
+  parseSettings,
+  useDeviceSettings,
+  type DeviceSettings,
+} from "@/lib/device-settings";
 import { errorMessage, useStaff } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app/settings")({ component: SettingsPage });
 
 function SettingsPage() {
   return (
-    <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Cài đặt</h1>
-      <SheetCard />
-      <DeviceCard />
+    <div className="space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-xl font-semibold tracking-tight">Cài đặt</h1>
+        <p className="text-sm text-muted-foreground">
+          Google Sheet dùng chung cho cả CLB. Camera và độ nhạy chỉ áp dụng cho máy này.
+        </p>
+      </header>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <SheetCard />
+        <DeviceCard />
+      </div>
     </div>
   );
 }
@@ -47,20 +53,21 @@ function SheetCard() {
   const [switching, setSwitching] = useState(false);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Google Sheet</CardTitle>
-        <CardDescription>
-          Mỗi lượt điểm danh ghi số 1 vào cột ngày hôm nay của Sheet này. Cấu hình dùng chung cho
-          mọi máy.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
+    <Panel>
+      <PanelHeader
+        title="Google Sheet"
+        description="Mỗi lượt điểm danh ghi số 1 vào cột ngày hôm nay của Sheet này."
+      />
+      <div className="space-y-4 p-4">
+        <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-2 border-y py-3 text-sm">
           <dt className="text-muted-foreground">Tab</dt>
-          <dd>{sheet === undefined ? "…" : (sheet?.tab ?? "Chưa cấu hình")}</dd>
+          <dd className="font-medium">
+            {sheet === undefined ? "…" : (sheet?.tab ?? "Chưa cấu hình")}
+          </dd>
           <dt className="text-muted-foreground">Spreadsheet ID</dt>
-          <dd className="truncate font-mono text-xs leading-5">{sheet?.spreadsheetId ?? "—"}</dd>
+          <dd className="truncate font-mono text-xs leading-5" title={sheet?.spreadsheetId}>
+            {sheet?.spreadsheetId ?? "—"}
+          </dd>
         </dl>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -102,9 +109,9 @@ function SheetCard() {
             </Button>
           )}
         </div>
-      </CardContent>
+      </div>
       {role === "manager" && <SwitchSheetDialog open={switching} onOpenChange={setSwitching} />}
-    </Card>
+    </Panel>
   );
 }
 
@@ -204,28 +211,24 @@ function SwitchSheetDialog({
 const FIELDS: {
   key: Exclude<keyof DeviceSettings, "cameraId">;
   label: string;
-  step: number;
   hint: string;
 }[] = [
   {
     key: "threshold",
     label: "Ngưỡng nhận diện",
-    step: 0.01,
     hint: "Điểm tương đồng tối thiểu (0.3–0.9).",
   },
   {
     key: "margin",
     label: "Cách biệt tối thiểu",
-    step: 0.01,
     hint: "Điểm phải hơn người giống thứ hai bao nhiêu (0–0.3).",
   },
   {
     key: "framesRequired",
     label: "Số khung hình liên tiếp",
-    step: 1,
     hint: "Nhận diện liên tục bấy nhiêu khung mới điểm danh (1–15).",
   },
-  { key: "aiFps", label: "Tốc độ AI (khung/giây)", step: 1, hint: "Giảm nếu máy chậm (3–15)." },
+  { key: "aiFps", label: "Tốc độ AI (khung/giây)", hint: "Giảm nếu máy chậm (3–15)." },
 ];
 
 function DeviceCard() {
@@ -240,17 +243,17 @@ function DeviceCard() {
   }, []);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Máy này</CardTitle>
-        <CardDescription>Lưu trên máy đang dùng, không ảnh hưởng máy khác.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Panel>
+      <PanelHeader
+        title="Máy này"
+        description="Lưu trên máy đang dùng, không ảnh hưởng máy khác."
+      />
+      <div className="space-y-4 p-4">
         <div className="space-y-2">
           <Label htmlFor="camera">Camera</Label>
           <select
             id="camera"
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+            className="h-8 w-full min-w-0 rounded-none border border-input bg-transparent px-2.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 dark:bg-input/30"
             value={settings.cameraId ?? ""}
             onChange={(e) => update({ cameraId: e.target.value || null })}
           >
@@ -263,24 +266,69 @@ function DeviceCard() {
           </select>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {FIELDS.map(({ key, label, step, hint }) => (
-            <div key={key} className="space-y-1">
-              <Label htmlFor={key}>{label}</Label>
-              <Input
-                id={key}
-                type="number"
-                step={step}
-                value={settings[key]}
-                onChange={(e) => update({ [key]: Number(e.target.value) })}
-              />
-              <p className="text-xs text-muted-foreground">{hint}</p>
-            </div>
+          {FIELDS.map((field) => (
+            <NumberField
+              key={field.key}
+              field={field.key}
+              label={field.label}
+              hint={field.hint}
+              value={settings[field.key]}
+              onCommit={(value) => update({ [field.key]: value })}
+            />
           ))}
         </div>
         <Button variant="outline" onClick={() => update(DEFAULT_SETTINGS)}>
           Khôi phục mặc định
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
+  );
+}
+
+/**
+ * Edits a draft and saves on blur or Enter, so a half-typed "0." is not clamped to the minimum mid-keystroke.
+ * The draft shows the clamped value that was saved.
+ */
+function NumberField({
+  field,
+  label,
+  hint,
+  value,
+  onCommit,
+}: {
+  field: (typeof FIELDS)[number]["key"];
+  label: string;
+  hint: string;
+  value: number;
+  onCommit: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const parsed = Number(draft.replace(",", "."));
+    if (draft.trim() === "" || !Number.isFinite(parsed)) setDraft(String(value));
+    else {
+      const clamped = parseSettings(JSON.stringify({ [field]: parsed }))[field];
+      setDraft(String(clamped));
+      onCommit(clamped);
+    }
+  };
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={field}>{label}</Label>
+      <Input
+        id={field}
+        inputMode="decimal"
+        className="tabular-nums"
+        value={draft}
+        aria-describedby={`${field}-hint`}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && commit()}
+      />
+      <p id={`${field}-hint`} className="text-xs text-muted-foreground">
+        {hint}
+      </p>
+    </div>
   );
 }

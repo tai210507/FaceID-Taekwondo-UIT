@@ -50,10 +50,7 @@ export function CameraView({
 
   const live = status.state === "live";
   return (
-    <div
-      className="relative aspect-4/3 w-full overflow-hidden rounded-lg border bg-black"
-      aria-label="Camera"
-    >
+    <div className="relative aspect-video w-full overflow-hidden bg-black" aria-label="Camera">
       <video
         ref={videoRef}
         muted
