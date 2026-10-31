@@ -1,6 +1,7 @@
 import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { Toaster } from "@tku-face-id/ui/components/sonner";
 
+import { TitleBar } from "@/components/title-bar";
 import { ThemeProvider } from "@/context/theme-provider";
 import { useTranslations } from "use-intl";
 
@@ -40,7 +41,12 @@ function RootComponent() {
           disableTransitionOnChange
           storageKey="vite-ui-theme"
         >
-          <Outlet />
+          <div className="flex h-svh flex-col">
+            <TitleBar />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <Outlet />
+            </div>
+          </div>
           <Toaster richColors position="bottom-right" mobileOffset={{ bottom: 72 }} />
         </ThemeProvider>
       </LocaleProvider>

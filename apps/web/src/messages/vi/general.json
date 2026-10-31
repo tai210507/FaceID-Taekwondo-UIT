@@ -89,11 +89,10 @@
   "loading": "Đang tải",
   "login": {
     "accounts_note": "Tài khoản do quản lý CLB cấp.",
+    "club_time": "Giờ CLB",
     "description": "Dùng tài khoản quản lý hoặc điểm danh của CLB.",
-    "headline": "Điểm danh buổi tập bằng Face ID",
     "hide_password": "Ẩn mật khẩu",
     "password_required": "Nhập mật khẩu.",
-    "promotion": "Nhận diện khuôn mặt ngay trên máy và ghi thẳng vào Google Sheet của CLB.",
     "show_password": "Hiện mật khẩu",
     "signing_in": "Đang đăng nhập...",
     "username_required": "Nhập tên đăng nhập.",
@@ -185,8 +184,8 @@
   },
   "shell": {
     "account": "Tài khoản: {name}, {role}",
-    "build": "Bản dựng",
-    "build_version": "Bản dựng {build}",
+    "build": "BUILD",
+    "build_version": "BUILD {build}",
     "collapse_sidebar": "Thu gọn thanh bên",
     "connected": "Đã kết nối",
     "expand_sidebar": "Mở rộng thanh bên",
@@ -212,5 +211,11 @@
   "time": "Giờ",
   "title": "Taekwondo UIT · Điểm danh Face ID",
   "today": "Hôm nay",
-  "username": "Tên đăng nhập"
+  "username": "Tên đăng nhập",
+  "window": {
+    "close": "Đóng",
+    "maximize": "Phóng to",
+    "minimize": "Thu nhỏ",
+    "restore": "Khôi phục"
+  }
 }

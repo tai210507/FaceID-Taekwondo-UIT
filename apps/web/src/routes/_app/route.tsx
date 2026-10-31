@@ -27,13 +27,11 @@ import {
   ExternalLink,
   FileSpreadsheet,
   LogOut,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   ScanFace,
   Search,
   Settings,
-  Sun,
   Users,
 } from "lucide-react";
 import { useState, type ReactElement, type ReactNode } from "react";
@@ -42,13 +40,12 @@ import { clock } from "@/components/arrival-chart";
 import { CommandMenu, SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import Loader from "@/components/loader";
 import { Brackets, Panel } from "@/components/panel";
-import { Segmented } from "@/components/segmented";
-import { useTheme } from "@/context/theme-provider";
+import { LanguageSwitcher, ThemeToggle } from "@/components/preferences";
 import { authClient } from "@/lib/auth-client";
 import { useClubDate } from "@/lib/club-date";
 import { useTranslations } from "use-intl";
 
-import { LOCALES, T, useLocale } from "@/lib/i18n";
+import { T } from "@/lib/i18n";
 import { StaffContext, type Me } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
@@ -100,8 +97,8 @@ function AppLayout() {
         {/* Only <main> scrolls, so the sidebar and top bar stay put and the scrollbar spans the content alone. */}
         <div
           className={cn(
-            "grid h-svh overflow-hidden transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none",
-            collapsed ? "md:grid-cols-[3.5rem_1fr]" : "md:grid-cols-[15rem_1fr]"
+            "grid h-full overflow-hidden transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none",
+            collapsed ? "md:grid-cols-[3.5rem_1fr]" : "md:grid-cols-[15rem_1fr]",
           )}
         >
           <Sidebar me={me as Me} collapsed={collapsed} />
@@ -135,7 +132,7 @@ function Sidebar({ me, collapsed }: { me: Me; collapsed: boolean }) {
   };
 
   return (
-    <aside className="hidden h-svh min-w-0 flex-col overflow-hidden border-r md:flex">
+    <aside className="hidden h-full min-w-0 flex-col overflow-hidden border-r md:flex">
       <Link
         to="/"
         aria-label="Taekwondo UIT"
@@ -164,7 +161,7 @@ function Sidebar({ me, collapsed }: { me: Me; collapsed: boolean }) {
             aria-keyshortcuts="Control+K Meta+K"
             className={cn(
               "group relative h-9 w-full gap-2 border-border/70 text-xs font-normal text-muted-foreground",
-              collapsed ? "px-0" : "justify-start px-2.5"
+              collapsed ? "px-0" : "justify-start px-2.5",
             )}
           >
             <Brackets className="-m-px transition-colors group-hover:border-foreground/80" />
@@ -228,7 +225,7 @@ function BuildVersion({ collapsed }: { collapsed: boolean }) {
         aria-label={collapsed ? label : undefined}
         className={cn(
           "flex h-9 shrink-0 items-center gap-2.5 border-t px-3 text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
-          collapsed && "justify-center px-0"
+          collapsed && "justify-center px-0",
         )}
       >
         <GitCommitHorizontal className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
@@ -323,7 +320,7 @@ function TodayPanel({ today, members }: { today: Today; members: Members }) {
                       ? "bg-amber-500"
                       : i === 0
                         ? "bg-brand"
-                        : "bg-foreground/25"
+                        : "bg-foreground/25",
                   )}
                 />
                 <span className="min-w-0 flex-1 truncate">
@@ -400,7 +397,7 @@ function SheetStatus({ sheet, today }: { sheet: Sheet; today: Today }) {
             <span
               className={cn(
                 "block truncate",
-                failed ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"
+                failed ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground",
               )}
             >
               {failed ? (
@@ -487,47 +484,6 @@ function TopBar({ me, collapsed, onToggle }: { me: Me; collapsed: boolean; onTog
   );
 }
 
-function LanguageSwitcher() {
-  const { locale, setLocale } = useLocale();
-  return (
-    <div className="md:ml-auto">
-      <Segmented
-        label={useTranslations("general")("language")}
-        options={LOCALES.map((id) => ({ id, label: id.toUpperCase() }))}
-        value={locale}
-        onChange={setLocale}
-      />
-    </div>
-  );
-}
-
-/** One click flips between light and dark; following the system is left to the command menu. */
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const label = useTranslations("general")(
-    resolvedTheme === "dark" ? "shell.switch_to_light" : "shell.switch_to_dark"
-  );
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground"
-            aria-label={label}
-            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          />
-        }
-      >
-        <Sun className="dark:hidden" strokeWidth={1.75} />
-        <Moon className="hidden dark:block" strokeWidth={1.75} />
-      </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 /** The signed-in account: the sidebar's last row, or just the avatar on phones and in the collapsed rail. */
 function UserMenu({ me, compact }: { me: Me; compact: boolean }) {
   const t = useTranslations("general");
@@ -552,7 +508,7 @@ function UserMenu({ me, compact }: { me: Me; compact: boolean }) {
             aria-label={t("shell.account", { name: me.name, role })}
             className={cn(
               "h-auto gap-2.5 font-normal",
-              compact ? "size-9 p-0" : "w-full p-2 data-popup-open:bg-muted"
+              compact ? "size-9 p-0" : "w-full p-2 data-popup-open:bg-muted",
             )}
           />
         }
@@ -610,7 +566,7 @@ function BottomNav() {
 
 function NoAccess({ username }: { username: string }) {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
+    <main className="flex min-h-full flex-col items-center justify-center gap-4 p-6 text-center">
       <img src="/logo.png" alt="" className="size-12 rounded-full bg-white" />
       <h1 className="text-xl font-semibold">
         <T k="shell.no_access_title" />
