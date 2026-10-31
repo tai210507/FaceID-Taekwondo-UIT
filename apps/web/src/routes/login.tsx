@@ -3,31 +3,46 @@ import { Navigate, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Button } from "@tku-face-id/ui/components/button";
 import { Input } from "@tku-face-id/ui/components/input";
 import { Label } from "@tku-face-id/ui/components/label";
+import { PasswordInput } from "@tku-face-id/ui/components/password-input";
+import { cn } from "@tku-face-id/ui/lib/utils";
 import { useConvexAuth } from "convex/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "use-intl";
 import z from "zod";
 
-import { Panel } from "@/components/panel";
+import { Brackets } from "@/components/panel";
+import { LanguageSwitcher, ThemeToggle } from "@/components/preferences";
 import { authClient } from "@/lib/auth-client";
+
+import { isMessageKey, T } from "@/lib/i18n";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
 const schema = z.object({
-  email: z.email("Email không hợp lệ."),
-  password: z.string().min(1, "Nhập mật khẩu."),
+  username: z.string().trim().min(1, "login.username_required"),
+  password: z.string().min(1, "login.password_required"),
 });
+
+/** The column every row shares, so its side borders run as two unbroken rails down the page. */
+const COLUMN = "mx-auto w-full max-w-[24rem] border-x border-border/80";
 
 function LoginPage() {
   const { isAuthenticated } = useConvexAuth();
   const navigate = useNavigate();
+  const t = useTranslations("general");
   const form = useForm({
-    defaultValues: { email: "", password: "" },
+    defaultValues: { username: "", password: "" },
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
-      const { error } = await authClient.signIn.email(value);
+      const { error } = await authClient.signIn.username(value);
       if (error)
         toast.error(
-          error.status === 401 ? "Sai email hoặc mật khẩu." : error.message || error.statusText,
+          error.status === 401 ? (
+            <T k="login.wrong_credentials" />
+          ) : (
+            error.message || error.statusText
+          ),
         );
       else navigate({ to: "/" });
     },
@@ -36,58 +51,86 @@ function LoginPage() {
   if (isAuthenticated) return <Navigate to="/" />;
 
   return (
-    <main className="grid min-h-svh lg:grid-cols-2">
-      <section className="hidden flex-col justify-between border-r bg-card p-10 lg:flex">
-        <div className="flex items-center gap-3 text-sm font-medium">
-          <img src="/logo.png" alt="" className="size-9 rounded-full bg-white" />
-          CLB Taekwondo UIT
+    <main className="relative flex min-h-full flex-col px-4">
+      <div className="absolute top-4 right-4 flex items-center gap-1">
+        <LanguageSwitcher />
+        <ThemeToggle />
+      </div>
+
+      <div className={cn(COLUMN, "min-h-16 flex-1 border-dashed")} />
+
+      <Row>
+        <div className="flex animate-in flex-col gap-6 px-8 py-8 fade-in slide-in-from-bottom-1 duration-500 motion-reduce:animate-none">
+          <span className="flex items-center gap-2.5">
+            <img src="/logo.png" alt="" className="size-8 rounded-full bg-white" />
+            <span className="leading-tight">
+              <span className="block text-sm font-semibold">Taekwondo UIT</span>
+              <span className="block text-[13px] text-muted-foreground">
+                <T k="subtitle" />
+              </span>
+            </span>
+          </span>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-semibold tracking-tight">
+              <T k="sign_in" />
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              <T k="login.description" />
+            </p>
+          </div>
         </div>
-        <div className="space-y-3">
-          <h1 className="max-w-md text-3xl font-semibold tracking-tight">
-            Điểm danh buổi tập bằng Face&nbsp;ID
-          </h1>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Nhận diện khuôn mặt ngay trên máy và ghi thẳng vào Google Sheet của CLB.
-          </p>
-        </div>
-        <p className="text-xs text-muted-foreground">Tài khoản do quản lý CLB cấp.</p>
-      </section>
-      <section className="flex flex-col items-center justify-center gap-8 p-6">
-        <div className="flex items-center gap-3 text-sm font-medium lg:hidden">
-          <img src="/logo.png" alt="" className="size-9 rounded-full bg-white" />
-          CLB Taekwondo UIT
-        </div>
-        <Panel className="w-full max-w-sm p-6">
+      </Row>
+
+      <Row>
+        <LockOn>
           <form
-            className="space-y-5"
+            className="space-y-4 px-8 py-8"
             onSubmit={(e) => {
               e.preventDefault();
               form.handleSubmit();
             }}
           >
-            <div className="space-y-1">
-              <h2 className="text-xl font-semibold tracking-tight">Đăng nhập</h2>
-              <p className="text-sm text-muted-foreground">
-                Dùng tài khoản quản lý hoặc điểm danh của CLB.
-              </p>
-            </div>
-            {(["email", "password"] as const).map((name) => (
+            {(["username", "password"] as const).map((name) => (
               <form.Field key={name} name={name}>
                 {(field) => (
                   <div className="space-y-2">
-                    <Label htmlFor={name}>{name === "email" ? "Email" : "Mật khẩu"}</Label>
-                    <Input
-                      id={name}
-                      name={name}
-                      type={name}
-                      autoComplete={name === "email" ? "username" : "current-password"}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                    />
+                    <Label htmlFor={name} className="text-[13px]">
+                      <T k={name === "username" ? "username" : "password"} />
+                    </Label>
+                    <div data-lock-on>
+                      {name === "username" ? (
+                        <Input
+                          id={name}
+                          name={name}
+                          autoComplete="username"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          autoFocus
+                          aria-invalid={field.state.meta.errors.length > 0 || undefined}
+                          className="h-9 text-sm md:text-sm"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                        />
+                      ) : (
+                        <PasswordInput
+                          id={name}
+                          name={name}
+                          autoComplete="current-password"
+                          showLabel={t("login.show_password")}
+                          hideLabel={t("login.hide_password")}
+                          aria-invalid={field.state.meta.errors.length > 0 || undefined}
+                          className="h-9 text-sm md:text-sm"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                        />
+                      )}
+                    </div>
                     {field.state.meta.errors.map((error) => (
-                      <p key={error?.message} className="text-sm text-destructive">
-                        {error?.message}
+                      <p key={error?.message} className="text-[13px] text-destructive">
+                        {error &&
+                          (isMessageKey(error.message) ? <T k={error.message} /> : error.message)}
                       </p>
                     ))}
                   </div>
@@ -96,14 +139,127 @@ function LoginPage() {
             ))}
             <form.Subscribe selector={(s) => s.isSubmitting}>
               {(submitting) => (
-                <Button type="submit" className="w-full" disabled={submitting}>
-                  {submitting ? "Đang đăng nhập..." : "Đăng nhập"}
-                </Button>
+                <div data-lock-on className="mt-6">
+                  <Button type="submit" className="h-9 w-full text-[13px]" disabled={submitting}>
+                    <T k={submitting ? "login.signing_in" : "sign_in"} />
+                  </Button>
+                </div>
               )}
             </form.Subscribe>
           </form>
-        </Panel>
-      </section>
+        </LockOn>
+      </Row>
+
+      <Row>
+        <p className="px-8 py-5 text-[13px] text-muted-foreground">
+          <T k="login.accounts_note" />
+        </p>
+      </Row>
+
+      <div className="-mx-4 flex flex-1 border-t border-border/80 px-4">
+        <div className={cn(COLUMN, "min-h-16 border-dashed")} />
+      </div>
+
+      <footer className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-4 font-mono text-xs text-muted-foreground">
+        <span>{__BUILD__}</span>
+        <ClubClock />
+      </footer>
     </main>
+  );
+}
+
+/** One band of the page: a rule across the whole width, with the column's cell in the middle. */
+function Row({ children }: { children: ReactNode }) {
+  return (
+    <div className="-mx-4 border-t border-border/80 px-4">
+      <div className={cn(COLUMN, "relative")}>{children}</div>
+    </div>
+  );
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+const PAD = 6;
+
+/**
+ * The attendance camera's brackets, here locking onto the field or button that has focus. With nothing focused they
+ * frame the whole form. Targets are the `[data-lock-on]` elements inside.
+ */
+function LockOn({ children }: { children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+
+  useEffect(() => {
+    const root = frame.current;
+    if (!root) return;
+    const measure = () => {
+      if (!target) return setBox(null);
+      const outer = root.getBoundingClientRect();
+      const inner = target.getBoundingClientRect();
+      setBox({
+        x: inner.left - outer.left,
+        y: inner.top - outer.top,
+        width: inner.width,
+        height: inner.height,
+      });
+    };
+    measure();
+    // Error lines and window resizes move the fields, so follow the form's size.
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [target]);
+
+  return (
+    <div
+      ref={frame}
+      className="relative"
+      onFocus={(e) => setTarget((e.target as Element).closest<HTMLElement>("[data-lock-on]"))}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(null);
+      }}
+    >
+      {children}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-0 left-0 transition-[translate,width,height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+        style={
+          box
+            ? {
+                translate: `${box.x - PAD}px ${box.y - PAD}px`,
+                width: box.width + PAD * 2,
+                height: box.height + PAD * 2,
+              }
+            : { translate: "0 0", width: "100%", height: "100%" }
+        }
+      >
+        <span className="absolute inset-0 animate-[lock-on_700ms_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none">
+          <Brackets
+            className={cn(
+              "-m-px size-2.5 transition-colors duration-300",
+              box ? "border-brand" : "border-foreground/60",
+            )}
+          />
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** The time on the club's clock (Asia/Ho_Chi_Minh), ticking each second. */
+function ClubClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <span>
+      <T k="login.club_time" />{" "}
+      <time dateTime={now.toISOString()} className="text-foreground tabular-nums">
+        {now.toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour12: false })}
+      </time>
+    </span>
   );
 }

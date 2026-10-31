@@ -277,7 +277,7 @@ async function launchBrowser(chromium: typeof import("playwright").chromium, arg
 
 type Page = import("playwright").Page;
 type Role = "manager" | "attendance";
-type Account = { email: string; password: string; name: string; role: Role };
+type Account = { username: string; password: string; name: string; role: Role };
 
 const FIXTURES = join(SCRATCH, "fixtures");
 const PERSON_A = process.env.FACE_FIXTURE_A ?? join(FIXTURES, "person-a.y4m");
@@ -286,7 +286,7 @@ const PERSON_B = process.env.FACE_FIXTURE_B ?? join(FIXTURES, "person-b.y4m");
 // Accounts are seed data: public sign-up is closed, so staff accounts only come from this CLI path.
 function seedAccount(role: Role, label: string): Account {
   const account = {
-    email: `verify-${role}-${Date.now()}@example.test`,
+    username: `verify_${role[0]}${Date.now()}`,
     password: "verify-password-123",
     name: label,
     role,
@@ -307,8 +307,8 @@ function evidence(dir: string) {
 
 async function signIn(page: Page, account: Account) {
   await page.goto(`${WEB_URL}/login`);
-  await page.getByLabel("Email").fill(account.email);
-  await page.getByLabel("Mật khẩu").fill(account.password);
+  await page.getByLabel("Tên đăng nhập").fill(account.username);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await page.getByRole("navigation", { name: "Chính" }).waitFor({ timeout: 20_000 });
 }
@@ -341,16 +341,16 @@ async function driveAuth(dir: string) {
     await page.getByRole("heading", { name: "Đăng nhập" }).waitFor({ timeout: 20_000 });
     await shot(page, "signed-out-members-redirects-to-login");
 
-    await page.getByLabel("Email").fill(manager.email);
-    await page.getByLabel("Mật khẩu").fill("wrong-password");
+    await page.getByLabel("Tên đăng nhập").fill(manager.username);
+    await page.getByLabel("Mật khẩu", { exact: true }).fill("wrong-password");
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-    await page.getByText("Sai email hoặc mật khẩu.").waitFor({ timeout: 20_000 });
+    await page.getByText("Sai tên đăng nhập hoặc mật khẩu.").waitFor({ timeout: 20_000 });
     await shot(page, "wrong-password-rejected");
 
     await signIn(page, manager);
     await page.getByRole("heading", { name: "Điểm danh", exact: true }).waitFor();
     await page.getByRole("button", { name: /^Tài khoản: .*, Quản lý$/ }).click();
-    await page.getByRole("menu").getByText(manager.email).waitFor();
+    await page.getByRole("menu").getByText(manager.name).waitFor();
     await shot(page, "manager-signed-in");
 
     await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
@@ -370,7 +370,7 @@ async function driveAuth(dir: string) {
   const users = table<{ email: string }>("user", ["--component", "betterAuth"]);
   if (users.some((u) => u.email.startsWith("stranger-")))
     throw new Error("a public sign-up created a user row");
-  return { manager: manager.email, staff: staff.email, publicSignUpStatus: signUp.status, steps };
+  return { manager: manager.username, staff: staff.username, publicSignUpStatus: signUp.status, steps };
 }
 
 async function cameraBrowser(fixture: string) {

@@ -1,3 +1,6 @@
+import { ToggleGroup, ToggleGroupItem } from "@tku-face-id/ui/components/toggle-group";
+import type { ReactNode } from "react";
+
 /** A row of mutually exclusive toggle buttons, each with an optional count. */
 export function Segmented<Id extends string>({
   label,
@@ -6,24 +9,29 @@ export function Segmented<Id extends string>({
   onChange,
 }: {
   label: string;
-  options: readonly { id: Id; label: string; count?: number }[];
+  options: readonly { id: Id; label: ReactNode; count?: number }[];
   value: Id;
   onChange: (id: Id) => void;
 }) {
   return (
-    <div className="flex w-fit border" role="group" aria-label={label}>
+    <ToggleGroup
+      aria-label={label}
+      size="sm"
+      spacing={0}
+      value={[value]}
+      className="bg-popover p-1 border"
+      onValueChange={(next) => next[0] && onChange(next[0] as Id)}
+    >
       {options.map((option) => (
-        <button
+        <ToggleGroupItem
           key={option.id}
-          type="button"
-          aria-pressed={value === option.id}
-          onClick={() => onChange(option.id)}
-          className="h-7 px-2.5 text-xs whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-pressed:bg-muted aria-pressed:text-foreground"
+          value={option.id}
+          className="text-xs text-muted-foreground h-6 data-pressed:bg-primary data-pressed:text-primary-foreground"
         >
           {option.label}
-          {option.count !== undefined && <span className="ml-1 tabular-nums">{option.count}</span>}
-        </button>
+          {option.count !== undefined && <span className="tabular-nums">{option.count}</span>}
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

@@ -68,7 +68,7 @@ Use `bunx`, not `npx`, for package CLIs in this repo. npm cannot read the bun `c
 
    ```bash
    cd packages/backend
-   bunx convex run staff:createAccount '{"email":"you@example.com","password":"<at least 8 characters>","name":"Your Name","role":"manager"}'
+   bunx convex run staff:createAccount '{"username":"you","password":"<at least 8 characters>","name":"Your Name","role":"manager"}'
    ```
 
 Without a Google service account, attendance still works, but every mark shows **Chưa ghi** (not written) with "Chưa cấu hình Google Sheet". Configure Sheets as below when you need it.
@@ -81,9 +81,9 @@ Staff accounts are provisioned from the CLI. Public sign-up is closed. Run these
 
 ```bash
 # First manager, or any new staff account (role: manager | attendance)
-bunx convex run staff:createAccount '{"email":"ql@example.com","password":"...","name":"Quản Lý","role":"manager"}'
+bunx convex run staff:createAccount '{"username":"quanly","password":"...","name":"Quản Lý","role":"manager"}'
 # Change the role of an existing account, or lock it with "active": false
-bunx convex run staff:grant '{"email":"ql@example.com","role":"attendance"}'
+bunx convex run staff:grant '{"username":"quanly","role":"attendance"}'
 ```
 
 Google Sheets needs a service account that has editor access to the club Sheet:

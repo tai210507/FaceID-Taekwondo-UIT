@@ -1,1 +1,9 @@
 @import "@tku-face-id/ui/globals.css";
+
+/* The login brackets' entrance: they close in from wide, the way the camera locks onto a face. */
+@keyframes lock-on {
+  from {
+    opacity: 0;
+    scale: 1.12;
+  }
+}

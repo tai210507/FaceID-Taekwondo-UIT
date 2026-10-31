@@ -61,7 +61,7 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --brand: oklch(0.74 0.12 222);
-  --border: oklch(1 0 0 / 10%);
+  --border: oklch(0.274 0.006 286.033);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.809 0.105 251.813);
@@ -122,8 +122,34 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 5px;
+  }
+  /* PasswordInput draws its own toggle; Edge's native reveal and clear buttons would double it. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
   * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
     @apply border-border outline-ring/50;
   }
   body {
@@ -131,5 +157,10 @@
   }
   html {
     @apply font-sans;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
   }
 }

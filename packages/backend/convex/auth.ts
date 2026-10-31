@@ -2,6 +2,7 @@ import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex, crossDomain } from "@convex-dev/better-auth/plugins";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
+import { username } from "better-auth/plugins/username";
 
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
@@ -24,15 +25,20 @@ function createAuth(ctx: GenericCtx<DataModel>) {
     },
     hooks: {
       // Staff accounts are provisioned with `convex run staff:createAccount`, which calls the API in-process
-      // (no request). Any sign-up arriving over HTTP is a stranger.
+      // (no request). Any sign-up arriving over HTTP is a stranger. Staff sign in by username only; the
+      // email on each account is a placeholder, so email sign-in stays closed too.
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path === "/sign-up/email" && ctx.request)
+        if (!ctx.request) return;
+        if (ctx.path === "/sign-up/email")
           throw new APIError("FORBIDDEN", {
             message: "Đăng ký đã đóng. Liên hệ quản lý CLB để được cấp tài khoản.",
           });
+        if (ctx.path === "/sign-in/email")
+          throw new APIError("FORBIDDEN", { message: "Đăng nhập bằng tên đăng nhập." });
       }),
     },
     plugins: [
+      username(),
       crossDomain({ siteUrl }),
       convex({
         authConfig,

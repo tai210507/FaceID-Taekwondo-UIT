@@ -2,9 +2,22 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { varlockVitePlugin } from "@varlock/vite-integration";
 import react from "@vitejs/plugin-react";
+import { execSync } from "node:child_process";
 import { defineConfig } from "vite-plus";
 
-export default defineConfig({
+const commit = () => {
+  try {
+    return execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
+  } catch {
+    return "unknown";
+  }
+};
+
+export default defineConfig(({ command }) => ({
+  define: {
+    // The sidebar shows which build is running: the commit in a built app, "Local" on the dev server.
+    __BUILD__: JSON.stringify(command === "build" ? commit() : "Local"),
+  },
   server: {
     port: 3001,
   },
@@ -24,4 +37,4 @@ export default defineConfig({
     }),
     react(),
   ],
-});
+}));
