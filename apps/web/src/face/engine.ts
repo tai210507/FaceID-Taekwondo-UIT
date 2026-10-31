@@ -1,0 +1,53 @@
+import * as ort from "onnxruntime-web";
+
+import { ALIGNED_SIZE, alignCrop, sfaceInput } from "./align";
+import type { Embedding, Face, Frame } from "./types";
+import { YUNET_INPUT, decodeYunet, yunetInput, type YunetOutputs } from "./yunet";
+
+// Both OpenCV Zoo exports list weights as graph inputs; ORT warns once per tensor, which floods the console.
+ort.env.logLevel = "error";
+
+export interface FaceEngine {
+  detect(frame: Frame): Promise<Face[]>;
+  embed(frame: Frame, face: Face): Promise<Embedding>;
+}
+
+export type ModelSource = string | Uint8Array;
+
+// The engine wraps two ONNX sessions; one inference runs at a time per session, as in the legacy app.
+export async function createFaceEngine(models: {
+  yunet: ModelSource;
+  sface: ModelSource;
+}): Promise<FaceEngine> {
+  const options: ort.InferenceSession.SessionOptions = {
+    executionProviders: ["wasm"],
+    graphOptimizationLevel: "all",
+  };
+  const [detector, recognizer] = await Promise.all([
+    ort.InferenceSession.create(models.yunet as Uint8Array, options),
+    ort.InferenceSession.create(models.sface as Uint8Array, options),
+  ]);
+  const sfaceIn = recognizer.inputNames[0]!;
+  const sfaceOut = recognizer.outputNames[0]!;
+
+  return {
+    async detect(frame) {
+      const input = new ort.Tensor("float32", yunetInput(frame), [1, 3, YUNET_INPUT, YUNET_INPUT]);
+      const result = await detector.run({ input });
+      const outputs = Object.fromEntries(
+        detector.outputNames.map((name) => [name, result[name]!.data as Float32Array]),
+      );
+      return decodeYunet(outputs as YunetOutputs);
+    },
+    async embed(frame, face) {
+      const input = new ort.Tensor("float32", sfaceInput(alignCrop(frame, face)), [
+        1,
+        3,
+        ALIGNED_SIZE,
+        ALIGNED_SIZE,
+      ]);
+      const result = await recognizer.run({ [sfaceIn]: input });
+      return Float32Array.from(result[sfaceOut]!.data as Float32Array);
+    },
+  };
+}

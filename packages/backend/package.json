@@ -6,7 +6,9 @@
   "author": "",
   "scripts": {
     "dev": "convex dev",
-    "dev:setup": "convex dev --configure --until-success"
+    "dev:setup": "convex dev --configure --until-success",
+    "test": "vp test run",
+    "check-types": "tsc --noEmit -p convex"
   },
   "dependencies": {
     "@convex-dev/better-auth": "catalog:",

@@ -9,7 +9,8 @@
     "serve": "vp preview",
     "start": "vp dev",
     "check-types": "vp build && tsc --noEmit",
-    "env:generate": "varlock codegen"
+    "env:generate": "varlock codegen",
+    "test": "vp test run"
   },
   "dependencies": {
     "@convex-dev/better-auth": "catalog:",
@@ -23,6 +24,7 @@
     "convex": "catalog:",
     "lucide-react": "^1.56.0",
     "next-themes": "catalog:",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "sonner": "catalog:",
@@ -30,7 +32,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@tanstack/react-router-devtools": "^1.167.2",
     "@tanstack/router-plugin": "^1.168.45",
     "@tku-face-id/config": "workspace:*",
     "@types/node": "^26.6.5",

@@ -3,7 +3,15 @@
 //   node .claude/skills/verify-tku-face-id/scripts/verify.ts <launch|doctor|drive|cleanup> [...]
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createConnection } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -187,8 +195,26 @@ async function launch(fresh: boolean) {
     async () => (await fetch(WEB_URL).catch(() => null))?.ok ?? false,
     120_000,
   );
+  await warmUp(web.log);
   await doctor();
   console.log(`READY web=${WEB_URL} convex=${CONVEX_URL} logs=${LOGS}`);
+}
+
+// Vite discovers dependencies on first request and then force-reloads open pages, which wipes a half-filled
+// form mid-journey. Requesting every source module up front lets the optimizer settle before any browser connects.
+async function warmUp(webLog: string) {
+  const reloads = () => readFileSync(webLog, "utf8").split("optimized dependencies changed").length;
+  const files = readdirSync(join(WEB, "src"), { recursive: true, encoding: "utf8" }).filter(
+    (f) => /\.tsx?$/.test(f) && !f.includes(".test."),
+  );
+  for (let round = 0; round < 5; round++) {
+    const before = reloads();
+    await Promise.all(
+      files.map((f) => fetch(`${WEB_URL}/src/${f.replaceAll("\\", "/")}`).catch(() => null)),
+    );
+    await sleep(3000);
+    if (reloads() === before) return;
+  }
 }
 
 async function doctor() {
@@ -223,14 +249,14 @@ async function doctor() {
   try {
     const page = await browser.newPage();
     await page.goto(WEB_URL);
-    const connected = await page
-      .getByText("Connected", { exact: true })
+    const login = await page
+      .getByRole("heading", { name: "Đăng nhập" })
       .waitFor({ timeout: 20_000 })
       .then(
         () => true,
         () => false,
       );
-    checks.push(["home page shows API Status Connected (web -> local convex)", connected]);
+    checks.push(["signed-out visit to / lands on the Đăng nhập page", login]);
   } finally {
     await browser.close();
   }
@@ -249,72 +275,215 @@ async function launchBrowser(chromium: typeof import("playwright").chromium, arg
     .catch(() => chromium.launch({ headless, args }));
 }
 
-async function driveAuth(dir: string) {
-  const { chromium, expect } = await loadPlaywright();
-  const browser = await launchBrowser(chromium);
+type Page = import("playwright").Page;
+type Role = "manager" | "attendance";
+type Account = { email: string; password: string; name: string; role: Role };
+
+const FIXTURES = join(SCRATCH, "fixtures");
+const PERSON_A = process.env.FACE_FIXTURE_A ?? join(FIXTURES, "person-a.y4m");
+const PERSON_B = process.env.FACE_FIXTURE_B ?? join(FIXTURES, "person-b.y4m");
+
+// Accounts are seed data: public sign-up is closed, so staff accounts only come from this CLI path.
+function seedAccount(role: Role, label: string): Account {
+  const account = {
+    email: `verify-${role}-${Date.now()}@example.test`,
+    password: "verify-password-123",
+    name: label,
+    role,
+  };
+  convex(["run", "staff:createAccount", JSON.stringify(account)]);
+  return account;
+}
+
+function evidence(dir: string) {
   const steps: Record<string, unknown>[] = [];
-  const shot = async (page: import("playwright").Page, name: string) => {
+  const shot = async (page: Page, name: string) => {
     const file = join(dir, `${String(steps.length + 1).padStart(2, "0")}-${name}.png`);
     await page.screenshot({ path: file, fullPage: true });
     steps.push({ step: name, url: page.url(), screenshot: file });
   };
-  const email = `verify-${Date.now()}@example.test`;
-  const password = "verify-password-123";
-  const name = "Verify Bot";
+  return { steps, shot };
+}
+
+async function signIn(page: Page, account: Account) {
+  await page.goto(`${WEB_URL}/login`);
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByLabel("Mật khẩu").fill(account.password);
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await page.getByRole("navigation", { name: "Chính" }).waitFor({ timeout: 20_000 });
+}
+
+const table = <T>(name: string, extra: string[] = []): T[] =>
+  JSON.parse(convex(["data", name, "--format", "jsonArray", "--limit", "1000", ...extra]));
+
+async function driveAuth(dir: string) {
+  const { chromium } = await import("playwright");
+  const { steps, shot } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  const staff = seedAccount("attendance", "Verify Staff");
+
+  const signUp = await fetch(`${CONVEX_SITE_URL}/api/auth/sign-up/email`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: WEB_URL },
+    body: JSON.stringify({
+      email: `stranger-${Date.now()}@example.test`,
+      password: "stranger-123",
+      name: "X",
+    }),
+  });
+  if (signUp.status !== 403)
+    throw new Error(`public sign-up must be refused, got HTTP ${signUp.status}`);
+
+  const browser = await launchBrowser(chromium);
   try {
     const page = await browser.newPage();
-    await page.goto(`${WEB_URL}/dashboard`);
-    await expect(page.getByRole("heading", { name: "Create Account" })).toBeVisible({
-      timeout: 20_000,
-    });
-    await shot(page, "signed-out-dashboard-shows-sign-up");
+    await page.goto(`${WEB_URL}/members`);
+    await page.getByRole("heading", { name: "Đăng nhập" }).waitFor({ timeout: 20_000 });
+    await shot(page, "signed-out-members-redirects-to-login");
 
-    await page.getByLabel("Name").fill(name);
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign Up", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText("privateData: This is private")).toBeVisible();
-    await shot(page, "after-sign-up-dashboard");
+    await page.getByLabel("Email").fill(manager.email);
+    await page.getByLabel("Mật khẩu").fill("wrong-password");
+    await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+    await page.getByText("Sai email hoặc mật khẩu.").waitFor({ timeout: 20_000 });
+    await shot(page, "wrong-password-rejected");
 
-    await page.getByRole("button", { name }).click();
-    await expect(page.getByRole("menuitem", { name: email })).toBeVisible();
-    await shot(page, "user-menu-open");
-    await page.getByRole("menuitem", { name: "Sign Out" }).click();
-    await expect(page.getByRole("heading", { name: "Create Account" })).toBeVisible({
-      timeout: 20_000,
-    });
-    await shot(page, "after-sign-out");
+    await signIn(page, manager);
+    await page.getByRole("heading", { name: "Điểm danh", exact: true }).waitFor();
+    await page.getByRole("button", { name: /^Tài khoản: .*, Quản lý$/ }).click();
+    await page.getByRole("menu").getByText(manager.email).waitFor();
+    await shot(page, "manager-signed-in");
 
-    await page.getByRole("button", { name: "Already have an account? Sign In" }).click();
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign In", exact: true }).click();
-    await expect(page.getByText("privateData: This is private")).toBeVisible({ timeout: 20_000 });
-    await shot(page, "after-sign-in-dashboard");
+    await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
+    await page.getByRole("heading", { name: "Đăng nhập" }).waitFor({ timeout: 20_000 });
+    await shot(page, "signed-out");
+
+    await signIn(page, staff);
+    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("heading", { name: "Người tập", exact: true }).waitFor();
+    if (await page.getByRole("button", { name: "Đăng ký Face ID" }).count())
+      throw new Error("attendance-role staff must not see Đăng ký Face ID");
+    await shot(page, "attendance-role-members-read-only");
   } finally {
     await browser.close();
   }
 
-  const users = JSON.parse(
-    convex(["data", "user", "--component", "betterAuth", "--format", "jsonArray", "--limit", "50"]),
+  const users = table<{ email: string }>("user", ["--component", "betterAuth"]);
+  if (users.some((u) => u.email.startsWith("stranger-")))
+    throw new Error("a public sign-up created a user row");
+  return { manager: manager.email, staff: staff.email, publicSignUpStatus: signUp.status, steps };
+}
+
+async function cameraBrowser(fixture: string) {
+  if (!existsSync(fixture))
+    throw new Error(
+      `fake camera fixture missing: ${fixture}. Generate it with scripts/make_fake_camera.py (see features/face-registration.md)`,
+    );
+  const { chromium } = await import("playwright");
+  return launchBrowser(chromium, [
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+    `--use-file-for-fake-video-capture=${fixture}`,
+  ]);
+}
+
+async function driveFace(dir: string) {
+  const { steps, shot } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  // Fixed id: the fixture face must be enrolled exactly once, or the margin rule rightly refuses to pick.
+  const studentId = "VERIFY-A";
+  const memberName = "Người Tập Kiểm Thử";
+
+  const a = await cameraBrowser(PERSON_A);
+  try {
+    const page = await a.newPage();
+    await signIn(page, manager);
+    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("button", { name: "Đăng ký Face ID" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Mã người tập / MSSV").fill(studentId);
+    await dialog.getByLabel("Họ và tên theo Google Sheet").fill(memberName);
+    await dialog.getByRole("checkbox", { name: /đồng ý/ }).click();
+    const overwrite = dialog.getByRole("checkbox", { name: /Ghi đè/ });
+    if (await overwrite.count()) await overwrite.click();
+    await shot(page, "register-form-filled");
+    await dialog.getByRole("button", { name: "Bắt đầu chụp" }).click();
+    const capture = dialog.getByRole("button", { name: /Chụp mẫu/ });
+    for (let n = 1; n <= 5; n++) {
+      await capture.click({ timeout: 60_000 });
+      if (n < 5) await dialog.getByText(`Đã chụp ${n}/5 mẫu`).waitFor({ timeout: 15_000 });
+      if (n === 1) await shot(page, "capturing-first-sample");
+    }
+    await page.getByText(`Đã lưu Face ID của ${memberName}.`).waitFor({ timeout: 20_000 });
+    await page.getByRole("cell", { name: studentId, exact: true }).waitFor({ timeout: 20_000 });
+    await shot(page, "member-listed-after-registration");
+
+    await page.getByRole("link", { name: "Điểm danh" }).click();
+    await page.getByRole("button", { name: "Bắt đầu điểm danh" }).click();
+    await page
+      .getByRole("list", { name: "Khuôn mặt đang thấy" })
+      .getByText(`${studentId} · `)
+      .first()
+      .waitFor({ state: "attached", timeout: 60_000 });
+    await page
+      .getByRole("table", { name: "Có mặt hôm nay" })
+      .getByRole("cell", { name: studentId, exact: true })
+      .waitFor({ timeout: 30_000 });
+    await shot(page, "recognized-and-marked");
+    await page.waitForTimeout(10_000);
+    await shot(page, "still-one-row-after-10s");
+    await page.getByRole("button", { name: "Dừng điểm danh" }).click();
+  } finally {
+    await a.close();
+  }
+
+  const member = table<{ studentId: string; embeddings: number[][] }>("members").find(
+    (m) => m.studentId === studentId,
   );
-  const row = users.find((u: { email: string }) => u.email === email);
-  if (!row) throw new Error(`side effect missing: no betterAuth user row for ${email}`);
-  return { email, steps, dbRow: { _id: row._id, email: row.email, name: row.name } };
+  if (!member || member.embeddings.length !== 5 || member.embeddings.some((e) => e.length !== 128))
+    throw new Error(`member row for ${studentId} must hold 5 embeddings of 128 floats`);
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const afterA = table<{
+    studentId: string;
+    date: string;
+    sheet: { status: string; error?: string };
+  }>("attendance").filter((r) => r.studentId === studentId && r.date === today);
+  if (afterA.length !== 1)
+    throw new Error(
+      `expected exactly 1 attendance row for ${studentId} on ${today}, got ${afterA.length}`,
+    );
+
+  const rowsBefore = table("attendance").length;
+  const b = await cameraBrowser(PERSON_B);
+  try {
+    const page = await b.newPage();
+    await signIn(page, manager);
+    await page.getByRole("button", { name: "Bắt đầu điểm danh" }).click();
+    await page
+      .getByRole("list", { name: "Khuôn mặt đang thấy" })
+      .getByText("Không rõ")
+      .first()
+      .waitFor({ state: "attached", timeout: 60_000 });
+    await page.waitForTimeout(10_000);
+    await shot(page, "different-person-not-marked");
+  } finally {
+    await b.close();
+  }
+  const rowsAfter = table("attendance").length;
+  if (rowsAfter !== rowsBefore)
+    throw new Error(`a different person must not be marked; rows ${rowsBefore} -> ${rowsAfter}`);
+
+  return {
+    studentId,
+    embeddings: `${member.embeddings.length}x${member.embeddings[0]!.length}`,
+    attendance: afterA[0],
+    steps,
+  };
 }
 
-async function loadPlaywright() {
-  const pw = await import("playwright");
-  // Minimal expect: Playwright's library build has no test runner, so wrap locator waits.
-  const expect = (locator: import("playwright").Locator) => ({
-    toBeVisible: (opts: { timeout?: number } = {}) =>
-      locator.first().waitFor({ state: "visible", timeout: opts.timeout ?? 10_000 }),
-  });
-  return { chromium: pw.chromium, expect };
-}
-
-const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = { auth: driveAuth };
+const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = {
+  auth: driveAuth,
+  face: driveFace,
+};
 
 async function drive(journey: string) {
   const run = JOURNEYS[journey];

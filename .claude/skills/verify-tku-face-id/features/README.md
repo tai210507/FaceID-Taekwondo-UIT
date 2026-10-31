@@ -11,8 +11,8 @@ This directory is the maintained source for verifying what users of tku-face-id 
 
 ## Driving conventions
 
-- Drive with Playwright through `verify.ts drive <journey>`. For a one-off exploration, use the same `launchBrowser` and selectors.
-- Select by role plus accessible name, or by label. Use `exact: true` when one name is a substring of another, such as `Sign In` inside `Already have an account? Sign In`.
+- Drive with Playwright through `verify.ts drive <journey>`. Seed staff accounts with `staff:createAccount`, because the UI has no sign-up. For a one-off exploration, use the same `launchBrowser` and selectors.
+- Select by role plus accessible name, or by label. Use `exact: true` when one name is a substring of another, such as cell `VERIFY-A` next to the retry button labeled `Ghi lại VERIFY-A`.
 - Start every recipe from the baseline state unless its preconditions say otherwise.
 
 ## Proof and skip reporting
@@ -27,8 +27,8 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 
 ## Features
 
-- [Staff authentication](./auth.md). Built. Sign up, sign in, sign out, and the protected dashboard. Journey `auth`.
-- [Backend status](./api-status.md). Built. Home page API status. Covered by `doctor`.
-- [Face ID registration and members](./face-registration.md). Planned (phase 2). A manager registers a member with five face samples, lists members, and deletes them.
-- [Attendance session](./attendance-session.md). Planned (phase 3). The camera recognizes registered members and records today's attendance once each.
-- [Google Sheet settings](./sheet-settings.md). Planned (phases 4 and 5). Attendance written to the club's Google Sheet. A manager previews and switches the sheet.
+- [Staff authentication](./auth.md). Built. Sign-in, sign-out, closed sign-up, roles. Journey `auth`.
+- [Face ID registration and members](./face-registration.md). Built. Register with five samples, list, search, delete. Journey `face` (first half).
+- [Attendance session](./attendance-session.md). Built. Live recognition, once-per-day marks, Sheet status. Journey `face` (second half).
+- [Google Sheet settings](./sheet-settings.md). Built. The live Google write is unverified without a service account. No journey yet.
+- [Device settings](./device-settings.md). Built. Camera choice and recognition thresholds per device. No journey yet.

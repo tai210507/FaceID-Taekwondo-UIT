@@ -1,0 +1,255 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { api } from "@tku-face-id/backend/convex/_generated/api";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@tku-face-id/ui/components/alert-dialog";
+import { Button } from "@tku-face-id/ui/components/button";
+import { Checkbox } from "@tku-face-id/ui/components/checkbox";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@tku-face-id/ui/components/empty";
+import { Input } from "@tku-face-id/ui/components/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@tku-face-id/ui/components/table";
+import { useMutation, useQuery } from "convex/react";
+import { ScanFace, Search, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import { clock } from "@/components/arrival-chart";
+import { Panel } from "@/components/panel";
+import { RegisterDialog } from "@/components/register-dialog";
+import { Segmented } from "@/components/segmented";
+import { useClubDate } from "@/lib/club-date";
+import { errorMessage, useStaff } from "@/lib/staff";
+
+export const Route = createFileRoute("/_app/members")({ component: MembersPage });
+
+const fold = (s: string) => s.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu, "");
+
+function MembersPage() {
+  const { role } = useStaff();
+  const isManager = role === "manager";
+  const members = useQuery(api.members.list);
+  const today = useQuery(api.attendance.byDate, { date: useClubDate() });
+  const presentAt = useMemo(
+    () => new Map(today?.map((row) => [row.studentId, row.markedAt])),
+    [today],
+  );
+  const [show, setShow] = useState<"all" | "present" | "absent">("all");
+  const remove = useMutation(api.members.remove);
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [registering, setRegistering] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const ids = useMemo(() => new Set(members?.map((m) => m.studentId)), [members]);
+  const visible = useMemo(() => {
+    const q = fold(search.trim());
+    return (
+      members?.filter(
+        (m) =>
+          (show === "all" || presentAt.has(m.studentId) === (show === "present")) &&
+          (!q || fold(m.name).includes(q) || m.studentId.toLowerCase().includes(q)),
+      ) ?? []
+    );
+  }, [members, search, show, presentAt]);
+  const presentCount = members?.filter((m) => presentAt.has(m.studentId)).length;
+  const allVisibleSelected = visible.length > 0 && visible.every((m) => selected.has(m.studentId));
+
+  const toggle = (studentId: string, on: boolean) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (on) next.add(studentId);
+      else next.delete(studentId);
+      return next;
+    });
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight">Người tập</h1>
+          <p className="text-sm text-muted-foreground">
+            {members ? `${members.length} người đã đăng ký Face ID` : "Đang tải..."}
+          </p>
+        </div>
+        {isManager && (
+          <Button size="lg" onClick={() => setRegistering(true)}>
+            <ScanFace className="size-4" />
+            Đăng ký Face ID
+          </Button>
+        )}
+      </header>
+
+      <Panel>
+        <div className="flex flex-wrap items-center gap-3 border-b p-3">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Tìm theo tên hoặc MSSV"
+              placeholder="Tìm theo tên hoặc MSSV"
+              className="pl-8"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <Segmented
+            label="Lọc theo hôm nay"
+            options={[
+              { id: "all", label: "Tất cả", count: members?.length },
+              { id: "present", label: "Có mặt", count: presentCount },
+              {
+                id: "absent",
+                label: "Chưa đến",
+                count:
+                  members && presentCount !== undefined ? members.length - presentCount : undefined,
+              },
+            ]}
+            value={show}
+            onChange={setShow}
+          />
+          {isManager && selected.size > 0 && (
+            <div className="flex items-center gap-2 sm:ml-auto">
+              <span className="text-xs text-muted-foreground tabular-nums">
+                Đã chọn {selected.size}
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+                Bỏ chọn
+              </Button>
+              <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}>
+                <Trash2 />
+                Xóa đã chọn ({selected.size})
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {members && members.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>Chưa có Face ID nào</EmptyTitle>
+              <EmptyDescription>
+                {isManager
+                  ? "Bấm Đăng ký Face ID để thêm người tập đầu tiên."
+                  : "Quản lý CLB cần đăng ký Face ID trước."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : members && visible.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>Không tìm thấy ai</EmptyTitle>
+              <EmptyDescription>
+                {search.trim()
+                  ? `Không có tên hoặc MSSV nào khớp “${search.trim()}”.`
+                  : show === "present"
+                    ? "Hôm nay chưa ai điểm danh."
+                    : "Mọi người đều đã điểm danh hôm nay."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="px-3 pb-2">
+            <Table aria-label="Danh sách Face ID">
+              <TableHeader>
+                <TableRow>
+                  {isManager && (
+                    <TableHead className="w-10">
+                      <Checkbox
+                        aria-label="Chọn tất cả người đang hiển thị"
+                        checked={allVisibleSelected}
+                        onCheckedChange={(on) => visible.forEach((m) => toggle(m.studentId, on))}
+                      />
+                    </TableHead>
+                  )}
+                  <TableHead>Họ tên</TableHead>
+                  <TableHead>MSSV</TableHead>
+                  <TableHead>Hôm nay</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Ngày đăng ký</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visible.map((m) => (
+                  <TableRow key={m.studentId} data-state={selected.has(m.studentId) && "selected"}>
+                    {isManager && (
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`Chọn ${m.name}`}
+                          checked={selected.has(m.studentId)}
+                          onCheckedChange={(on) => toggle(m.studentId, on)}
+                        />
+                      </TableCell>
+                    )}
+                    <TableCell className="font-medium">{m.name}</TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">
+                      {m.studentId}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">
+                      {presentAt.has(m.studentId) ? (
+                        <span className="flex items-center gap-1.5">
+                          <span className="size-1.5 bg-brand" aria-hidden />
+                          Có mặt {clock(presentAt.get(m.studentId)!)}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
+                      {new Date(m.createdAt).toLocaleDateString("vi-VN")}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </Panel>
+
+      {isManager && (
+        <RegisterDialog open={registering} onOpenChange={setRegistering} existingIds={ids} />
+      )}
+
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xóa {selected.size} Face ID?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Người bị xóa sẽ không được nhận diện nữa cho đến khi đăng ký lại. Google Sheet không
+              bị thay đổi.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={async () => {
+                try {
+                  await remove({ studentIds: [...selected] });
+                  toast.success(`Đã xóa ${selected.size} Face ID.`);
+                  setSelected(new Set());
+                } catch (error) {
+                  toast.error(errorMessage(error));
+                }
+              }}
+            >
+              Xóa
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
