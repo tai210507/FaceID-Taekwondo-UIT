@@ -91,8 +91,10 @@
     "accounts_note": "Accounts are issued by club managers.",
     "description": "Use the club's manager or attendance account.",
     "headline": "Training attendance with Face ID",
+    "hide_password": "Hide password",
     "password_required": "Enter your password.",
     "promotion": "Faces are recognised on this device and written straight to the club's Google Sheet.",
+    "show_password": "Show password",
     "signing_in": "Signing in...",
     "username_required": "Enter your username.",
     "wrong_credentials": "Wrong username or password."

@@ -91,8 +91,10 @@
     "accounts_note": "Tài khoản do quản lý CLB cấp.",
     "description": "Dùng tài khoản quản lý hoặc điểm danh của CLB.",
     "headline": "Điểm danh buổi tập bằng Face ID",
+    "hide_password": "Ẩn mật khẩu",
     "password_required": "Nhập mật khẩu.",
     "promotion": "Nhận diện khuôn mặt ngay trên máy và ghi thẳng vào Google Sheet của CLB.",
+    "show_password": "Hiện mật khẩu",
     "signing_in": "Đang đăng nhập...",
     "username_required": "Nhập tên đăng nhập.",
     "wrong_credentials": "Sai tên đăng nhập hoặc mật khẩu."

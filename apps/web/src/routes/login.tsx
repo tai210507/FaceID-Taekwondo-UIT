@@ -6,6 +6,7 @@ import { Label } from "@tku-face-id/ui/components/label";
 import { PasswordInput } from "@tku-face-id/ui/components/password-input";
 import { useConvexAuth } from "convex/react";
 import { toast } from "sonner";
+import { useTranslations } from "use-intl";
 import z from "zod";
 
 import { Panel } from "@/components/panel";
@@ -23,6 +24,7 @@ const schema = z.object({
 function LoginPage() {
   const { isAuthenticated } = useConvexAuth();
   const navigate = useNavigate();
+  const t = useTranslations("general");
   const form = useForm({
     defaultValues: { username: "", password: "" },
     validators: { onSubmit: schema },
@@ -82,26 +84,34 @@ function LoginPage() {
                 <T k="login.description" />
               </p>
             </div>
-            {(
-              [
-                ["username", Input],
-                ["password", PasswordInput],
-              ] as const
-            ).map(([name, Control]) => (
+            {(["username", "password"] as const).map((name) => (
               <form.Field key={name} name={name}>
                 {(field) => (
                   <div className="space-y-2">
                     <Label htmlFor={name}>
                       <T k={name === "username" ? "username" : "password"} />
                     </Label>
-                    <Control
-                      id={name}
-                      name={name}
-                      autoComplete={name === "username" ? "username" : "current-password"}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                    />
+                    {name === "username" ? (
+                      <Input
+                        id={name}
+                        name={name}
+                        autoComplete="username"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    ) : (
+                      <PasswordInput
+                        id={name}
+                        name={name}
+                        autoComplete="current-password"
+                        showLabel={t("login.show_password")}
+                        hideLabel={t("login.hide_password")}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    )}
                     {field.state.meta.errors.map((error) => (
                       <p key={error?.message} className="text-sm text-destructive">
                         {error &&
