@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { api } from "@tku-face-id/backend/convex/_generated/api";
 import type { SheetTarget } from "@tku-face-id/backend/convex/sheets";
 import { Button } from "@tku-face-id/ui/components/button";
+import { Skeleton } from "@tku-face-id/ui/components/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +13,13 @@ import {
 } from "@tku-face-id/ui/components/dialog";
 import { Input } from "@tku-face-id/ui/components/input";
 import { Label } from "@tku-face-id/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@tku-face-id/ui/components/select";
 import { Slider } from "@tku-face-id/ui/components/slider";
 import { useAction, useQuery } from "convex/react";
 import { ExternalLink, PlugZap } from "lucide-react";
@@ -58,11 +66,19 @@ function SheetCard() {
         <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-2 border-y py-3 text-sm">
           <dt className="text-muted-foreground">Tab</dt>
           <dd className="font-medium">
-            {sheet === undefined ? "…" : (sheet?.tab ?? "Chưa cấu hình")}
+            {sheet === undefined ? (
+              <Skeleton className="h-5 w-16" />
+            ) : (
+              (sheet?.tab ?? "Chưa cấu hình")
+            )}
           </dd>
           <dt className="text-muted-foreground">Spreadsheet ID</dt>
           <dd className="truncate font-mono text-xs leading-5" title={sheet?.spreadsheetId}>
-            {sheet?.spreadsheetId ?? "—"}
+            {sheet === undefined ? (
+              <Skeleton className="h-5 w-56" />
+            ) : (
+              (sheet?.spreadsheetId ?? "—")
+            )}
           </dd>
         </dl>
         <div className="flex flex-wrap gap-2">
@@ -87,6 +103,7 @@ function SheetCard() {
           {sheet && (
             <Button
               variant="outline"
+              nativeButton={false}
               render={
                 <a
                   href={`https://docs.google.com/spreadsheets/d/${sheet.spreadsheetId}`}
@@ -258,6 +275,17 @@ function DeviceCard() {
       .catch(() => setCameras([]));
   }, []);
 
+  const cameraItems = [
+    { value: "", label: "Mặc định của hệ thống" },
+    // Before camera permission is granted, devices report no ID and can't be told apart from the default.
+    ...cameras
+      .filter((camera) => camera.deviceId)
+      .map((camera, i) => ({
+        value: camera.deviceId,
+        label: camera.label || `Camera ${i + 1}`,
+      })),
+  ];
+
   return (
     <Panel>
       <PanelHeader
@@ -266,20 +294,23 @@ function DeviceCard() {
       />
       <div className="space-y-4 p-4">
         <div className="space-y-2">
-          <Label htmlFor="camera">Camera</Label>
-          <select
-            id="camera"
-            className="h-8 w-full min-w-0 rounded-none border border-input bg-transparent px-2.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 dark:bg-input/30"
+          <Label id="camera-label">Camera</Label>
+          <Select
+            items={cameraItems}
             value={settings.cameraId ?? ""}
-            onChange={(e) => update({ cameraId: e.target.value || null })}
+            onValueChange={(cameraId) => update({ cameraId: cameraId || null })}
           >
-            <option value="">Mặc định của hệ thống</option>
-            {cameras.map((camera, i) => (
-              <option key={camera.deviceId || i} value={camera.deviceId}>
-                {camera.label || `Camera ${i + 1}`}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-labelledby="camera-label" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {cameraItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {FIELDS.map(({ key, ...field }) => (

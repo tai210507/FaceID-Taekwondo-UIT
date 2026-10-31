@@ -20,3 +20,10 @@ export function routeExternalLinksToSystemBrowser() {
     send({ type: "open-external", url: anchor.href });
   });
 }
+
+/** Opens a URL from code, such as a command menu item, the same way a clicked external link opens. */
+export function openExternal(url: string) {
+  const send = window.__electrobunSendToHost;
+  if (send) send({ type: "open-external", url });
+  else window.open(url, "_blank", "noopener,noreferrer");
+}

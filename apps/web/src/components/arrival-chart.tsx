@@ -2,7 +2,7 @@ import { cn } from "@tku-face-id/ui/lib/utils";
 
 import { arrivalBuckets, type Arrival } from "@/lib/arrivals";
 
-const CHART_HEIGHT = 168;
+export const CHART_HEIGHT = 168;
 const SEGMENT_GAP = 2;
 // At least this many slots per column, so a quiet day still reads as a scale rather than two giant blocks.
 const MIN_SLOTS = 12;

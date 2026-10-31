@@ -4,6 +4,7 @@ import type { Id } from "@tku-face-id/backend/convex/_generated/dataModel";
 import { clubDate, sheetHeaderDate } from "@tku-face-id/backend/convex/lib/clubDate";
 import { Badge } from "@tku-face-id/ui/components/badge";
 import { Button } from "@tku-face-id/ui/components/button";
+import { Skeleton } from "@tku-face-id/ui/components/skeleton";
 import { cn } from "@tku-face-id/ui/lib/utils";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@tku-face-id/ui/components/empty";
 import {
@@ -19,10 +20,11 @@ import { CircleAlert, CircleCheck, Play, RotateCw, Square } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { ArrivalChart, clock } from "@/components/arrival-chart";
+import { ArrivalChart, CHART_HEIGHT, clock } from "@/components/arrival-chart";
 import { CameraView, type FaceOverlay } from "@/components/camera-view";
 import { Panel, PanelHeader } from "@/components/panel";
 import { Segmented } from "@/components/segmented";
+import { SkeletonRows } from "@/components/skeleton-rows";
 import { FaceIndex } from "@/face/match";
 import { initialTracker, releaseRequest, trackFrame } from "@/face/tracker";
 import { useFaceSession } from "@/face/use-face-session";
@@ -94,10 +96,11 @@ function AttendancePage() {
   const noMembers = enrolled !== undefined && enrolled.length === 0;
   const absent = useMemo(
     () =>
+      today &&
       enrolled
         ?.filter((m) => !present.has(m.studentId))
         .sort((a, b) => a.name.localeCompare(b.name, "vi")),
-    [enrolled, present],
+    [enrolled, present, today],
   );
   const times = today?.map((r) => r.markedAt) ?? [];
   return (
@@ -176,7 +179,13 @@ function AttendancePage() {
               : "Mỗi ô là một người."
           }
         />
-        <div className="p-4">{today && <ArrivalChart arrivals={today} />}</div>
+        <div className="p-4">
+          {today ? (
+            <ArrivalChart arrivals={today} />
+          ) : (
+            <Skeleton style={{ height: CHART_HEIGHT }} />
+          )}
+        </div>
       </Panel>
     </div>
   );
@@ -196,33 +205,49 @@ function Readiness({
   canStart: boolean;
   onStart: () => void;
 }) {
+  // A check whose query has not answered yet has no label and shows a skeleton line.
   const checks = [
     {
+      id: "members",
       ok: Boolean(enrolled),
-      label: enrolled ? `${enrolled} Face ID sẵn sàng nhận diện` : "Chưa có Face ID nào",
+      label:
+        enrolled === undefined
+          ? undefined
+          : enrolled
+            ? `${enrolled} Face ID sẵn sàng nhận diện`
+            : "Chưa có Face ID nào",
       fix: enrolled === 0 && { to: "/members" as const, text: "Đăng ký" },
     },
     {
+      id: "camera",
       ok: true,
       label: cameraChosen ? "Camera đã chọn trong Cài đặt" : "Camera mặc định của máy",
       fix: { to: "/settings" as const, text: "Đổi" },
     },
     {
+      id: "sheet",
       ok: Boolean(tab),
-      label: tab
-        ? `Ghi vào Google Sheet, tab ${tab}`
-        : tab === null
-          ? "Chưa có Google Sheet, chỉ lưu trong app"
-          : "Đang kiểm tra Google Sheet...",
+      label:
+        tab === undefined
+          ? undefined
+          : tab
+            ? `Ghi vào Google Sheet, tab ${tab}`
+            : "Chưa có Google Sheet, chỉ lưu trong app",
       fix: tab === null && { to: "/settings" as const, text: "Cấu hình" },
     },
   ];
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-5 p-6">
       <ul className="w-full max-w-sm space-y-2.5 text-sm">
-        {checks.map(({ ok, label, fix }) => (
-          <li key={label} className="flex items-center gap-2.5">
-            {ok ? (
+        {checks.map(({ id, ok, label, fix }) => (
+          <li key={id} className="flex h-5 items-center gap-2.5">
+            {label === undefined ? (
+              <>
+                <Skeleton className="size-4 shrink-0" />
+                <Skeleton className="h-4 w-48" />
+                <span className="sr-only">Đang kiểm tra</span>
+              </>
+            ) : ok ? (
               <CircleCheck className="size-4 shrink-0 text-brand" aria-label="Sẵn sàng" />
             ) : (
               <CircleAlert className="size-4 shrink-0 text-amber-500" aria-label="Cần xử lý" />
@@ -272,32 +297,33 @@ function Summary({
   const failed = count("failed");
   const pending = count("pending");
   const latest = today?.[0];
-  const presentCount = today?.length;
+  // The notes read all three queries, so the row waits for all of them rather than flashing a wrong note.
+  if (enrolled === undefined || today === undefined || tab === undefined) {
+    return (
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        {["Có mặt", "Chưa đến", "Đã ghi Google Sheet", "Lượt gần nhất"].map((label) => (
+          <Stat key={label} label={label} />
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
       <Stat
         label="Có mặt"
-        value={presentCount ?? "…"}
-        unit={enrolled === undefined ? undefined : `/ ${enrolled}`}
+        value={today.length}
+        unit={`/ ${enrolled}`}
         note={
           enrolled
-            ? `${Math.round(((presentCount ?? 0) / enrolled) * 100)}% người có Face ID`
+            ? `${Math.round((today.length / enrolled) * 100)}% người có Face ID`
             : "Chưa có ai đăng ký Face ID"
         }
       />
-      <Stat
-        label="Chưa đến"
-        value={
-          enrolled === undefined || presentCount === undefined
-            ? "…"
-            : Math.max(0, enrolled - presentCount)
-        }
-        note="Người có Face ID"
-      />
+      <Stat label="Chưa đến" value={Math.max(0, enrolled - today.length)} note="Người có Face ID" />
       <Stat
         label="Đã ghi Google Sheet"
-        value={today ? count("written") + count("already") : "…"}
-        unit={today && `/ ${today.length}`}
+        value={count("written") + count("already")}
+        unit={`/ ${today.length}`}
         note={
           tab === null ? (
             "Chưa cấu hình Google Sheet"
@@ -306,9 +332,9 @@ function Summary({
               {failed} lỗi{pending ? `, ${pending} đang ghi` : ""}
             </span>
           ) : pending ? (
-            `${pending} đang ghi vào tab ${tab ?? "…"}`
+            `${pending} đang ghi vào tab ${tab}`
           ) : (
-            `Tab ${tab ?? "…"}`
+            `Tab ${tab}`
           )
         }
       />
@@ -321,6 +347,7 @@ function Summary({
   );
 }
 
+/** A figure with its note; without a value it is still loading and shows skeletons of the same size. */
 function Stat({
   label,
   value,
@@ -328,18 +355,29 @@ function Stat({
   note,
 }: {
   label: string;
-  value: string | number;
+  value?: string | number;
   unit?: string;
-  note: ReactNode;
+  note?: ReactNode;
 }) {
   return (
-    <Panel className="space-y-2 p-4">
+    <Panel className="space-y-2 p-4" aria-busy={value === undefined}>
       <h2 className="text-xs text-muted-foreground">{label}</h2>
-      <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
-        {value}
-        {unit && <span className="ml-1 text-base font-normal text-muted-foreground">{unit}</span>}
-      </p>
-      <p className="truncate text-xs text-muted-foreground">{note}</p>
+      {value === undefined ? (
+        <>
+          <Skeleton className="h-8 w-20 md:h-9" />
+          <Skeleton className="h-4 w-3/4" />
+        </>
+      ) : (
+        <>
+          <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+            {value}
+            {unit && (
+              <span className="ml-1 text-base font-normal text-muted-foreground">{unit}</span>
+            )}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">{note}</p>
+        </>
+      )}
     </Panel>
   );
 }
@@ -367,7 +405,9 @@ function Roster({ today, absent }: { today: Row[] | undefined; absent: Absent[] 
       />
       <div className="relative min-h-72 flex-1">
         <div className="inset-0 overflow-auto p-4 pt-2 xl:absolute">
-          {view === "present" ? (
+          {(view === "present" ? today : absent) === undefined ? (
+            <SkeletonRows className="pt-2" />
+          ) : view === "present" ? (
             today?.length ? (
               <TodayTable rows={today} />
             ) : (
@@ -380,8 +420,8 @@ function Roster({ today, absent }: { today: Row[] | undefined; absent: Absent[] 
             <AbsentTable rows={absent} />
           ) : (
             <EmptyState
-              title={absent ? "Đã đủ mọi người" : "Đang tải..."}
-              description={absent ? "Mọi người có Face ID đều đã điểm danh." : undefined}
+              title="Đã đủ mọi người"
+              description="Mọi người có Face ID đều đã điểm danh."
             />
           )}
         </div>

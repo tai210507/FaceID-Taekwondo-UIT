@@ -1,3 +1,5 @@
+import { ToggleGroup, ToggleGroupItem } from "@tku-face-id/ui/components/toggle-group";
+
 /** A row of mutually exclusive toggle buttons, each with an optional count. */
 export function Segmented<Id extends string>({
   label,
@@ -11,19 +13,25 @@ export function Segmented<Id extends string>({
   onChange: (id: Id) => void;
 }) {
   return (
-    <div className="flex w-fit border" role="group" aria-label={label}>
+    <ToggleGroup
+      aria-label={label}
+      variant="outline"
+      size="sm"
+      spacing={0}
+      value={[value]}
+      // Pressing the active option again would clear the group; one option always stays chosen.
+      onValueChange={(next) => next[0] && onChange(next[0] as Id)}
+    >
       {options.map((option) => (
-        <button
+        <ToggleGroupItem
           key={option.id}
-          type="button"
-          aria-pressed={value === option.id}
-          onClick={() => onChange(option.id)}
-          className="h-7 px-2.5 text-xs whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-pressed:bg-muted aria-pressed:text-foreground"
+          value={option.id}
+          className="text-xs text-muted-foreground data-pressed:bg-muted data-pressed:text-foreground"
         >
           {option.label}
-          {option.count !== undefined && <span className="ml-1 tabular-nums">{option.count}</span>}
-        </button>
+          {option.count !== undefined && <span className="tabular-nums">{option.count}</span>}
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

@@ -14,6 +14,7 @@ import { Button } from "@tku-face-id/ui/components/button";
 import { Checkbox } from "@tku-face-id/ui/components/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@tku-face-id/ui/components/empty";
 import { Input } from "@tku-face-id/ui/components/input";
+import { Skeleton } from "@tku-face-id/ui/components/skeleton";
 import {
   Table,
   TableBody,
@@ -28,15 +29,20 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { clock } from "@/components/arrival-chart";
+import { fold } from "@/components/command-menu";
 import { Panel } from "@/components/panel";
 import { RegisterDialog } from "@/components/register-dialog";
 import { Segmented } from "@/components/segmented";
+import { SkeletonRows } from "@/components/skeleton-rows";
 import { useClubDate } from "@/lib/club-date";
 import { errorMessage, useStaff } from "@/lib/staff";
 
-export const Route = createFileRoute("/_app/members")({ component: MembersPage });
-
-const fold = (s: string) => s.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu, "");
+export const Route = createFileRoute("/_app/members")({
+  // The search box lives in the URL so the command menu can open this page filtered to one person.
+  validateSearch: (search: Record<string, unknown>): { q?: string } =>
+    typeof search.q === "string" && search.q ? { q: search.q } : {},
+  component: MembersPage,
+});
 
 function MembersPage() {
   const { role } = useStaff();
@@ -49,7 +55,9 @@ function MembersPage() {
   );
   const [show, setShow] = useState<"all" | "present" | "absent">("all");
   const remove = useMutation(api.members.remove);
-  const [search, setSearch] = useState("");
+  const search = Route.useSearch().q ?? "";
+  const navigate = Route.useNavigate();
+  const setSearch = (q: string) => navigate({ search: q ? { q } : {}, replace: true });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [registering, setRegistering] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -81,9 +89,13 @@ function MembersPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-xl font-semibold tracking-tight">Người tập</h1>
-          <p className="text-sm text-muted-foreground">
-            {members ? `${members.length} người đã đăng ký Face ID` : "Đang tải..."}
-          </p>
+          {members ? (
+            <p className="text-sm text-muted-foreground">
+              {members.length} người đã đăng ký Face ID
+            </p>
+          ) : (
+            <Skeleton className="h-5 w-48" />
+          )}
         </div>
         {isManager && (
           <Button size="lg" onClick={() => setRegistering(true)}>
@@ -137,7 +149,9 @@ function MembersPage() {
           )}
         </div>
 
-        {members && members.length === 0 ? (
+        {members === undefined ? (
+          <SkeletonRows className="p-3" />
+        ) : members.length === 0 ? (
           <Empty>
             <EmptyHeader>
               <EmptyTitle>Chưa có Face ID nào</EmptyTitle>
@@ -148,7 +162,7 @@ function MembersPage() {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : members && visible.length === 0 ? (
+        ) : visible.length === 0 ? (
           <Empty>
             <EmptyHeader>
               <EmptyTitle>Không tìm thấy ai</EmptyTitle>

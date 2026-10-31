@@ -8,6 +8,17 @@ const CORNERS = [
   "bottom-0 right-0 border-b border-r",
 ];
 
+/** Four corner marks inside a `relative` parent, like a camera viewfinder. Size and colour come from className. */
+export function Brackets({ className }: { className?: string }) {
+  return CORNERS.map((corner) => (
+    <span
+      key={corner}
+      aria-hidden
+      className={cn("pointer-events-none absolute size-2 border-foreground/45", corner, className)}
+    />
+  ));
+}
+
 /** The dashboard's one surface: a faint frame with brighter corner brackets. */
 export function Panel({ className, children, ...props }: ComponentProps<"section">) {
   return (
@@ -18,13 +29,7 @@ export function Panel({ className, children, ...props }: ComponentProps<"section
       )}
       {...props}
     >
-      {CORNERS.map((corner) => (
-        <span
-          key={corner}
-          aria-hidden
-          className={cn("pointer-events-none absolute -m-px size-2 border-foreground/45", corner)}
-        />
-      ))}
+      <Brackets className="-m-px" />
       {children}
     </section>
   );
