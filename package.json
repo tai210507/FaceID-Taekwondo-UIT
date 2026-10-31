@@ -22,7 +22,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp run -r --parallel dev",
-    "build": "vp run -r build --filter '!desktop' && vp run --filter desktop build",
+    "build": "vp run -r build --filter '!faceid' && vp run --filter faceid build",
     "check-types": "vp run -r check-types",
     "check": "oxlint && oxfmt --write",
     "lint": "vp lint",
@@ -30,9 +30,9 @@
     "staged": "vp staged",
     "hooks:setup": "vp config",
     "dev:web": "vp run --filter web dev",
-    "dev:desktop": "vp run --filter desktop dev:hmr",
-    "build:desktop": "vp run --filter desktop build:stable",
-    "build:desktop:canary": "vp run --filter desktop build:canary",
+    "dev:desktop": "vp run --filter faceid dev:hmr",
+    "build:desktop": "vp run --filter faceid build:stable",
+    "build:desktop:canary": "vp run --filter faceid build:canary",
     "dev:server": "vp run --filter @tku-face-id/backend dev",
     "dev:setup": "vp run --filter @tku-face-id/backend dev:setup",
     "env:generate": "varlock codegen --path ./apps/web/",
@@ -42,6 +42,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^1.0.1",
+    "@changesets/cli": "^3.0.3",
     "@tku-face-id/config": "workspace:*",
     "@types/node": "^26.4.1",
     "oxfmt": "^0.74.0",

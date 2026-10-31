@@ -1,4 +1,5 @@
 import type { ElectrobunConfig } from "electrobun";
+import { version } from "./package.json";
 
 const webBuildDir = "../web/dist";
 
@@ -6,7 +7,7 @@ export default {
   app: {
     name: "taekwondo-uit-faceid",
     identifier: "vn.taekwondouit.faceid",
-    version: "5.0.0",
+    version,
   },
   runtime: {
     exitOnLastWindowClosed: true,
