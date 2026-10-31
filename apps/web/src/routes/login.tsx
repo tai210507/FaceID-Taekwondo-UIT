@@ -13,7 +13,7 @@ import { authClient } from "@/lib/auth-client";
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
 const schema = z.object({
-  email: z.email("Email không hợp lệ."),
+  username: z.string().trim().min(1, "Nhập tên đăng nhập."),
   password: z.string().min(1, "Nhập mật khẩu."),
 });
 
@@ -21,13 +21,13 @@ function LoginPage() {
   const { isAuthenticated } = useConvexAuth();
   const navigate = useNavigate();
   const form = useForm({
-    defaultValues: { email: "", password: "" },
+    defaultValues: { username: "", password: "" },
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
-      const { error } = await authClient.signIn.email(value);
+      const { error } = await authClient.signIn.username(value);
       if (error)
         toast.error(
-          error.status === 401 ? "Sai email hoặc mật khẩu." : error.message || error.statusText,
+          error.status === 401 ? "Sai tên đăng nhập hoặc mật khẩu." : error.message || error.statusText,
         );
       else navigate({ to: "/" });
     },
@@ -71,16 +71,16 @@ function LoginPage() {
                 Dùng tài khoản quản lý hoặc điểm danh của CLB.
               </p>
             </div>
-            {(["email", "password"] as const).map((name) => (
+            {(["username", "password"] as const).map((name) => (
               <form.Field key={name} name={name}>
                 {(field) => (
                   <div className="space-y-2">
-                    <Label htmlFor={name}>{name === "email" ? "Email" : "Mật khẩu"}</Label>
+                    <Label htmlFor={name}>{name === "username" ? "Tên đăng nhập" : "Mật khẩu"}</Label>
                     <Input
                       id={name}
                       name={name}
-                      type={name}
-                      autoComplete={name === "email" ? "username" : "current-password"}
+                      type={name === "password" ? "password" : "text"}
+                      autoComplete={name === "username" ? "username" : "current-password"}
                       value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}

@@ -83,7 +83,7 @@ function AppLayout() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
   if (isLoading || (isAuthenticated && me === undefined)) return <Loader />;
   if (!isAuthenticated || !me) return <Navigate to="/login" />;
-  if (!me.role) return <NoAccess email={me.email} />;
+  if (!me.role) return <NoAccess username={me.username} />;
 
   const toggle = () => {
     localStorage.setItem(COLLAPSED_KEY, collapsed ? "0" : "1");
@@ -561,13 +561,13 @@ function BottomNav() {
   );
 }
 
-function NoAccess({ email }: { email: string }) {
+function NoAccess({ username }: { username: string }) {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
       <img src="/logo.png" alt="" className="size-12 rounded-full bg-white" />
       <h1 className="text-xl font-semibold">Tài khoản chưa được cấp quyền</h1>
       <p className="max-w-md text-sm text-muted-foreground">
-        {email} đã đăng nhập nhưng chưa có quyền Quản lý hoặc Điểm danh. Liên hệ quản lý CLB.
+        {username} đã đăng nhập nhưng chưa có quyền Quản lý hoặc Điểm danh. Liên hệ quản lý CLB.
       </p>
       <Button variant="outline" onClick={signOut}>
         Đăng xuất
