@@ -92,3 +92,25 @@ export const createAccount = internalAction({
     return granted;
   },
 });
+
+/**
+ * `convex run staff:setPassword '{"username":..,"password":..}'` replaces an account's password and signs it
+ * out everywhere.
+ */
+export const setPassword = internalAction({
+  args: { username: v.string(), password: v.string() },
+  handler: async (ctx, { username, password }): Promise<{ userId: string }> => {
+    const user = await ctx.runQuery(components.betterAuth.adapter.findOne, {
+      model: "user",
+      where: [{ field: "username", value: username.trim().toLowerCase() }],
+    });
+    if (!user) throw new ConvexError(`No account with username ${username}`);
+    const auth = await createAuth(ctx).$context;
+    const { minPasswordLength, maxPasswordLength } = auth.password.config;
+    if (password.length < minPasswordLength || password.length > maxPasswordLength)
+      throw new ConvexError(`Password must be ${minPasswordLength}-${maxPasswordLength} characters`);
+    await auth.internalAdapter.updatePassword(user._id, await auth.password.hash(password));
+    await auth.internalAdapter.deleteUserSessions(user._id);
+    return { userId: user._id as string };
+  },
+});

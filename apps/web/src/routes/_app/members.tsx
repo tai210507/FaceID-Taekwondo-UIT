@@ -35,6 +35,9 @@ import { RegisterDialog } from "@/components/register-dialog";
 import { Segmented } from "@/components/segmented";
 import { SkeletonRows } from "@/components/skeleton-rows";
 import { useClubDate } from "@/lib/club-date";
+import { useTranslations } from "use-intl";
+
+import { DATE_LOCALE, T, useLocale } from "@/lib/i18n";
 import { errorMessage, useStaff } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app/members")({
@@ -46,12 +49,14 @@ export const Route = createFileRoute("/_app/members")({
 
 function MembersPage() {
   const { role } = useStaff();
+  const { locale } = useLocale();
+  const t = useTranslations("general");
   const isManager = role === "manager";
   const members = useQuery(api.members.list);
   const today = useQuery(api.attendance.byDate, { date: useClubDate() });
   const presentAt = useMemo(
     () => new Map(today?.map((row) => [row.studentId, row.markedAt])),
-    [today],
+    [today]
   );
   const [show, setShow] = useState<"all" | "present" | "absent">("all");
   const remove = useMutation(api.members.remove);
@@ -69,7 +74,7 @@ function MembersPage() {
       members?.filter(
         (m) =>
           (show === "all" || presentAt.has(m.studentId) === (show === "present")) &&
-          (!q || fold(m.name).includes(q) || m.studentId.toLowerCase().includes(q)),
+          (!q || fold(m.name).includes(q) || m.studentId.toLowerCase().includes(q))
       ) ?? []
     );
   }, [members, search, show, presentAt]);
@@ -88,10 +93,12 @@ function MembersPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight">Người tập</h1>
+          <h1 className="text-xl font-semibold tracking-tight">
+            <T k="members" />
+          </h1>
           {members ? (
             <p className="text-sm text-muted-foreground">
-              {members.length} người đã đăng ký Face ID
+              <T k="members_page.registered_count" values={{ n: members.length }} />
             </p>
           ) : (
             <Skeleton className="h-5 w-48" />
@@ -100,7 +107,7 @@ function MembersPage() {
         {isManager && (
           <Button size="lg" onClick={() => setRegistering(true)}>
             <ScanFace className="size-4" />
-            Đăng ký Face ID
+            <T k="register_face_id" />
           </Button>
         )}
       </header>
@@ -111,21 +118,21 @@ function MembersPage() {
             <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              aria-label="Tìm theo tên hoặc MSSV"
-              placeholder="Tìm theo tên hoặc MSSV"
+              aria-label={t("members_page.search_placeholder")}
+              placeholder={t("members_page.search_placeholder")}
               className="pl-8"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <Segmented
-            label="Lọc theo hôm nay"
+            label={t("members_page.filter_today")}
             options={[
-              { id: "all", label: "Tất cả", count: members?.length },
-              { id: "present", label: "Có mặt", count: presentCount },
+              { id: "all", label: <T k="members_page.all" />, count: members?.length },
+              { id: "present", label: <T k="present" />, count: presentCount },
               {
                 id: "absent",
-                label: "Chưa đến",
+                label: <T k="absent" />,
                 count:
                   members && presentCount !== undefined ? members.length - presentCount : undefined,
               },
@@ -136,14 +143,14 @@ function MembersPage() {
           {isManager && selected.size > 0 && (
             <div className="flex items-center gap-2 sm:ml-auto">
               <span className="text-xs text-muted-foreground tabular-nums">
-                Đã chọn {selected.size}
+                <T k="members_page.selected_count" values={{ n: selected.size }} />
               </span>
               <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-                Bỏ chọn
+                <T k="members_page.clear_selection" />
               </Button>
               <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}>
                 <Trash2 />
-                Xóa đã chọn ({selected.size})
+                <T k="members_page.delete_selected" values={{ n: selected.size }} />
               </Button>
             </div>
           )}
@@ -154,45 +161,59 @@ function MembersPage() {
         ) : members.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyTitle>Chưa có Face ID nào</EmptyTitle>
+              <EmptyTitle>
+                <T k="no_face_ids" />
+              </EmptyTitle>
               <EmptyDescription>
-                {isManager
-                  ? "Bấm Đăng ký Face ID để thêm người tập đầu tiên."
-                  : "Quản lý CLB cần đăng ký Face ID trước."}
+                <T k={isManager ? "members_page.empty_manager" : "members_page.empty_staff"} />
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : visible.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyTitle>Không tìm thấy ai</EmptyTitle>
+              <EmptyTitle>
+                <T k="members_page.none_found" />
+              </EmptyTitle>
               <EmptyDescription>
-                {search.trim()
-                  ? `Không có tên hoặc MSSV nào khớp “${search.trim()}”.`
-                  : show === "present"
-                    ? "Hôm nay chưa ai điểm danh."
-                    : "Mọi người đều đã điểm danh hôm nay."}
+                {search.trim() ? (
+                  <T k="members_page.no_match" values={{ q: search.trim() }} />
+                ) : (
+                  <T
+                    k={
+                      show === "present" ? "members_page.none_today" : "members_page.everyone_today"
+                    }
+                  />
+                )}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
           <div className="px-3 pb-2">
-            <Table aria-label="Danh sách Face ID">
+            <Table aria-label={t("members_page.list")}>
               <TableHeader>
                 <TableRow>
                   {isManager && (
                     <TableHead className="w-10">
                       <Checkbox
-                        aria-label="Chọn tất cả người đang hiển thị"
+                        aria-label={t("members_page.select_all")}
                         checked={allVisibleSelected}
                         onCheckedChange={(on) => visible.forEach((m) => toggle(m.studentId, on))}
                       />
                     </TableHead>
                   )}
-                  <TableHead>Họ tên</TableHead>
-                  <TableHead>MSSV</TableHead>
-                  <TableHead>Hôm nay</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">Ngày đăng ký</TableHead>
+                  <TableHead>
+                    <T k="name" />
+                  </TableHead>
+                  <TableHead>
+                    <T k="student_id" />
+                  </TableHead>
+                  <TableHead>
+                    <T k="today" />
+                  </TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">
+                    <T k="members_page.registered_on" />
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -201,7 +222,7 @@ function MembersPage() {
                     {isManager && (
                       <TableCell>
                         <Checkbox
-                          aria-label={`Chọn ${m.name}`}
+                          aria-label={t("members_page.select_member", { name: m.name })}
                           checked={selected.has(m.studentId)}
                           onCheckedChange={(on) => toggle(m.studentId, on)}
                         />
@@ -215,14 +236,14 @@ function MembersPage() {
                       {presentAt.has(m.studentId) ? (
                         <span className="flex items-center gap-1.5">
                           <span className="size-1.5 bg-brand" aria-hidden />
-                          Có mặt {clock(presentAt.get(m.studentId)!)}
+                          <T k="present_at" values={{ time: clock(presentAt.get(m.studentId)!) }} />
                         </span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
-                      {new Date(m.createdAt).toLocaleDateString("vi-VN")}
+                      {new Date(m.createdAt).toLocaleDateString(DATE_LOCALE[locale])}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -239,27 +260,30 @@ function MembersPage() {
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Xóa {selected.size} Face ID?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T k="members_page.delete_title" values={{ n: selected.size }} />
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Người bị xóa sẽ không được nhận diện nữa cho đến khi đăng ký lại. Google Sheet không
-              bị thay đổi.
+              <T k="members_page.delete_description" />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>
+              <T k="cancel" />
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={async () => {
                 try {
                   await remove({ studentIds: [...selected] });
-                  toast.success(`Đã xóa ${selected.size} Face ID.`);
+                  toast.success(<T k="members_page.deleted" values={{ n: selected.size }} />);
                   setSelected(new Set());
                 } catch (error) {
                   toast.error(errorMessage(error));
                 }
               }}
             >
-              Xóa
+              <T k="delete" />
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

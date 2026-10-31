@@ -4,6 +4,9 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import type { CameraStatus } from "@/face/use-face-camera";
 import type { Face } from "@/face/types";
+import { useTranslations } from "use-intl";
+
+import { isMessageKey, T } from "@/lib/i18n";
 
 export type FaceOverlay = { face: Face; label: string; tone: "match" | "unknown" | "neutral" };
 
@@ -28,6 +31,7 @@ export function CameraView({
   idle: ReactNode;
 }) {
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const t = useTranslations("general");
 
   useEffect(() => {
     const canvas = overlayRef.current;
@@ -69,7 +73,7 @@ export function CameraView({
         className={cn("absolute inset-0 size-full object-contain", !live && "hidden")}
       />
       {/* The canvas labels are pixels; this list gives screen readers the same faces. */}
-      <ul aria-label="Khuôn mặt đang thấy" aria-live="polite" className="sr-only">
+      <ul aria-label={t("camera.faces_in_view")} aria-live="polite" className="sr-only">
         {overlays.map(({ label }, i) => (
           <li key={i}>{label}</li>
         ))}
@@ -92,11 +96,17 @@ export function CameraView({
               <Camera className="size-8" />
             )}
             <p role="status">
-              {status.state === "starting"
-                ? "Đang mở camera..."
-                : status.state === "error"
-                  ? status.message
-                  : idle}
+              {status.state === "starting" ? (
+                <T k="camera.opening" />
+              ) : status.state === "error" ? (
+                isMessageKey(status.message) ? (
+                  <T k={status.message} />
+                ) : (
+                  status.message
+                )
+              ) : (
+                idle
+              )}
             </p>
           </div>
         )

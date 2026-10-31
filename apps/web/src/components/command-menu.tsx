@@ -27,10 +27,13 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { clock } from "@/components/arrival-chart";
 import { Brackets } from "@/components/panel";
-import { useTheme } from "@/components/theme-provider";
+import { useTheme } from "@/context/theme-provider";
 import { authClient } from "@/lib/auth-client";
 import { useClubDate } from "@/lib/club-date";
 import { openExternal } from "@/lib/external-links";
+import { useTranslations } from "use-intl";
+
+import { T, type MessageKey } from "@/lib/i18n";
 
 export const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 
@@ -40,40 +43,39 @@ export const fold = (s: string) =>
 
 // Item values are "<kind>:<text>"; the kind picks the footer's Enter label and is left out of matching.
 type Kind = "page" | "action" | "person";
-const ENTER_LABEL: Record<Kind, string> = {
-  page: "Mở trang",
-  action: "Thực hiện",
-  person: "Xem người tập",
+const ENTER_LABEL: Record<Kind, MessageKey> = {
+  page: "command.open_page",
+  action: "command.run",
+  person: "command.view_member",
 };
 
 const filter = (value: string, search: string, keywords?: string[]) =>
   fold([value.slice(value.indexOf(":") + 1), ...(keywords ?? [])].join(" ")).includes(
-    fold(search.trim()),
+    fold(search.trim())
   )
     ? 1
     : 0;
 
 const PAGES = [
-  { to: "/", label: "Điểm danh", icon: ScanFace },
-  { to: "/members", label: "Người tập", icon: Users },
-  { to: "/settings", label: "Cài đặt", icon: Settings },
+  { to: "/", label: "attendance", icon: ScanFace },
+  { to: "/members", label: "members", icon: Users },
+  { to: "/settings", label: "settings", icon: Settings },
 ] as const;
 
 const THEMES = [
-  { id: "light", label: "Giao diện sáng", icon: Sun },
-  { id: "dark", label: "Giao diện tối", icon: Moon },
-  { id: "system", label: "Giao diện theo hệ thống", icon: Monitor },
+  { id: "light", label: "command.light_theme", icon: Sun },
+  { id: "dark", label: "command.dark_theme", icon: Moon },
+  { id: "system", label: "command.system_theme", icon: Monitor },
 ] as const;
 
 const OPEN_EVENT = "tku-face-id:command-menu";
 
-/** Opens the menu from a button. The menu owns its open state, so opening it re-renders the menu and nothing else. */
 export const openCommandMenu = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
-/** Ctrl/⌘ K from any screen: jump to a page or a person, open the Sheet, switch theme, sign out. */
 export function CommandMenu() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const t = useTranslations("general");
   const { theme, setTheme } = useTheme();
   const members = useQuery(api.members.list);
   const today = useQuery(api.attendance.byDate, { date: useClubDate() });
@@ -82,7 +84,7 @@ export function CommandMenu() {
   const [query, setQuery] = useState("");
   const presentAt = useMemo(
     () => new Map(today?.map((row) => [row.studentId, row.markedAt])),
-    [today],
+    [today]
   );
 
   useEffect(() => {
@@ -110,72 +112,74 @@ export function CommandMenu() {
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      // Clear the box after the exit animation, so the list does not change shape while it fades out.
       onOpenChangeComplete={(isOpen) => !isOpen && setQuery("")}
-      // No scroll lock and no hiding the rest of the page: both re-lay out the whole app on open and close, and only
-      // <main> scrolls here anyway. Focus is still trapped in the menu.
       modal="trap-focus"
-      title="Tìm kiếm"
-      description="Tìm trang, người tập hoặc thao tác"
+      title={t("search")}
+      description={t("command.description")}
       className="p-1 sm:max-w-xl"
     >
       <CommandFrame>
         <div className="relative m-1">
           <Brackets className="z-10" />
           <CommandInput
-            placeholder="Tìm trang, người tập, thao tác..."
+            placeholder={t("command.placeholder")}
             value={query}
             onValueChange={setQuery}
           />
         </div>
         <div className="mx-1 bg-background ring-1 ring-border dark:bg-background/50">
           <CommandList>
-            <CommandEmpty>Không tìm thấy kết quả.</CommandEmpty>
-            <CommandGroup heading="Trang">
+            <CommandEmpty>
+              <T k="command.empty" />
+            </CommandEmpty>
+            <CommandGroup heading={<T k="command.pages" />}>
               {PAGES.map(({ to, label, icon: Icon }) => (
                 <CommandItem
                   key={to}
-                  value={`page:${label}`}
+                  value={`page:${t(label)}`}
                   onSelect={run(() => navigate({ to }))}
                 >
                   <Icon />
-                  {label}
+                  <T k={label} />
                 </CommandItem>
               ))}
             </CommandGroup>
-            <CommandGroup heading="Thao tác">
+            <CommandGroup heading={<T k="command.actions" />}>
               {sheet && (
                 <CommandItem
-                  value="action:Mở Google Sheet"
+                  value={`action:${t("open_sheet")}`}
                   keywords={[sheet.tab]}
                   onSelect={run(() =>
-                    openExternal(`https://docs.google.com/spreadsheets/d/${sheet.spreadsheetId}`),
+                    openExternal(`https://docs.google.com/spreadsheets/d/${sheet.spreadsheetId}`)
                   )}
                 >
                   <ExternalLink />
-                  Mở Google Sheet
+                  <T k="open_sheet" />
                   <Trailing>{sheet.tab}</Trailing>
                 </CommandItem>
               )}
               {THEMES.map(({ id, label, icon: Icon }) => (
                 <CommandItem
                   key={id}
-                  value={`action:${label}`}
-                  keywords={["theme", "sáng tối"]}
+                  value={`action:${t(label)}`}
+                  keywords={["theme", t("command.theme_keywords")]}
                   data-checked={theme === id}
                   onSelect={run(() => setTheme(id))}
                 >
                   <Icon />
-                  {label}
+                  <T k={label} />
                 </CommandItem>
               ))}
-              <CommandItem value="action:Đăng xuất" onSelect={run(() => authClient.signOut())}>
+              <CommandItem
+                value={`action:${t("logout")}`}
+                onSelect={run(() => authClient.signOut())}
+              >
                 <LogOut />
-                Đăng xuất
+                <T k="logout" />
               </CommandItem>
             </CommandGroup>
             {query.trim() && members && members.length > 0 && (
-              <CommandGroup heading="Người tập">
+              <CommandGroup heading={<T k="members" />}>
                 {members.map((m) => (
                   <CommandItem
                     key={m.studentId}
@@ -189,7 +193,7 @@ export function CommandMenu() {
                       {presentAt.has(m.studentId) && (
                         <>
                           <span className="size-1.5 bg-brand" aria-hidden />
-                          Có mặt {clock(presentAt.get(m.studentId)!)}
+                          <T k="present_at" values={{ time: clock(presentAt.get(m.studentId)!) }} />
                         </>
                       )}
                     </Trailing>
@@ -221,12 +225,22 @@ function CommandFrame({ children }: { children: ReactNode }) {
       {children}
       <footer className="flex items-center justify-end gap-2 p-1 text-xs font-medium">
         <div className="flex shrink-0 items-center gap-2 max-sm:hidden">
-          <span>{ENTER_LABEL[selected.slice(0, selected.indexOf(":")) as Kind] ?? "Chọn"}</span>
+          <span>
+            {
+              <T
+                k={
+                  ENTER_LABEL[selected.slice(0, selected.indexOf(":")) as Kind] ?? "command.select"
+                }
+              />
+            }
+          </span>
           <Kbd>
             <CornerDownLeft />
           </Kbd>
           <span className="h-4 w-px bg-border" aria-hidden />
-          <span className="text-muted-foreground">Thoát</span>
+          <span className="text-muted-foreground">
+            <T k="command.close" />
+          </span>
           <Kbd>Esc</Kbd>
         </div>
       </footer>

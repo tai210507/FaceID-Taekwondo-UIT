@@ -30,6 +30,9 @@ import { initialTracker, releaseRequest, trackFrame } from "@/face/tracker";
 import { useFaceSession } from "@/face/use-face-session";
 import { useClubDate } from "@/lib/club-date";
 import { useDeviceSettings } from "@/lib/device-settings";
+import { useTranslations } from "use-intl";
+
+import { DATE_LOCALE, T, useLocale, type Locale, type MessageKey } from "@/lib/i18n";
 import { errorMessage, useStaff } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app/")({ component: AttendancePage });
@@ -38,6 +41,8 @@ const RETRY_AFTER_MS = 20_000;
 
 function AttendancePage() {
   const date = useClubDate();
+  const { locale } = useLocale();
+  const t = useTranslations("general");
   const [settings] = useDeviceSettings();
   const [active, setActive] = useState(false);
   const enrolled = useQuery(api.members.enrolled);
@@ -64,7 +69,7 @@ function AttendancePage() {
           settings.margin,
         );
         if (!match) {
-          overlays.push({ face, label: "Không rõ", tone: "unknown" });
+          overlays.push({ face, label: t("attendance_page.unknown_face"), tone: "unknown" });
           continue;
         }
         seen.add(match.studentId);
@@ -79,9 +84,18 @@ function AttendancePage() {
       tracker.current = step.state;
       for (const studentId of step.toMark) {
         mark({ studentId }).then(
-          ({ created }) => created && toast.success(`Đã điểm danh ${nameOf(enrolled, studentId)}`),
+          ({ created }) =>
+            created &&
+            toast.success(
+              <T k="attendance_page.marked" values={{ name: nameOf(enrolled, studentId) }} />,
+            ),
           (error) => {
-            toast.error(`Chưa điểm danh ${studentId}: ${errorMessage(error)}`);
+            toast.error(
+              <T
+                k="attendance_page.mark_failed"
+                values={{ id: studentId, error: errorMessage(error) }}
+              />,
+            );
             setTimeout(
               () => (tracker.current = releaseRequest(tracker.current, studentId)),
               RETRY_AFTER_MS,
@@ -107,9 +121,14 @@ function AttendancePage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight">Điểm danh</h1>
+          <h1 className="text-xl font-semibold tracking-tight">
+            <T k="attendance" />
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Buổi tập {weekday(date)}, {sheetHeaderDate(date)}
+            <T
+              k="attendance_page.session"
+              values={{ weekday: weekday(date, locale), date: sheetHeaderDate(date) }}
+            />
           </p>
         </div>
       </header>
@@ -125,9 +144,11 @@ function AttendancePage() {
           <PanelHeader
             title="Camera"
             description={
-              session.status.state === "live"
-                ? `Đang nhận diện, ${settings.aiFps} khung/giây`
-                : "Camera đang tắt"
+              session.status.state === "live" ? (
+                <T k="attendance_page.recognizing" values={{ fps: settings.aiFps }} />
+              ) : (
+                <T k="attendance_page.camera_off" />
+              )
             }
             action={
               active && (
@@ -138,12 +159,12 @@ function AttendancePage() {
                         className="size-1.5 animate-pulse bg-current motion-reduce:animate-none"
                         aria-hidden
                       />
-                      Trực tiếp
+                      <T k="attendance_page.live" />
                     </span>
                   )}
                   <Button variant="outline" onClick={() => setActive(false)}>
                     <Square />
-                    Dừng điểm danh
+                    <T k="attendance_page.stop" />
                   </Button>
                 </div>
               )
@@ -172,11 +193,19 @@ function AttendancePage() {
 
       <Panel>
         <PanelHeader
-          title="Lượt đến theo giờ"
+          title={<T k="attendance_page.arrivals_title" />}
           description={
-            times.length
-              ? `Từ ${clock(Math.min(...times))} đến ${clock(Math.max(...times))}. Mỗi ô là một người.`
-              : "Mỗi ô là một người."
+            times.length ? (
+              <T
+                k="attendance_page.arrivals_range"
+                values={{
+                  from: clock(Math.min(...times)),
+                  to: clock(Math.max(...times)),
+                }}
+              />
+            ) : (
+              <T k="attendance_page.arrivals_hint" />
+            )
           }
         />
         <div className="p-4">
@@ -205,35 +234,38 @@ function Readiness({
   canStart: boolean;
   onStart: () => void;
 }) {
+  const t = useTranslations("general");
   // A check whose query has not answered yet has no label and shows a skeleton line.
   const checks = [
     {
       id: "members",
       ok: Boolean(enrolled),
       label:
-        enrolled === undefined
-          ? undefined
-          : enrolled
-            ? `${enrolled} Face ID sẵn sàng nhận diện`
-            : "Chưa có Face ID nào",
-      fix: enrolled === 0 && { to: "/members" as const, text: "Đăng ký" },
+        enrolled === undefined ? undefined : enrolled ? (
+          <T k="attendance_page.faces_ready" values={{ n: enrolled }} />
+        ) : (
+          <T k="no_face_ids" />
+        ),
+      fix: enrolled === 0 && { to: "/members" as const, text: <T k="attendance_page.register" /> },
     },
     {
       id: "camera",
       ok: true,
-      label: cameraChosen ? "Camera đã chọn trong Cài đặt" : "Camera mặc định của máy",
-      fix: { to: "/settings" as const, text: "Đổi" },
+      label: (
+        <T k={cameraChosen ? "attendance_page.camera_chosen" : "attendance_page.camera_default"} />
+      ),
+      fix: { to: "/settings" as const, text: <T k="attendance_page.change" /> },
     },
     {
       id: "sheet",
       ok: Boolean(tab),
       label:
-        tab === undefined
-          ? undefined
-          : tab
-            ? `Ghi vào Google Sheet, tab ${tab}`
-            : "Chưa có Google Sheet, chỉ lưu trong app",
-      fix: tab === null && { to: "/settings" as const, text: "Cấu hình" },
+        tab === undefined ? undefined : tab ? (
+          <T k="attendance_page.sheet_target" values={{ tab }} />
+        ) : (
+          <T k="attendance_page.no_sheet" />
+        ),
+      fix: tab === null && { to: "/settings" as const, text: <T k="attendance_page.set_up" /> },
     },
   ];
   return (
@@ -245,12 +277,20 @@ function Readiness({
               <>
                 <Skeleton className="size-4 shrink-0" />
                 <Skeleton className="h-4 w-48" />
-                <span className="sr-only">Đang kiểm tra</span>
+                <span className="sr-only">
+                  <T k="checking" />
+                </span>
               </>
             ) : ok ? (
-              <CircleCheck className="size-4 shrink-0 text-brand" aria-label="Sẵn sàng" />
+              <CircleCheck
+                className="size-4 shrink-0 text-brand"
+                aria-label={t("attendance_page.ready")}
+              />
             ) : (
-              <CircleAlert className="size-4 shrink-0 text-amber-500" aria-label="Cần xử lý" />
+              <CircleAlert
+                className="size-4 shrink-0 text-amber-500"
+                aria-label={t("attendance_page.needs_attention")}
+              />
             )}
             <span className="min-w-0 flex-1">{label}</span>
             {fix && (
@@ -266,14 +306,14 @@ function Readiness({
       </ul>
       <Button size="lg" className="w-full max-w-sm" disabled={!canStart} onClick={onStart}>
         <Play />
-        Bắt đầu điểm danh
+        <T k="attendance_page.start" />
       </Button>
     </div>
   );
 }
 
-const weekday = (date: string) =>
-  new Date(`${date}T12:00:00+07:00`).toLocaleDateString("vi-VN", {
+const weekday = (date: string, locale: Locale) =>
+  new Date(`${date}T12:00:00+07:00`).toLocaleDateString(DATE_LOCALE[locale], {
     weekday: "long",
     timeZone: "Asia/Ho_Chi_Minh",
   });
@@ -301,7 +341,14 @@ function Summary({
   if (enrolled === undefined || today === undefined || tab === undefined) {
     return (
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        {["Có mặt", "Chưa đến", "Đã ghi Google Sheet", "Lượt gần nhất"].map((label) => (
+        {(
+          [
+            "present",
+            "absent",
+            "attendance_page.written_to_sheet",
+            "attendance_page.latest_checkin",
+          ] as const
+        ).map((label) => (
           <Stat key={label} label={label} />
         ))}
       </div>
@@ -310,38 +357,50 @@ function Summary({
   return (
     <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
       <Stat
-        label="Có mặt"
+        label="present"
         value={today.length}
         unit={`/ ${enrolled}`}
         note={
-          enrolled
-            ? `${Math.round((today.length / enrolled) * 100)}% người có Face ID`
-            : "Chưa có ai đăng ký Face ID"
+          enrolled ? (
+            <T
+              k="attendance_page.present_share"
+              values={{
+                pct: Math.round((today.length / enrolled) * 100),
+              }}
+            />
+          ) : (
+            <T k="attendance_page.no_registrations" />
+          )
         }
       />
-      <Stat label="Chưa đến" value={Math.max(0, enrolled - today.length)} note="Người có Face ID" />
       <Stat
-        label="Đã ghi Google Sheet"
+        label="absent"
+        value={Math.max(0, enrolled - today.length)}
+        note={<T k="attendance_page.people_with_face_id" />}
+      />
+      <Stat
+        label="attendance_page.written_to_sheet"
         value={count("written") + count("already")}
         unit={`/ ${today.length}`}
         note={
           tab === null ? (
-            "Chưa cấu hình Google Sheet"
+            <T k="attendance_page.sheet_not_set_up" />
           ) : failed ? (
             <span className="text-destructive">
-              {failed} lỗi{pending ? `, ${pending} đang ghi` : ""}
+              <T k="attendance_page.errors" values={{ n: failed }} />
+              {pending > 0 && <T k="attendance_page.writing_suffix" values={{ n: pending }} />}
             </span>
           ) : pending ? (
-            `${pending} đang ghi vào tab ${tab}`
+            <T k="attendance_page.writing_to_tab" values={{ n: pending, tab }} />
           ) : (
             `Tab ${tab}`
           )
         }
       />
       <Stat
-        label="Lượt gần nhất"
+        label="attendance_page.latest_checkin"
         value={latest ? clock(latest.markedAt) : "—"}
-        note={latest?.name ?? "Chưa có ai"}
+        note={latest?.name ?? <T k="attendance_page.no_one_yet" />}
       />
     </div>
   );
@@ -354,14 +413,16 @@ function Stat({
   unit,
   note,
 }: {
-  label: string;
+  label: MessageKey;
   value?: string | number;
   unit?: string;
   note?: ReactNode;
 }) {
   return (
     <Panel className="space-y-2 p-4" aria-busy={value === undefined}>
-      <h2 className="text-xs text-muted-foreground">{label}</h2>
+      <h2 className="text-xs text-muted-foreground">
+        <T k={label} />
+      </h2>
       {value === undefined ? (
         <>
           <Skeleton className="h-8 w-20 md:h-9" />
@@ -386,17 +447,24 @@ type Absent = { studentId: string; name: string };
 
 function Roster({ today, absent }: { today: Row[] | undefined; absent: Absent[] | undefined }) {
   const [view, setView] = useState<"present" | "absent">("present");
+  const t = useTranslations("general");
   return (
     <Panel className="flex flex-col">
       <PanelHeader
-        title="Hôm nay"
-        description={view === "present" ? "Mới nhất ở trên cùng." : "Xếp theo tên."}
+        title={<T k="today" />}
+        description={
+          <T
+            k={
+              view === "present" ? "attendance_page.newest_first" : "attendance_page.sorted_by_name"
+            }
+          />
+        }
         action={
           <Segmented
-            label="Danh sách hôm nay"
+            label={t("attendance_page.today_list")}
             options={[
-              { id: "present", label: "Có mặt", count: today?.length },
-              { id: "absent", label: "Chưa đến", count: absent?.length },
+              { id: "present", label: <T k="present" />, count: today?.length },
+              { id: "absent", label: <T k="absent" />, count: absent?.length },
             ]}
             value={view}
             onChange={setView}
@@ -412,16 +480,16 @@ function Roster({ today, absent }: { today: Row[] | undefined; absent: Absent[] 
               <TodayTable rows={today} />
             ) : (
               <EmptyState
-                title="Chưa có ai điểm danh"
-                description="Người được nhận diện sẽ xuất hiện ở đây."
+                title="attendance_page.empty_present_title"
+                description="attendance_page.empty_present_description"
               />
             )
           ) : absent?.length ? (
             <AbsentTable rows={absent} />
           ) : (
             <EmptyState
-              title="Đã đủ mọi người"
-              description="Mọi người có Face ID đều đã điểm danh."
+              title="attendance_page.all_here_title"
+              description="attendance_page.all_here_description"
             />
           )}
         </div>
@@ -430,12 +498,18 @@ function Roster({ today, absent }: { today: Row[] | undefined; absent: Absent[] 
   );
 }
 
-function EmptyState({ title, description }: { title: string; description?: string }) {
+function EmptyState({ title, description }: { title: MessageKey; description?: MessageKey }) {
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>{title}</EmptyTitle>
-        {description && <EmptyDescription>{description}</EmptyDescription>}
+        <EmptyTitle>
+          <T k={title} />
+        </EmptyTitle>
+        {description && (
+          <EmptyDescription>
+            <T k={description} />
+          </EmptyDescription>
+        )}
       </EmptyHeader>
     </Empty>
   );
@@ -443,11 +517,15 @@ function EmptyState({ title, description }: { title: string; description?: strin
 
 function AbsentTable({ rows }: { rows: Absent[] }) {
   return (
-    <Table aria-label="Chưa điểm danh">
+    <Table aria-label={useTranslations("general")("not_checked_in")}>
       <TableHeader>
         <TableRow>
-          <TableHead>Họ tên</TableHead>
-          <TableHead className="text-right">MSSV</TableHead>
+          <TableHead>
+            <T k="name" />
+          </TableHead>
+          <TableHead className="text-right">
+            <T k="student_id" />
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -467,13 +545,20 @@ function AbsentTable({ rows }: { rows: Absent[] }) {
 function TodayTable({ rows }: { rows: Row[] }) {
   const { role } = useStaff();
   const retry = useMutation(api.attendance.retrySheet);
+  const t = useTranslations("general");
   return (
-    <Table aria-label="Có mặt hôm nay">
+    <Table aria-label={t("attendance_page.present_today")}>
       <TableHeader>
         <TableRow>
-          <TableHead>Họ tên</TableHead>
-          <TableHead className="hidden sm:table-cell">MSSV</TableHead>
-          <TableHead className="text-right">Giờ</TableHead>
+          <TableHead>
+            <T k="name" />
+          </TableHead>
+          <TableHead className="hidden sm:table-cell">
+            <T k="student_id" />
+          </TableHead>
+          <TableHead className="text-right">
+            <T k="time" />
+          </TableHead>
           <TableHead>Google Sheet</TableHead>
         </TableRow>
       </TableHeader>
@@ -506,8 +591,8 @@ function TodayTable({ rows }: { rows: Row[] }) {
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={`Ghi lại ${row.studentId}`}
-                    title="Ghi lại vào Google Sheet"
+                    aria-label={t("attendance_page.retry_row", { id: row.studentId })}
+                    title={t("attendance_page.retry_title")}
                     onClick={() => retry({ id: row.id as Id<"attendance"> })}
                   >
                     <RotateCw />
@@ -527,18 +612,30 @@ function SheetBadge({ sheet }: { sheet: Row["sheet"] }) {
     case "pending":
       return (
         <Badge variant="secondary" title={sheet.lastError}>
-          {sheet.attempts ? `Đang thử lại (${sheet.attempts})` : "Đang ghi"}
+          {sheet.attempts ? (
+            <T k="attendance_page.retrying" values={{ n: sheet.attempts }} />
+          ) : (
+            <T k="attendance_page.writing" />
+          )}
         </Badge>
       );
     case "written":
-      return <Badge variant="outline">Đã ghi {sheet.cell}</Badge>;
+      return (
+        <Badge variant="outline">
+          <T k="attendance_page.wrote_cell" values={{ cell: sheet.cell }} />
+        </Badge>
+      );
     case "already":
       return (
         <Badge variant="outline" className="text-muted-foreground">
-          Đã có {sheet.cell}
+          <T k="attendance_page.already_cell" values={{ cell: sheet.cell }} />
         </Badge>
       );
     case "failed":
-      return <Badge variant="destructive">Chưa ghi</Badge>;
+      return (
+        <Badge variant="destructive">
+          <T k="attendance_page.not_written" />
+        </Badge>
+      );
   }
 }

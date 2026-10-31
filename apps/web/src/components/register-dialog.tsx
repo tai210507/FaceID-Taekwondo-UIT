@@ -19,6 +19,9 @@ import { toast } from "sonner";
 import { CameraView } from "@/components/camera-view";
 import { useFaceSession } from "@/face/use-face-session";
 import { useDeviceSettings } from "@/lib/device-settings";
+import { useTranslations } from "use-intl";
+
+import { T } from "@/lib/i18n";
 import { errorMessage } from "@/lib/staff";
 
 const SAMPLES = 5;
@@ -41,6 +44,7 @@ export function RegisterDialog({
   existingIds: ReadonlySet<string>;
 }) {
   const [settings] = useDeviceSettings();
+  const t = useTranslations("general");
   const [step, setStep] = useState<Step>({ kind: "form" });
   const [studentId, setStudentId] = useState("");
   const [name, setName] = useState("");
@@ -71,9 +75,11 @@ export function RegisterDialog({
     setStep({ kind: "saving" });
     try {
       const member = await register({ studentId, name, embeddings: samples.current, overwrite });
-      toast.success(`Đã lưu Face ID của ${member.name}.`);
+      toast.success(<T k="register.saved" values={{ name: member.name }} />);
       const plan = await planPerson(member).catch((error) => {
-        toast.warning(`Chưa kiểm tra được Google Sheet: ${errorMessage(error)}`);
+        toast.warning(
+          <T k="register.sheet_check_failed" values={{ error: errorMessage(error) }} />,
+        );
         return null;
       });
       if (plan?.state === "new") setStep({ kind: "sheet", ...member, row: plan.row });
@@ -92,8 +98,7 @@ export function RegisterDialog({
     onFrame: async ({ frame, faces, engine }) => {
       if (captureRequested.current && performance.now() - lastSampleAt.current >= MIN_GAP_MS) {
         captureRequested.current = false;
-        if (faces.length !== 1)
-          toast.warning("Hãy để đúng một khuôn mặt trong camera rồi chụp lại.");
+        if (faces.length !== 1) toast.warning(<T k="register.one_face" />);
         else {
           samples.current.push(Array.from(await engine.embed(frame, faces[0]!)));
           lastSampleAt.current = performance.now();
@@ -101,7 +106,7 @@ export function RegisterDialog({
           else setStep({ kind: "capture", samples: samples.current.length });
         }
       }
-      return faces.map((face) => ({ face, label: "Khuôn mặt", tone: "neutral" as const }));
+      return faces.map((face) => ({ face, label: t("register.face"), tone: "neutral" as const }));
     },
   });
 
@@ -109,11 +114,15 @@ export function RegisterDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Đăng ký Face ID</DialogTitle>
+          <DialogTitle>
+            <T k="register_face_id" />
+          </DialogTitle>
           <DialogDescription>
-            {step.kind === "sheet"
-              ? "Face ID đã lưu. MSSV này chưa có trong Google Sheet."
-              : `Nhập thông tin người tập, sau đó chụp ${SAMPLES} mẫu khuôn mặt.`}
+            {step.kind === "sheet" ? (
+              <T k="register.sheet_missing" />
+            ) : (
+              <T k="register.instructions" values={{ n: SAMPLES }} />
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -129,34 +138,38 @@ export function RegisterDialog({
             }}
           >
             <div className="space-y-2">
-              <Label htmlFor="studentId">Mã người tập / MSSV</Label>
+              <Label htmlFor="studentId">
+                <T k="register.member_code" />
+              </Label>
               <Input
                 id="studentId"
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
-                placeholder="Ví dụ: 22520001"
+                placeholder={t("register.example_id")}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="memberName">Họ và tên theo Google Sheet</Label>
+              <Label htmlFor="memberName">
+                <T k="register.full_name" />
+              </Label>
               <Input
                 id="memberName"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Nguyễn Văn A"
+                placeholder={t("register.name_placeholder")}
                 required
               />
             </div>
             {exists && (
               <Label className="items-start gap-2 font-normal">
                 <Checkbox checked={overwrite} onCheckedChange={setOverwrite} />
-                MSSV này đã có Face ID. Ghi đè bằng mẫu mới.
+                <T k="register.overwrite" />
               </Label>
             )}
             <Label className="items-start gap-2 font-normal">
               <Checkbox checked={consent} onCheckedChange={setConsent} />
-              Người tập đồng ý cho CLB lưu mẫu khuôn mặt để điểm danh.
+              <T k="register.consent" />
             </Label>
           </form>
         )}
@@ -171,36 +184,51 @@ export function RegisterDialog({
               idle=""
             />
             <p className="text-sm text-muted-foreground" role="status">
-              {step.kind === "saving"
-                ? "Đang lưu Face ID..."
-                : `Đã chụp ${step.samples}/${SAMPLES} mẫu. Nhìn thẳng, đổi góc nhẹ giữa các lần chụp.`}
+              {step.kind === "saving" ? (
+                <T k="register.saving" />
+              ) : (
+                <T
+                  k="register.progress"
+                  values={{
+                    n: step.samples,
+                    total: SAMPLES,
+                  }}
+                />
+              )}
             </p>
           </div>
         )}
 
         {step.kind === "sheet" && (
           <p className="text-sm">
-            Thêm <strong>{step.name}</strong> ({step.studentId}) vào dòng {step.row} của Google
-            Sheet?
+            <T
+              k="register.add_to_sheet_prompt"
+              values={{
+                name: step.name,
+                id: step.studentId,
+                row: step.row,
+                b: (chunks) => <strong>{chunks}</strong>,
+              }}
+            />
           </p>
         )}
 
         <DialogFooter>
           {step.kind === "form" && (
             <Button type="submit" form="register-form" disabled={!canStart}>
-              Bắt đầu chụp
+              <T k="register.start" />
             </Button>
           )}
           {step.kind === "capture" && (
             <Button disabled={!session.running} onClick={() => (captureRequested.current = true)}>
               <Camera className="size-4" />
-              Chụp mẫu ({step.samples}/{SAMPLES})
+              <T k="register.capture" values={{ n: step.samples, total: SAMPLES }} />
             </Button>
           )}
           {step.kind === "sheet" && (
             <>
               <Button variant="outline" onClick={close}>
-                Bỏ qua
+                <T k="register.skip" />
               </Button>
               <Button
                 onClick={async () => {
@@ -210,14 +238,14 @@ export function RegisterDialog({
                       name: step.name,
                       expectedRow: step.row,
                     });
-                    toast.success(`Đã thêm vào Google Sheet, dòng ${result.row}.`);
+                    toast.success(<T k="register.added_to_sheet" values={{ row: result.row }} />);
                     close();
                   } catch (error) {
                     toast.error(errorMessage(error));
                   }
                 }}
               >
-                Thêm vào Sheet
+                <T k="register.add_to_sheet" />
               </Button>
             </>
           )}

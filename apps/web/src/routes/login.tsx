@@ -11,11 +11,13 @@ import z from "zod";
 import { Panel } from "@/components/panel";
 import { authClient } from "@/lib/auth-client";
 
+import { isMessageKey, T } from "@/lib/i18n";
+
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
 const schema = z.object({
-  username: z.string().trim().min(1, "Nhập tên đăng nhập."),
-  password: z.string().min(1, "Nhập mật khẩu."),
+  username: z.string().trim().min(1, "login.username_required"),
+  password: z.string().min(1, "login.password_required"),
 });
 
 function LoginPage() {
@@ -28,7 +30,11 @@ function LoginPage() {
       const { error } = await authClient.signIn.username(value);
       if (error)
         toast.error(
-          error.status === 401 ? "Sai tên đăng nhập hoặc mật khẩu." : error.message || error.statusText,
+          error.status === 401 ? (
+            <T k="login.wrong_credentials" />
+          ) : (
+            error.message || error.statusText
+          )
         );
       else navigate({ to: "/" });
     },
@@ -45,13 +51,15 @@ function LoginPage() {
         </div>
         <div className="space-y-3">
           <h1 className="max-w-md text-3xl font-semibold tracking-tight">
-            Điểm danh buổi tập bằng Face&nbsp;ID
+            <T k="login.headline" />
           </h1>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Nhận diện khuôn mặt ngay trên máy và ghi thẳng vào Google Sheet của CLB.
+            <T k="login.promotion" />
           </p>
         </div>
-        <p className="text-xs text-muted-foreground">Tài khoản do quản lý CLB cấp.</p>
+        <p className="text-xs text-muted-foreground">
+          <T k="login.accounts_note" />
+        </p>
       </section>
       <section className="flex flex-col items-center justify-center gap-8 p-6">
         <div className="flex items-center gap-3 text-sm font-medium lg:hidden">
@@ -67,9 +75,11 @@ function LoginPage() {
             }}
           >
             <div className="space-y-1">
-              <h2 className="text-xl font-semibold tracking-tight">Đăng nhập</h2>
+              <h2 className="text-xl font-semibold tracking-tight">
+                <T k="sign_in" />
+              </h2>
               <p className="text-sm text-muted-foreground">
-                Dùng tài khoản quản lý hoặc điểm danh của CLB.
+                <T k="login.description" />
               </p>
             </div>
             {(
@@ -81,7 +91,9 @@ function LoginPage() {
               <form.Field key={name} name={name}>
                 {(field) => (
                   <div className="space-y-2">
-                    <Label htmlFor={name}>{name === "username" ? "Tên đăng nhập" : "Mật khẩu"}</Label>
+                    <Label htmlFor={name}>
+                      <T k={name === "username" ? "username" : "password"} />
+                    </Label>
                     <Control
                       id={name}
                       name={name}
@@ -92,7 +104,8 @@ function LoginPage() {
                     />
                     {field.state.meta.errors.map((error) => (
                       <p key={error?.message} className="text-sm text-destructive">
-                        {error?.message}
+                        {error &&
+                          (isMessageKey(error.message) ? <T k={error.message} /> : error.message)}
                       </p>
                     ))}
                   </div>
@@ -102,7 +115,7 @@ function LoginPage() {
             <form.Subscribe selector={(s) => s.isSubmitting}>
               {(submitting) => (
                 <Button type="submit" className="w-full" disabled={submitting}>
-                  {submitting ? "Đang đăng nhập..." : "Đăng nhập"}
+                  <T k={submitting ? "login.signing_in" : "sign_in"} />
                 </Button>
               )}
             </form.Subscribe>

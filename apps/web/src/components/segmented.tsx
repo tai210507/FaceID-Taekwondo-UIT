@@ -1,4 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from "@tku-face-id/ui/components/toggle-group";
+import type { ReactNode } from "react";
 
 /** A row of mutually exclusive toggle buttons, each with an optional count. */
 export function Segmented<Id extends string>({
@@ -8,25 +9,24 @@ export function Segmented<Id extends string>({
   onChange,
 }: {
   label: string;
-  options: readonly { id: Id; label: string; count?: number }[];
+  options: readonly { id: Id; label: ReactNode; count?: number }[];
   value: Id;
   onChange: (id: Id) => void;
 }) {
   return (
     <ToggleGroup
       aria-label={label}
-      variant="outline"
       size="sm"
       spacing={0}
       value={[value]}
-      // Pressing the active option again would clear the group; one option always stays chosen.
+      className="bg-popover p-1 border"
       onValueChange={(next) => next[0] && onChange(next[0] as Id)}
     >
       {options.map((option) => (
         <ToggleGroupItem
           key={option.id}
           value={option.id}
-          className="text-xs text-muted-foreground data-pressed:bg-muted data-pressed:text-foreground"
+          className="text-xs text-muted-foreground h-6 data-pressed:bg-primary data-pressed:text-primary-foreground"
         >
           {option.label}
           {option.count !== undefined && <span className="tabular-nums">{option.count}</span>}

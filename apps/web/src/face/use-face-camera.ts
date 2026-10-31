@@ -35,11 +35,9 @@ export type CameraStatus =
 
 function cameraError(error: unknown) {
   const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError")
-    return "Chưa được cấp quyền dùng camera. Cho phép camera rồi thử lại.";
-  if (name === "NotFoundError" || name === "OverconstrainedError")
-    return "Không tìm thấy camera đã chọn. Kiểm tra trong Cài đặt.";
-  if (name === "NotReadableError") return "Camera đang được ứng dụng khác sử dụng.";
+  if (name === "NotAllowedError") return "camera.permission_denied";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "camera.not_found";
+  if (name === "NotReadableError") return "camera.in_use";
   return error instanceof Error ? error.message : String(error);
 }
 

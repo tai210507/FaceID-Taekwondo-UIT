@@ -1,6 +1,9 @@
 import { cn } from "@tku-face-id/ui/lib/utils";
 
 import { arrivalBuckets, type Arrival } from "@/lib/arrivals";
+import { useTranslations } from "use-intl";
+
+import { T } from "@/lib/i18n";
 
 export const CHART_HEIGHT = 168;
 const SEGMENT_GAP = 2;
@@ -17,13 +20,14 @@ export const clock = (time: number) =>
 /** One segment per member, stacked in the time bucket they arrived in, over faint empty slots. */
 export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
   const result = arrivalBuckets(arrivals);
+  const t = useTranslations("general");
   if (!result)
     return (
       <div
         className="grid place-items-center border border-dashed text-xs text-muted-foreground"
         style={{ height: CHART_HEIGHT }}
       >
-        Chưa có lượt điểm danh nào hôm nay.
+        <T k="chart.empty" />
       </div>
     );
 
@@ -38,14 +42,18 @@ export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
     <figure className="space-y-2">
       <div
         role="img"
-        aria-label={`${arrivals.length} lượt điểm danh, mỗi cột ${minutes} phút, đông nhất ${peak} người.`}
+        aria-label={t("chart.summary", {
+          n: arrivals.length,
+          minutes,
+          peak,
+        })}
         className="flex items-end gap-1"
         style={{ height: CHART_HEIGHT }}
       >
         {buckets.map((bucket, i) => (
           <div
             key={bucket.start}
-            title={`${clock(bucket.start)}: ${bucket.names.length ? bucket.names.join(", ") : "không ai"}`}
+            title={`${clock(bucket.start)}: ${bucket.names.length ? bucket.names.join(", ") : t("chart.nobody")}`}
             className="flex min-w-0 flex-1 flex-col-reverse"
             style={{ gap: SEGMENT_GAP }}
           >
