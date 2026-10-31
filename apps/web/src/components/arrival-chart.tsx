@@ -57,8 +57,8 @@ export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
                   slot >= bucket.names.length
                     ? "bg-foreground/[0.06]"
                     : i === latest
-                      ? "bg-foreground"
-                      : "bg-foreground/55",
+                      ? "bg-brand"
+                      : "bg-brand/45",
                 )}
                 style={{ height: segment }}
               />

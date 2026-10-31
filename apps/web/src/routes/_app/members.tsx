@@ -27,8 +27,11 @@ import { ScanFace, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { clock } from "@/components/arrival-chart";
 import { Panel } from "@/components/panel";
 import { RegisterDialog } from "@/components/register-dialog";
+import { Segmented } from "@/components/segmented";
+import { useClubDate } from "@/lib/club-date";
 import { errorMessage, useStaff } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app/members")({ component: MembersPage });
@@ -39,6 +42,12 @@ function MembersPage() {
   const { role } = useStaff();
   const isManager = role === "manager";
   const members = useQuery(api.members.list);
+  const today = useQuery(api.attendance.byDate, { date: useClubDate() });
+  const presentAt = useMemo(
+    () => new Map(today?.map((row) => [row.studentId, row.markedAt])),
+    [today],
+  );
+  const [show, setShow] = useState<"all" | "present" | "absent">("all");
   const remove = useMutation(api.members.remove);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -50,10 +59,13 @@ function MembersPage() {
     const q = fold(search.trim());
     return (
       members?.filter(
-        (m) => !q || fold(m.name).includes(q) || m.studentId.toLowerCase().includes(q),
+        (m) =>
+          (show === "all" || presentAt.has(m.studentId) === (show === "present")) &&
+          (!q || fold(m.name).includes(q) || m.studentId.toLowerCase().includes(q)),
       ) ?? []
     );
-  }, [members, search]);
+  }, [members, search, show, presentAt]);
+  const presentCount = members?.filter((m) => presentAt.has(m.studentId)).length;
   const allVisibleSelected = visible.length > 0 && visible.every((m) => selected.has(m.studentId));
 
   const toggle = (studentId: string, on: boolean) =>
@@ -94,6 +106,21 @@ function MembersPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+          <Segmented
+            label="Lọc theo hôm nay"
+            options={[
+              { id: "all", label: "Tất cả", count: members?.length },
+              { id: "present", label: "Có mặt", count: presentCount },
+              {
+                id: "absent",
+                label: "Chưa đến",
+                count:
+                  members && presentCount !== undefined ? members.length - presentCount : undefined,
+              },
+            ]}
+            value={show}
+            onChange={setShow}
+          />
           {isManager && selected.size > 0 && (
             <div className="flex items-center gap-2 sm:ml-auto">
               <span className="text-xs text-muted-foreground tabular-nums">
@@ -126,7 +153,11 @@ function MembersPage() {
             <EmptyHeader>
               <EmptyTitle>Không tìm thấy ai</EmptyTitle>
               <EmptyDescription>
-                Không có tên hoặc MSSV nào khớp “{search.trim()}”.
+                {search.trim()
+                  ? `Không có tên hoặc MSSV nào khớp “${search.trim()}”.`
+                  : show === "present"
+                    ? "Hôm nay chưa ai điểm danh."
+                    : "Mọi người đều đã điểm danh hôm nay."}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -146,7 +177,8 @@ function MembersPage() {
                   )}
                   <TableHead>Họ tên</TableHead>
                   <TableHead>MSSV</TableHead>
-                  <TableHead className="text-right">Ngày đăng ký</TableHead>
+                  <TableHead>Hôm nay</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Ngày đăng ký</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -165,7 +197,17 @@ function MembersPage() {
                     <TableCell className="text-muted-foreground tabular-nums">
                       {m.studentId}
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                    <TableCell className="whitespace-nowrap tabular-nums">
+                      {presentAt.has(m.studentId) ? (
+                        <span className="flex items-center gap-1.5">
+                          <span className="size-1.5 bg-brand" aria-hidden />
+                          Có mặt {clock(presentAt.get(m.studentId)!)}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
                       {new Date(m.createdAt).toLocaleDateString("vi-VN")}
                     </TableCell>
                   </TableRow>

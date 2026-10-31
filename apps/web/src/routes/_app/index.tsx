@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { api } from "@tku-face-id/backend/convex/_generated/api";
 import type { Id } from "@tku-face-id/backend/convex/_generated/dataModel";
 import { clubDate, sheetHeaderDate } from "@tku-face-id/backend/convex/lib/clubDate";
 import { Badge } from "@tku-face-id/ui/components/badge";
 import { Button } from "@tku-face-id/ui/components/button";
+import { cn } from "@tku-face-id/ui/lib/utils";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@tku-face-id/ui/components/empty";
 import {
   Table,
@@ -14,31 +15,24 @@ import {
   TableRow,
 } from "@tku-face-id/ui/components/table";
 import { useMutation, useQuery } from "convex/react";
-import { Play, RotateCw, Square } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CircleAlert, CircleCheck, Play, RotateCw, Square } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ArrivalChart, clock } from "@/components/arrival-chart";
 import { CameraView, type FaceOverlay } from "@/components/camera-view";
 import { Panel, PanelHeader } from "@/components/panel";
+import { Segmented } from "@/components/segmented";
 import { FaceIndex } from "@/face/match";
 import { initialTracker, releaseRequest, trackFrame } from "@/face/tracker";
 import { useFaceSession } from "@/face/use-face-session";
+import { useClubDate } from "@/lib/club-date";
 import { useDeviceSettings } from "@/lib/device-settings";
 import { errorMessage, useStaff } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app/")({ component: AttendancePage });
 
 const RETRY_AFTER_MS = 20_000;
-
-function useClubDate() {
-  const [date, setDate] = useState(clubDate);
-  useEffect(() => {
-    const timer = setInterval(() => setDate(clubDate()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return date;
-}
 
 function AttendancePage() {
   const date = useClubDate();
@@ -115,15 +109,6 @@ function AttendancePage() {
             Buổi tập {weekday(date)}, {sheetHeaderDate(date)}
           </p>
         </div>
-        <Button
-          size="lg"
-          variant={active ? "outline" : "default"}
-          disabled={!active && (noMembers || !index)}
-          onClick={() => setActive((a) => !a)}
-        >
-          {active ? <Square className="size-4" /> : <Play className="size-4" />}
-          {active ? "Dừng điểm danh" : "Bắt đầu điểm danh"}
-        </Button>
       </header>
 
       <Summary
@@ -132,7 +117,7 @@ function AttendancePage() {
         tab={sheet === undefined ? undefined : (sheet?.tab ?? null)}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(27rem,0.75fr)]">
         <Panel>
           <PanelHeader
             title="Camera"
@@ -142,11 +127,22 @@ function AttendancePage() {
                 : "Camera đang tắt"
             }
             action={
-              session.status.state === "live" && (
-                <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-                  <span className="size-1.5 animate-pulse bg-current" aria-hidden />
-                  Trực tiếp
-                </span>
+              active && (
+                <div className="flex items-center gap-3">
+                  {session.status.state === "live" && (
+                    <span className="flex items-center gap-1.5 text-xs text-brand">
+                      <span
+                        className="size-1.5 animate-pulse bg-current motion-reduce:animate-none"
+                        aria-hidden
+                      />
+                      Trực tiếp
+                    </span>
+                  )}
+                  <Button variant="outline" onClick={() => setActive(false)}>
+                    <Square />
+                    Dừng điểm danh
+                  </Button>
+                </div>
               )
             }
           />
@@ -156,10 +152,14 @@ function AttendancePage() {
               status={session.status}
               overlays={session.overlays}
               frameSize={session.frameSize}
-              idleText={
-                noMembers
-                  ? "Chưa có Face ID. Hãy đăng ký khuôn mặt ở trang Người tập."
-                  : "Bấm Bắt đầu điểm danh để mở camera."
+              idle={
+                <Readiness
+                  enrolled={enrolled?.length}
+                  cameraChosen={settings.cameraId !== null}
+                  tab={sheet === undefined ? undefined : (sheet?.tab ?? null)}
+                  canStart={!noMembers && Boolean(index)}
+                  onStart={() => setActive(true)}
+                />
               }
             />
           </div>
@@ -178,6 +178,71 @@ function AttendancePage() {
         />
         <div className="p-4">{today && <ArrivalChart arrivals={today} />}</div>
       </Panel>
+    </div>
+  );
+}
+
+/** What the camera panel shows before a session: the three things attendance depends on, then the start button. */
+function Readiness({
+  enrolled,
+  cameraChosen,
+  tab,
+  canStart,
+  onStart,
+}: {
+  enrolled: number | undefined;
+  cameraChosen: boolean;
+  tab: string | null | undefined;
+  canStart: boolean;
+  onStart: () => void;
+}) {
+  const checks = [
+    {
+      ok: Boolean(enrolled),
+      label: enrolled ? `${enrolled} Face ID sẵn sàng nhận diện` : "Chưa có Face ID nào",
+      fix: enrolled === 0 && { to: "/members" as const, text: "Đăng ký" },
+    },
+    {
+      ok: true,
+      label: cameraChosen ? "Camera đã chọn trong Cài đặt" : "Camera mặc định của máy",
+      fix: { to: "/settings" as const, text: "Đổi" },
+    },
+    {
+      ok: Boolean(tab),
+      label: tab
+        ? `Ghi vào Google Sheet, tab ${tab}`
+        : tab === null
+          ? "Chưa có Google Sheet, chỉ lưu trong app"
+          : "Đang kiểm tra Google Sheet...",
+      fix: tab === null && { to: "/settings" as const, text: "Cấu hình" },
+    },
+  ];
+  return (
+    <div className="flex min-h-full flex-col items-center justify-center gap-5 p-6">
+      <ul className="w-full max-w-sm space-y-2.5 text-sm">
+        {checks.map(({ ok, label, fix }) => (
+          <li key={label} className="flex items-center gap-2.5">
+            {ok ? (
+              <CircleCheck className="size-4 shrink-0 text-brand" aria-label="Sẵn sàng" />
+            ) : (
+              <CircleAlert className="size-4 shrink-0 text-amber-500" aria-label="Cần xử lý" />
+            )}
+            <span className="min-w-0 flex-1">{label}</span>
+            {fix && (
+              <Link
+                to={fix.to}
+                className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {fix.text}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Button size="lg" className="w-full max-w-sm" disabled={!canStart} onClick={onStart}>
+        <Play />
+        Bắt đầu điểm danh
+      </Button>
     </div>
   );
 }
@@ -281,33 +346,23 @@ function Stat({
 
 type Absent = { studentId: string; name: string };
 
-const ROSTER_TABS = [
-  { id: "present", label: "Có mặt" },
-  { id: "absent", label: "Chưa đến" },
-] as const;
-
 function Roster({ today, absent }: { today: Row[] | undefined; absent: Absent[] | undefined }) {
-  const [view, setView] = useState<(typeof ROSTER_TABS)[number]["id"]>("present");
-  const counts = { present: today?.length, absent: absent?.length };
+  const [view, setView] = useState<"present" | "absent">("present");
   return (
     <Panel className="flex flex-col">
       <PanelHeader
         title="Hôm nay"
         description={view === "present" ? "Mới nhất ở trên cùng." : "Xếp theo tên."}
         action={
-          <div className="flex border" role="group" aria-label="Danh sách hôm nay">
-            {ROSTER_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={view === tab.id}
-                onClick={() => setView(tab.id)}
-                className="h-7 px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-pressed:bg-muted aria-pressed:text-foreground"
-              >
-                {tab.label} <span className="tabular-nums">{counts[tab.id] ?? "…"}</span>
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Danh sách hôm nay"
+            options={[
+              { id: "present", label: "Có mặt", count: today?.length },
+              { id: "absent", label: "Chưa đến", count: absent?.length },
+            ]}
+            value={view}
+            onChange={setView}
+          />
         }
       />
       <div className="relative min-h-72 flex-1">
@@ -384,7 +439,14 @@ function TodayTable({ rows }: { rows: Row[] }) {
       </TableHeader>
       <TableBody>
         {rows.map((row) => (
-          <TableRow key={row.id}>
+          <TableRow
+            key={row.id}
+            className={cn(
+              // Rows mount once; only a mark from the last half minute slides in, not the whole list on load.
+              Date.now() - row.markedAt < 30_000 &&
+                "duration-500 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none",
+            )}
+          >
             <TableCell className="min-w-36 font-medium whitespace-normal">
               {row.name}
               {row.sheet.status === "failed" && (

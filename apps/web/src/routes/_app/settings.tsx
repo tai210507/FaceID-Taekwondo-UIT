@@ -12,18 +12,14 @@ import {
 } from "@tku-face-id/ui/components/dialog";
 import { Input } from "@tku-face-id/ui/components/input";
 import { Label } from "@tku-face-id/ui/components/label";
+import { Slider } from "@tku-face-id/ui/components/slider";
 import { useAction, useQuery } from "convex/react";
 import { ExternalLink, PlugZap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Panel, PanelHeader } from "@/components/panel";
-import {
-  DEFAULT_SETTINGS,
-  parseSettings,
-  useDeviceSettings,
-  type DeviceSettings,
-} from "@/lib/device-settings";
+import { DEFAULT_SETTINGS, useDeviceSettings, type DeviceSettings } from "@/lib/device-settings";
 import { errorMessage, useStaff } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app/settings")({ component: SettingsPage });
@@ -208,27 +204,47 @@ function SwitchSheetDialog({
   );
 }
 
+// Ranges match the clamps in parseSettings.
 const FIELDS: {
   key: Exclude<keyof DeviceSettings, "cameraId">;
   label: string;
   hint: string;
+  min: number;
+  max: number;
+  step: number;
 }[] = [
   {
     key: "threshold",
     label: "Ngưỡng nhận diện",
-    hint: "Điểm tương đồng tối thiểu (0.3–0.9).",
+    hint: "Cao hơn thì chắc chắn hơn nhưng dễ bỏ sót người.",
+    min: 0.3,
+    max: 0.9,
+    step: 0.01,
   },
   {
     key: "margin",
     label: "Cách biệt tối thiểu",
-    hint: "Điểm phải hơn người giống thứ hai bao nhiêu (0–0.3).",
+    hint: "Điểm phải hơn người giống thứ hai bao nhiêu.",
+    min: 0,
+    max: 0.3,
+    step: 0.01,
   },
   {
     key: "framesRequired",
     label: "Số khung hình liên tiếp",
-    hint: "Nhận diện liên tục bấy nhiêu khung mới điểm danh (1–15).",
+    hint: "Nhận diện liên tục bấy nhiêu khung mới điểm danh.",
+    min: 1,
+    max: 15,
+    step: 1,
   },
-  { key: "aiFps", label: "Tốc độ AI (khung/giây)", hint: "Giảm nếu máy chậm (3–15)." },
+  {
+    key: "aiFps",
+    label: "Tốc độ AI (khung/giây)",
+    hint: "Giảm nếu máy chậm hoặc nóng.",
+    min: 3,
+    max: 15,
+    step: 1,
+  },
 ];
 
 function DeviceCard() {
@@ -266,14 +282,13 @@ function DeviceCard() {
           </select>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {FIELDS.map((field) => (
-            <NumberField
-              key={field.key}
-              field={field.key}
-              label={field.label}
-              hint={field.hint}
-              value={settings[field.key]}
-              onCommit={(value) => update({ [field.key]: value })}
+          {FIELDS.map(({ key, ...field }) => (
+            <SliderField
+              key={key}
+              {...field}
+              id={key}
+              value={settings[key]}
+              onChange={(value) => update({ [key]: value })}
             />
           ))}
         </div>
@@ -285,49 +300,44 @@ function DeviceCard() {
   );
 }
 
-/**
- * Edits a draft and saves on blur or Enter, so a half-typed "0." is not clamped to the minimum mid-keystroke.
- * The draft shows the clamped value that was saved.
- */
-function NumberField({
-  field,
+function SliderField({
+  id,
   label,
   hint,
+  min,
+  max,
+  step,
   value,
-  onCommit,
-}: {
-  field: (typeof FIELDS)[number]["key"];
-  label: string;
-  hint: string;
+  onChange,
+}: Omit<(typeof FIELDS)[number], "key"> & {
+  id: string;
   value: number;
-  onCommit: (value: number) => void;
+  onChange: (value: number) => void;
 }) {
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
-  const commit = () => {
-    const parsed = Number(draft.replace(",", "."));
-    if (draft.trim() === "" || !Number.isFinite(parsed)) setDraft(String(value));
-    else {
-      const clamped = parseSettings(JSON.stringify({ [field]: parsed }))[field];
-      setDraft(String(clamped));
-      onCommit(clamped);
-    }
-  };
+  const decimals = step < 1 ? 2 : 0;
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={field}>{label}</Label>
-      <Input
-        id={field}
-        inputMode="decimal"
-        className="tabular-nums"
-        value={draft}
-        aria-describedby={`${field}-hint`}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && commit()}
+    <div className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <Label id={`${id}-label`}>{label}</Label>
+        <output htmlFor={id} className="text-sm font-medium tabular-nums">
+          {value.toFixed(decimals)}
+        </output>
+      </div>
+      <Slider
+        id={id}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={`${id}-hint`}
+        min={min}
+        max={max}
+        step={step}
+        value={[value]}
+        onValueChange={(next) => onChange(Array.isArray(next) ? next[0]! : next)}
       />
-      <p id={`${field}-hint`} className="text-xs text-muted-foreground">
-        {hint}
+      <p id={`${id}-hint`} className="flex justify-between gap-3 text-xs text-muted-foreground">
+        <span>{hint}</span>
+        <span className="shrink-0 tabular-nums">
+          {min.toFixed(decimals)}–{max.toFixed(decimals)}
+        </span>
       </p>
     </div>
   );

@@ -168,7 +168,7 @@ export function RegisterDialog({
               status={session.status}
               overlays={session.overlays}
               frameSize={session.frameSize}
-              idleText=""
+              idle=""
             />
             <p className="text-sm text-muted-foreground" role="status">
               {step.kind === "saving"

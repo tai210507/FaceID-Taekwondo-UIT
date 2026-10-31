@@ -1,6 +1,6 @@
 import { cn } from "@tku-face-id/ui/lib/utils";
 import { Camera, LoaderCircle, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import type { CameraStatus } from "@/face/use-face-camera";
 import type { Face } from "@/face/types";
@@ -18,13 +18,14 @@ export function CameraView({
   status,
   overlays,
   frameSize,
-  idleText,
+  idle,
 }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   status: CameraStatus;
   overlays: FaceOverlay[];
   frameSize: { width: number; height: number } | null;
-  idleText: string;
+  /** Shown while the camera is off: a sentence, or a whole panel such as a readiness check. */
+  idle: ReactNode;
 }) {
   const overlayRef = useRef<HTMLCanvasElement>(null);
 
@@ -50,7 +51,13 @@ export function CameraView({
 
   const live = status.state === "live";
   return (
-    <div className="relative aspect-video w-full overflow-hidden bg-black" aria-label="Camera">
+    <div
+      className={cn(
+        "relative aspect-video w-full overflow-hidden",
+        status.state === "off" ? "bg-muted/40" : "bg-black",
+      )}
+      aria-label="Camera"
+    >
       <video
         ref={videoRef}
         muted
@@ -67,23 +74,32 @@ export function CameraView({
           <li key={i}>{label}</li>
         ))}
       </ul>
-      {!live && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-white/80">
-          {status.state === "starting" ? (
-            <LoaderCircle className="size-8 animate-spin" />
-          ) : status.state === "error" ? (
-            <TriangleAlert className="size-8 text-amber-400" />
-          ) : (
-            <Camera className="size-8" />
-          )}
-          <p role="status">
-            {status.state === "starting"
-              ? "Đang mở camera..."
-              : status.state === "error"
-                ? status.message
-                : idleText}
-          </p>
-        </div>
+      {status.state === "off" && typeof idle !== "string" ? (
+        <div className="absolute inset-0 overflow-auto">{idle}</div>
+      ) : (
+        !live && (
+          <div
+            className={cn(
+              "absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm",
+              status.state === "off" ? "text-muted-foreground" : "text-white/80",
+            )}
+          >
+            {status.state === "starting" ? (
+              <LoaderCircle className="size-8 animate-spin" />
+            ) : status.state === "error" ? (
+              <TriangleAlert className="size-8 text-amber-400" />
+            ) : (
+              <Camera className="size-8" />
+            )}
+            <p role="status">
+              {status.state === "starting"
+                ? "Đang mở camera..."
+                : status.state === "error"
+                  ? status.message
+                  : idle}
+            </p>
+          </div>
+        )
       )}
     </div>
   );
