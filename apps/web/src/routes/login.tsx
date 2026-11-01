@@ -17,6 +17,8 @@ import { authClient } from "@/lib/auth-client";
 import { CLUB_TIME_ZONE } from "@/lib/club-date";
 import { ServerText } from "@/lib/errors";
 import { T } from "@/lib/i18n";
+import BrandMark from "@/components/brand";
+import { LoaderIcon } from "lucide-react";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
@@ -63,7 +65,7 @@ function LoginPage() {
       <Row>
         <div className="flex animate-in flex-col gap-6 px-8 py-8 fade-in slide-in-from-bottom-1 duration-500 motion-reduce:animate-none">
           <span className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="" className="size-8 rounded-full bg-white" />
+            <BrandMark />
             <span className="leading-tight">
               <span className="block text-sm font-semibold">Taekwondo UIT</span>
               <span className="block text-[13px] text-muted-foreground">
@@ -119,7 +121,8 @@ function LoginPage() {
             <form.Subscribe selector={(s) => s.isSubmitting}>
               {(submitting) => (
                 <div data-lock-on className="mt-6">
-                  <Button type="submit" className="h-9 w-full text-[13px]" disabled={submitting}>
+                  <Button type="submit" className="w-full" disabled={submitting}>
+                    {submitting && <LoaderIcon data-icon="inline-start" className="animate-spin" />}
                     <T k={submitting ? "login.signing_in" : "sign_in"} />
                   </Button>
                 </div>

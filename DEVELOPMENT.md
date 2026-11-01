@@ -18,7 +18,7 @@ tku-face-id/
 └── tools/legacy-export/  # One-off export of the legacy app's Face IDs
 ```
 
-The project was scaffolded with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack). Vite+ runs tasks, lint, and formatting across the workspace.
+The project uses [Vite+](https://viteplus.dev/). Vite+ runs tasks, lint, and formatting across the workspace.
 
 ## Prerequisites
 
@@ -57,6 +57,13 @@ The app needs three things configured: the Convex deployment that `bunx convex d
 
    `SITE_URL` is the web app's origin. Sign-in from any other origin gets HTTP 403. The one exception is the desktop app's `http://localhost:47821`, which `convex/auth.ts` also trusts.
 
+   Changing `BETTER_AUTH_SECRET` later breaks sign-in. The stored JWKS key was encrypted with the old secret, so `/api/auth/convex/token` fails with "Failed to decrypt private key". Delete the key and Better Auth makes a new one on the next request:
+
+   ```bash
+   bunx convex data jwks --component betterAuth   # note the _id
+   bunx convex run --component betterAuth adapter:deleteOne '{"input":{"model":"jwks","where":[{"field":"_id","operator":"eq","value":"<_id>"}]}}'
+   ```
+
 4. Create `apps/web/.env` with the two URLs from `packages/backend/.env.local`. Git ignores this file.
 
    ```bash
@@ -72,7 +79,7 @@ The app needs three things configured: the Convex deployment that `bunx convex d
    bun run dev
    ```
 
-   The command runs `convex dev`, which pushes functions on every save, next to the web dev server. Open [http://localhost:3001](http://localhost:3001). You see the **Đăng nhập** page.
+   The command runs `convex dev`, which pushes functions on every save, next to the web dev server. Open [http://localhost:3001](http://localhost:3001). You see the **Login** page.
 
 6. Create your first account from `packages/backend`. The web app has no sign-up page.
 
@@ -80,7 +87,7 @@ The app needs three things configured: the Convex deployment that `bunx convex d
    bunx convex run staff:createAccount '{"username":"you","password":"<at least 8 characters>","name":"Your Name","role":"manager"}'
    ```
 
-Attendance works without Google Sheets. Until you [connect a Sheet](#connect-the-google-sheet), every mark shows **Chưa ghi** (not written) with "Chưa cấu hình Google Sheet".
+Attendance works without Google Sheets. Until you [connect a Sheet](#connect-the-google-sheet), every mark shows **Not written** with "Google Sheet not set up".
 
 To run the desktop shell, use `bun run dev:desktop`. It loads the web dev server on port 3001 with hot reload.
 

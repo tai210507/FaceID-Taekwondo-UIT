@@ -13,6 +13,7 @@ import { TopBar } from "@/components/shell/top-bar";
 import { authClient } from "@/lib/auth-client";
 import { T } from "@/lib/i18n";
 import { StaffContext } from "@/lib/staff";
+import BrandMark from "@/components/brand";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
@@ -48,7 +49,7 @@ function AppLayout() {
 function NoAccess({ username }: { username: string }) {
   return (
     <main className="flex min-h-full flex-col items-center justify-center gap-4 p-6 text-center">
-      <img src="/logo.png" alt="" className="size-12 rounded-full bg-white" />
+      <BrandMark className="size-12 p-1.25" />
       <h1 className="text-xl font-semibold">
         <T k="shell.no_access_title" />
       </h1>

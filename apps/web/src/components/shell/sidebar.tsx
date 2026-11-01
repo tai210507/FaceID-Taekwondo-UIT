@@ -17,6 +17,7 @@ import { useTodayAttendance } from "@/lib/attendance";
 import { spreadsheetUrl } from "@/lib/external-links";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
+import BrandMark from "@/components/brand";
 
 const NAV_LINK =
   "flex h-10 items-center gap-3 px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring data-[status=active]:bg-muted data-[status=active]:font-medium data-[status=active]:text-foreground";
@@ -30,7 +31,7 @@ export function Sidebar() {
         aria-label="Taekwondo UIT"
         className="flex h-14 shrink-0 items-center gap-3 border-b px-3"
       >
-        <img src="/logo.png" alt="" className="size-8 shrink-0 rounded-full bg-white" />
+        <BrandMark />
         {!collapsed && (
           <span className="min-w-0 leading-tight whitespace-nowrap">
             <span className="block truncate text-sm font-semibold">Taekwondo UIT</span>
