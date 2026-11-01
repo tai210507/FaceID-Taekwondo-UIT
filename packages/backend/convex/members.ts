@@ -5,6 +5,7 @@ import { requireStaff } from "./staff";
 
 export const STUDENT_ID = /^[A-Za-z0-9_-]{1,32}$/;
 export const SAMPLES_REQUIRED = 5;
+export const SAMPLES_MAX = 20;
 const EMBEDDING_SIZE = 128;
 
 const enrollment = {
@@ -21,6 +22,8 @@ function parseEnrollment(input: { studentId: string; name: string; embeddings: n
   if (!name || name.length > 120) throw new ConvexError("Nhập họ tên (tối đa 120 ký tự).");
   if (input.embeddings.length < SAMPLES_REQUIRED)
     throw new ConvexError(`Cần đủ ${SAMPLES_REQUIRED} mẫu khuôn mặt.`);
+  if (input.embeddings.length > SAMPLES_MAX)
+    throw new ConvexError(`Tối đa ${SAMPLES_MAX} mẫu khuôn mặt.`);
   if (!input.embeddings.every((e) => e.length === EMBEDDING_SIZE && e.every(Number.isFinite)))
     throw new ConvexError("Dữ liệu khuôn mặt không hợp lệ.");
   return { studentId, name, embeddings: input.embeddings };

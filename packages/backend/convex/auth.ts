@@ -6,14 +6,13 @@ import { username } from "better-auth/plugins/username";
 
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
-import { query } from "./_generated/server";
 import authConfig from "./auth.config";
-
-const siteUrl = process.env.SITE_URL!;
 
 export const authComponent = createClient<DataModel>(components.betterAuth);
 
 export function createAuth(ctx: GenericCtx<DataModel>) {
+  const siteUrl = process.env.SITE_URL;
+  if (!siteUrl) throw new Error("SITE_URL is not set. Run `convex env set SITE_URL <web origin>`.");
   return betterAuth({
     baseURL: process.env.CONVEX_SITE_URL,
     trustedOrigins: [siteUrl, "http://localhost:47821"],
@@ -43,10 +42,3 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
     ],
   });
 }
-
-export const getCurrentUser = query({
-  args: {},
-  handler: async (ctx) => {
-    return await authComponent.safeGetAuthUser(ctx);
-  },
-});
