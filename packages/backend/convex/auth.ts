@@ -12,10 +12,9 @@ export const authComponent = createClient<DataModel>(components.betterAuth);
 
 export function createAuth(ctx: GenericCtx<DataModel>) {
   const siteUrl = process.env.SITE_URL;
-  if (!siteUrl) throw new Error("SITE_URL is not set. Run `convex env set SITE_URL <web origin>`.");
   return betterAuth({
     baseURL: process.env.CONVEX_SITE_URL,
-    trustedOrigins: [siteUrl, "http://localhost:47821"],
+    trustedOrigins: siteUrl ? [siteUrl, "http://localhost:47821"] : ["http://localhost:47821"],
     database: authComponent.adapter(ctx),
     emailAndPassword: {
       enabled: true,
@@ -24,6 +23,9 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (!ctx.request) return;
+        // Checked per request: module analysis builds this config on a fresh deployment before env vars exist.
+        if (!siteUrl)
+          throw new Error("SITE_URL is not set. Run `convex env set SITE_URL <web origin>`.");
         if (ctx.path === "/sign-up/email")
           throw new APIError("FORBIDDEN", {
             message: "errors.signup_closed",
@@ -34,7 +36,7 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
     },
     plugins: [
       username(),
-      crossDomain({ siteUrl }),
+      crossDomain({ siteUrl: siteUrl ?? "" }),
       convex({
         authConfig,
         jwksRotateOnTokenGenerationError: true,
