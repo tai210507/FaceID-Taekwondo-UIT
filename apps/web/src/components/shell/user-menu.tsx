@@ -29,17 +29,20 @@ export function UserMenu({ compact }: { compact: boolean }) {
   const me = useStaff();
   const t = useTranslations("general");
   const role = t(me.role);
+
   const avatar = (
     <span className="grid size-8 shrink-0 place-items-center bg-foreground text-xs font-semibold text-background">
       {initials(me.name)}
     </span>
   );
+
   const who = (
     <span className="min-w-0 flex-1 text-left leading-tight">
       <span className="block truncate text-sm font-medium">{me.name}</span>
       <span className="block truncate text-xs text-muted-foreground">{role}</span>
     </span>
   );
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

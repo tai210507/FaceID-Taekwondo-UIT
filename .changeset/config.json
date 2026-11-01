@@ -8,5 +8,5 @@
   "baseBranch": "canary",
   "updateInternalDependencies": "patch",
   "privatePackages": { "version": true, "tag": true },
-  "ignore": ["@workspace/backend", "@workspace/ui", "@workspace/config"]
+  "ignore": ["web", "@workspace/backend", "@workspace/ui", "@workspace/config"]
 }
