@@ -1,5 +1,5 @@
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import { Skeleton } from "@tku-face-id/ui/components/skeleton";
+import { api } from "@workspace/backend/convex/_generated/api";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { useQuery } from "convex/react";
 import type { ReactNode } from "react";
 

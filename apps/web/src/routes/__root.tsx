@@ -1,5 +1,5 @@
 import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
-import { Toaster } from "@tku-face-id/ui/components/sonner";
+import { Toaster } from "@workspace/ui/components/sonner";
 
 import { TitleBar } from "@/components/title-bar";
 import { ThemeProvider } from "next-themes";

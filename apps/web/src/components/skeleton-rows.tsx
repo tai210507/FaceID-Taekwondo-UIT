@@ -1,5 +1,5 @@
-import { Skeleton } from "@tku-face-id/ui/components/skeleton";
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { Skeleton } from "@workspace/ui/components/skeleton";
+import { cn } from "@workspace/ui/lib/utils";
 
 import { useTranslations } from "use-intl";
 

@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import { Button } from "@tku-face-id/ui/components/button";
-import { Kbd } from "@tku-face-id/ui/components/kbd";
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { api } from "@workspace/backend/convex/_generated/api";
+import { Button } from "@workspace/ui/components/button";
+import { Kbd } from "@workspace/ui/components/kbd";
+import { cn } from "@workspace/ui/lib/utils";
 import { useQuery } from "convex/react";
 import { ExternalLink, FileSpreadsheet, GitCommitHorizontal, Search } from "lucide-react";
 import type { ReactNode } from "react";

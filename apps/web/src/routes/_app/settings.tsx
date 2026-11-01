@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import type { SheetTarget } from "@tku-face-id/backend/convex/sheets";
-import { Button } from "@tku-face-id/ui/components/button";
-import { Skeleton } from "@tku-face-id/ui/components/skeleton";
+import { api } from "@workspace/backend/convex/_generated/api";
+import type { SheetTarget } from "@workspace/backend/convex/sheets";
+import { Button } from "@workspace/ui/components/button";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -10,17 +10,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@tku-face-id/ui/components/dialog";
-import { Input } from "@tku-face-id/ui/components/input";
-import { Label } from "@tku-face-id/ui/components/label";
+} from "@workspace/ui/components/dialog";
+import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tku-face-id/ui/components/select";
-import { Slider } from "@tku-face-id/ui/components/slider";
+} from "@workspace/ui/components/select";
+import { Slider } from "@workspace/ui/components/slider";
 import { useAction, useQuery } from "convex/react";
 import { ExternalLink, PlugZap } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";

@@ -1,5 +1,5 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from "@tku-face-id/ui/components/tooltip";
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
+import { cn } from "@workspace/ui/lib/utils";
 import { createContext, use, useState, type ReactElement, type ReactNode } from "react";
 
 const COLLAPSED_KEY = "tku-face-id:sidebar-collapsed";

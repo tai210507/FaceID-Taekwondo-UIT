@@ -1,4 +1,4 @@
-import { Button } from "@tku-face-id/ui/components/button";
+import { Button } from "@workspace/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,8 +7,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@tku-face-id/ui/components/dropdown-menu";
-import { cn } from "@tku-face-id/ui/lib/utils";
+} from "@workspace/ui/components/dropdown-menu";
+import { cn } from "@workspace/ui/lib/utils";
 import { EllipsisVertical, LogOut } from "lucide-react";
 import { useTranslations } from "use-intl";
 

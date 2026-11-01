@@ -1,5 +1,5 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { cn } from "@workspace/ui/lib/utils";
 
 function Slider({
   className,

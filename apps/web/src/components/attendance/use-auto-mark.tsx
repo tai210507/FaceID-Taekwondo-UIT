@@ -1,5 +1,5 @@
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import { clubDate } from "@tku-face-id/backend/convex/lib/clubDate";
+import { api } from "@workspace/backend/convex/_generated/api";
+import { clubDate } from "@workspace/backend/convex/lib/clubDate";
 import { useMutation } from "convex/react";
 import { useRef } from "react";
 import { toast } from "sonner";

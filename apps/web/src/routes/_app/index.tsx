@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { sheetHeaderDate } from "@tku-face-id/backend/convex/lib/clubDate";
-import { Skeleton } from "@tku-face-id/ui/components/skeleton";
+import { sheetHeaderDate } from "@workspace/backend/convex/lib/clubDate";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 
 import { ArrivalChart, CHART_HEIGHT } from "@/components/arrival-chart";
 import { CameraPanel } from "@/components/attendance/camera-panel";

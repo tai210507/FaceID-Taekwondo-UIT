@@ -12,11 +12,11 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@tku-face-id/ui/components",
-    "utils": "@tku-face-id/ui/lib/utils",
-    "hooks": "@tku-face-id/ui/hooks",
-    "lib": "@tku-face-id/ui/lib",
-    "ui": "@tku-face-id/ui/components"
+    "components": "@workspace/ui/components",
+    "utils": "@workspace/ui/lib/utils",
+    "hooks": "@workspace/ui/hooks",
+    "lib": "@workspace/ui/lib",
+    "ui": "@workspace/ui/components"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

@@ -1,6 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
-import { Button } from "@tku-face-id/ui/components/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@tku-face-id/ui/components/tooltip";
+import { Button } from "@workspace/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 

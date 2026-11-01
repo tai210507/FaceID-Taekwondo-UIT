@@ -89,7 +89,7 @@ Each phase ends in something a person can observe. Add or update its feature fil
 
 - Schema for `staff` and `members`. `requireStaff`. Internal mutation `staff:grant({ email, role })` for bootstrap. Set `emailAndPassword.disableSignUp` once the bootstrap path works, and delete `sign-up-form.tsx`.
 - Convex functions: `members:list` (ids and names for all staff), `members:embeddings` (staff only, for sessions), `members:register` (manager only, validates 5 x 128 finite floats and a unique MSSV unless `overwrite`), and `members:remove`.
-- Routes. Replace the template `/` and `/dashboard` with an authenticated layout and sidebar holding Overview, Members, and Settings. Port the legacy `PeoplePage` and the register modal onto `@tku-face-id/ui` primitives (`Card`, `Input`, `Checkbox`, `Button`, `Empty`). Add `dialog` and `table` with `bunx --bun shadcn@latest add dialog table -c packages/ui`.
+- Routes. Replace the template `/` and `/dashboard` with an authenticated layout and sidebar holding Overview, Members, and Settings. Port the legacy `PeoplePage` and the register modal onto `@workspace/ui` primitives (`Card`, `Input`, `Checkbox`, `Button`, `Empty`). Add `dialog` and `table` with `bunx --bun shadcn@latest add dialog table -c packages/ui`.
 - Registration flow. A camera preview with face boxes. A capture button that accepts only when exactly one face is in frame, at least 550 ms apart, with a `n/5` counter, then `members:register`.
 - **Exit check.** The `face-registration` journey passes with a fake-camera fixture: register, list, delete, and the attendance role is denied.
 

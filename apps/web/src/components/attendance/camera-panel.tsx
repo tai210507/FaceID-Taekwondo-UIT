@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import { Button } from "@tku-face-id/ui/components/button";
-import { Skeleton } from "@tku-face-id/ui/components/skeleton";
+import { api } from "@workspace/backend/convex/_generated/api";
+import { Button } from "@workspace/ui/components/button";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { useQuery } from "convex/react";
 import { CircleAlert, CircleCheck, Play, Square } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";

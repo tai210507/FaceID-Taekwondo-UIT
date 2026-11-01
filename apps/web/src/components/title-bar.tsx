@@ -1,4 +1,4 @@
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { cn } from "@workspace/ui/lib/utils";
 import { Copy, Minus, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
