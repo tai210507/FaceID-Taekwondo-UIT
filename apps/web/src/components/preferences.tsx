@@ -4,7 +4,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Segmented } from "@/components/segmented";
-import { useTheme } from "@/context/theme-provider";
+import { useTheme } from "next-themes";
 import { LOCALES, useLocale } from "@/lib/i18n";
 
 export function LanguageSwitcher() {

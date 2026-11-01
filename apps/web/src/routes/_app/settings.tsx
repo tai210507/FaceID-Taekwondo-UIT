@@ -23,29 +23,24 @@ import {
 import { Slider } from "@tku-face-id/ui/components/slider";
 import { useAction, useQuery } from "convex/react";
 import { ExternalLink, PlugZap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-
-import { Panel, PanelHeader } from "@/components/panel";
-import { DEFAULT_SETTINGS, useDeviceSettings, type DeviceSettings } from "@/lib/device-settings";
 import { useTranslations } from "use-intl";
 
+import { PageHeader } from "@/components/page-header";
+import { Panel, PanelHeader } from "@/components/panel";
+import { DEFAULT_SETTINGS, useDeviceSettings, type DeviceSettings } from "@/lib/device-settings";
+import { withErrorToast } from "@/lib/errors";
+import { spreadsheetUrl } from "@/lib/external-links";
 import { T, type MessageKey } from "@/lib/i18n";
-import { errorMessage, useStaff } from "@/lib/staff";
+import { useStaff } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app/settings")({ component: SettingsPage });
 
 function SettingsPage() {
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight">
-          <T k="settings" />
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          <T k="settings_page.description" />
-        </p>
-      </header>
+      <PageHeader title={<T k="settings" />} description={<T k="settings_page.description" />} />
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <SheetCard />
         <DeviceCard />
@@ -55,10 +50,10 @@ function SettingsPage() {
 }
 
 function SheetCard() {
-  const { role } = useStaff();
+  const isManager = useStaff().role === "manager";
   const sheet = useQuery(api.sheets.current);
   const check = useAction(api.sheets.check);
-  const [checking, setChecking] = useState(false);
+  const [checking, startChecking] = useTransition();
   const [switching, setSwitching] = useState(false);
 
   return (
@@ -87,17 +82,14 @@ function SheetCard() {
           <Button
             variant="outline"
             disabled={!sheet || checking}
-            onClick={async () => {
-              setChecking(true);
-              try {
-                const result = await check({});
-                toast.success(<T k="settings_page.connected_tab" values={{ tab: result.tab }} />);
-              } catch (error) {
-                toast.error(errorMessage(error));
-              } finally {
-                setChecking(false);
-              }
-            }}
+            onClick={() =>
+              startChecking(() =>
+                withErrorToast(async () => {
+                  const result = await check({});
+                  toast.success(<T k="settings_page.connected_tab" values={{ tab: result.tab }} />);
+                })
+              )
+            }
           >
             <PlugZap className="size-4" />
             <T k={checking ? "checking_ellipsis" : "settings_page.test_connection"} />
@@ -107,25 +99,21 @@ function SheetCard() {
               variant="outline"
               nativeButton={false}
               render={
-                <a
-                  href={`https://docs.google.com/spreadsheets/d/${sheet.spreadsheetId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                />
+                <a href={spreadsheetUrl(sheet.spreadsheetId)} target="_blank" rel="noreferrer" />
               }
             >
               <ExternalLink className="size-4" />
               <T k="open_sheet" />
             </Button>
           )}
-          {role === "manager" && (
+          {isManager && (
             <Button onClick={() => setSwitching(true)}>
               <T k={sheet ? "change_sheet" : "settings_page.choose_sheet"} />
             </Button>
           )}
         </div>
       </div>
-      {role === "manager" && <SwitchSheetDialog open={switching} onOpenChange={setSwitching} />}
+      {isManager && <SwitchSheetDialog open={switching} onOpenChange={setSwitching} />}
     </Panel>
   );
 }
@@ -142,18 +130,8 @@ function SwitchSheetDialog({
   const [link, setLink] = useState("");
   const [tab, setTab] = useState("HKI");
   const [target, setTarget] = useState<(SheetTarget & { expectedVersion: number }) | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const run = async (work: () => Promise<void>) => {
-    setBusy(true);
-    try {
-      await work();
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [busy, startTransition] = useTransition();
+  const run = (work: () => Promise<void>) => startTransition(() => withErrorToast(work));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -166,6 +144,7 @@ function SwitchSheetDialog({
             <T k="settings_page.switch_description" />
           </DialogDescription>
         </DialogHeader>
+        {/* Editing the link or tab drops the last check, so switching always uses a fresh one. */}
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="sheetLink">
@@ -175,7 +154,10 @@ function SwitchSheetDialog({
               id="sheetLink"
               value={link}
               placeholder="https://docs.google.com/spreadsheets/d/..."
-              onChange={(e) => (setLink(e.target.value), setTarget(null))}
+              onChange={(e) => {
+                setLink(e.target.value);
+                setTarget(null);
+              }}
             />
           </div>
           <div className="space-y-2">
@@ -185,7 +167,10 @@ function SwitchSheetDialog({
             <Input
               id="sheetTab"
               value={tab}
-              onChange={(e) => (setTab(e.target.value), setTarget(null))}
+              onChange={(e) => {
+                setTab(e.target.value);
+                setTarget(null);
+              }}
             />
           </div>
           {target && (

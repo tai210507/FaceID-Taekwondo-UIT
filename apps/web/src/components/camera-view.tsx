@@ -1,14 +1,11 @@
 import { cn } from "@tku-face-id/ui/lib/utils";
 import { Camera, LoaderCircle, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-
-import type { CameraStatus } from "@/face/use-face-camera";
-import type { Face } from "@/face/types";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import type { CameraStatus } from "@/face/use-face-camera";
+import type { FaceSession } from "@/face/use-face-session";
 import { isMessageKey, T } from "@/lib/i18n";
-
-export type FaceOverlay = { face: Face; label: string; tone: "match" | "unknown" | "neutral" };
 
 const TONES = { match: "#22c55e", unknown: "#ef4444", neutral: "#38bdf8" } as const;
 
@@ -17,18 +14,12 @@ const TONES = { match: "#22c55e", unknown: "#ef4444", neutral: "#38bdf8" } as co
  * size and the same object-contain fit as the video, so boxes land on the faces at any element size.
  */
 export function CameraView({
-  videoRef,
-  status,
-  overlays,
-  frameSize,
+  session: { videoRef, status, overlays, frameSize },
   idle,
 }: {
-  videoRef: RefObject<HTMLVideoElement | null>;
-  status: CameraStatus;
-  overlays: FaceOverlay[];
-  frameSize: { width: number; height: number } | null;
-  /** Shown while the camera is off: a sentence, or a whole panel such as a readiness check. */
-  idle: ReactNode;
+  session: FaceSession;
+  /** Fills the view while the camera is off, such as a readiness check. */
+  idle?: ReactNode;
 }) {
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const t = useTranslations("general");
@@ -54,6 +45,11 @@ export function CameraView({
   }, [overlays, frameSize]);
 
   const live = status.state === "live";
+  let cover: ReactNode = null;
+  if (status.state === "off" && idle)
+    cover = <div className="absolute inset-0 overflow-auto">{idle}</div>;
+  else if (status.state !== "live") cover = <StatusMessage status={status} />;
+
   return (
     <div
       className={cn(
@@ -78,39 +74,39 @@ export function CameraView({
           <li key={i}>{label}</li>
         ))}
       </ul>
-      {status.state === "off" && typeof idle !== "string" ? (
-        <div className="absolute inset-0 overflow-auto">{idle}</div>
-      ) : (
-        !live && (
-          <div
-            className={cn(
-              "absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm",
-              status.state === "off" ? "text-muted-foreground" : "text-white/80"
-            )}
-          >
-            {status.state === "starting" ? (
-              <LoaderCircle className="size-8 animate-spin" />
-            ) : status.state === "error" ? (
-              <TriangleAlert className="size-8 text-amber-400" />
-            ) : (
-              <Camera className="size-8" />
-            )}
-            <p role="status">
-              {status.state === "starting" ? (
-                <T k="camera.opening" />
-              ) : status.state === "error" ? (
-                isMessageKey(status.message) ? (
-                  <T k={status.message} />
-                ) : (
-                  status.message
-                )
-              ) : (
-                idle
-              )}
-            </p>
-          </div>
-        )
-      )}
+      {cover}
     </div>
   );
+}
+
+type IdleStatus = Exclude<CameraStatus, { state: "live" }>;
+
+const STATUS_ICON: Record<IdleStatus["state"], ReactNode> = {
+  off: <Camera className="size-8" />,
+  starting: <LoaderCircle className="size-8 animate-spin" />,
+  error: <TriangleAlert className="size-8 text-amber-400" />,
+};
+
+/** What covers the video while it is not live: an icon, and for a start or a failure, a sentence. */
+function StatusMessage({ status }: { status: IdleStatus }) {
+  return (
+    <div
+      className={cn(
+        "absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm",
+        status.state === "off" ? "text-muted-foreground" : "text-white/80"
+      )}
+    >
+      {STATUS_ICON[status.state]}
+      <p role="status">
+        <StatusText status={status} />
+      </p>
+    </div>
+  );
+}
+
+function StatusText({ status }: { status: IdleStatus }) {
+  if (status.state === "starting") return <T k="camera.opening" />;
+  if (status.state === "off") return null;
+  // Known camera failures arrive as message keys; anything else is the browser's own text.
+  return isMessageKey(status.message) ? <T k={status.message} /> : status.message;
 }

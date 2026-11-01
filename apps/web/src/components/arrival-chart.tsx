@@ -1,21 +1,15 @@
 import { cn } from "@tku-face-id/ui/lib/utils";
 
-import { arrivalBuckets, type Arrival } from "@/lib/arrivals";
 import { useTranslations } from "use-intl";
 
+import { arrivalBuckets, type Arrival } from "@/lib/arrivals";
+import { clock } from "@/lib/club-date";
 import { T } from "@/lib/i18n";
 
 export const CHART_HEIGHT = 168;
 const SEGMENT_GAP = 2;
 // At least this many slots per column, so a quiet day still reads as a scale rather than two giant blocks.
 const MIN_SLOTS = 12;
-
-export const clock = (time: number) =>
-  new Date(time).toLocaleTimeString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Ho_Chi_Minh",
-  });
 
 /** One segment per member, stacked in the time bucket they arrived in, over faint empty slots. */
 export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
@@ -60,14 +54,7 @@ export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
             {Array.from({ length: slots }, (_, slot) => (
               <span
                 key={slot}
-                className={cn(
-                  "block",
-                  slot >= bucket.names.length
-                    ? "bg-foreground/[0.06]"
-                    : i === latest
-                      ? "bg-brand"
-                      : "bg-brand/45"
-                )}
+                className={cn("block", segmentColor(slot < bucket.names.length, i === latest))}
                 style={{ height: segment }}
               />
             ))}
@@ -83,4 +70,11 @@ export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
       </figcaption>
     </figure>
   );
+}
+
+/** Empty slots are faint; the latest bucket with arrivals is full brand, earlier ones are softer. */
+function segmentColor(filled: boolean, latest: boolean) {
+  if (!filled) return "bg-foreground/[0.06]";
+  if (latest) return "bg-brand";
+  return "bg-brand/45";
 }

@@ -1,17 +1,19 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { errorMessage } from "./lib/errors";
+
 export const role = v.union(v.literal("manager"), v.literal("attendance"));
 
 export const sheetStatus = v.union(
   v.object({
     status: v.literal("pending"),
     attempts: v.number(),
-    lastError: v.optional(v.string()),
+    lastError: v.optional(v.union(v.string(), errorMessage)),
   }),
   v.object({ status: v.literal("written"), cell: v.string() }),
   v.object({ status: v.literal("already"), cell: v.string() }),
-  v.object({ status: v.literal("failed"), error: v.string() })
+  v.object({ status: v.literal("failed"), error: v.union(v.string(), errorMessage) })
 );
 
 export default defineSchema({

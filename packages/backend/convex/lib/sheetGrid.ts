@@ -1,3 +1,5 @@
+import { MessageError } from "./errors";
+
 // Pure rules for the club's attendance Sheet, ported from the legacy faceid-gateway Edge Function.
 // Layout: name in one column, MSSV in another, people from `personStartRow`, DD/MM/YYYY headers in
 // `dateHeaderRow` from `dateStartColumn`. All row and column numbers here are 1-based, like A1 notation.
@@ -12,7 +14,7 @@ export interface SheetLayout {
 
 export type Grid = readonly (readonly string[])[];
 
-export class SheetRuleError extends Error {}
+export class SheetRuleError extends MessageError {}
 
 export function columnName(n: number): string {
   let s = "";
@@ -27,7 +29,7 @@ export function columnName(n: number): string {
 export function columnNumber(name: string): number {
   let n = 0;
   for (const c of name.toUpperCase()) {
-    if (c < "A" || c > "Z") throw new SheetRuleError(`Invalid column ${name}`);
+    if (c < "A" || c > "Z") throw new SheetRuleError("errors.sheet.invalid_column", { name });
     n = n * 26 + c.charCodeAt(0) - 64;
   }
   return n;
@@ -59,8 +61,8 @@ export function rowsWithId(grid: Grid, layout: SheetLayout, studentId: string): 
 
 export function personRow(grid: Grid, layout: SheetLayout, studentId: string): number {
   const rows = rowsWithId(grid, layout, studentId);
-  if (rows.length === 0) throw new SheetRuleError(`MSSV ${studentId} chưa có trong Sheet.`);
-  if (rows.length > 1) throw new SheetRuleError(`MSSV ${studentId} bị trùng trong Sheet.`);
+  if (rows.length === 0) throw new SheetRuleError("errors.sheet.student_missing", { studentId });
+  if (rows.length > 1) throw new SheetRuleError("errors.sheet.duplicate_student", { studentId });
   return rows[0]!;
 }
 
@@ -78,13 +80,15 @@ export function dateColumn(
     if (headerIsDate(value, ddmmyyyy)) matches.push(c);
     if (DATE_LIKE.test(value)) lastDate = c;
   }
-  if (matches.length > 1) throw new SheetRuleError(`Sheet có nhiều cột ngày ${ddmmyyyy}.`);
+  if (matches.length > 1)
+    throw new SheetRuleError("errors.sheet.multiple_date_columns", { date: ddmmyyyy });
   if (matches.length === 1) return { column: matches[0]!, exists: true };
   // Never guess into an ambiguous header row: require at least one existing date column.
   if (lastDate === -1)
-    throw new SheetRuleError(
-      `Sheet chưa có cột ngày ở hàng ${layout.dateHeaderRow} (từ cột ${columnName(layout.dateStartColumn)}). Hãy thêm một ngày như 27/10/2026.`
-    );
+    throw new SheetRuleError("errors.sheet.no_date_column", {
+      row: layout.dateHeaderRow,
+      column: columnName(layout.dateStartColumn),
+    });
   return { column: lastDate + 1, exists: false };
 }
 
@@ -94,7 +98,7 @@ export type AttendanceCell = { result: "new" | "already" };
 export function attendanceCell(current: string, address: string): AttendanceCell {
   const value = current.trim();
   if (value === "1") return { result: "already" };
-  if (value !== "") throw new SheetRuleError(`Ô ${address} đã có dữ liệu khác "1"; không ghi đè.`);
+  if (value !== "") throw new SheetRuleError("errors.sheet.cell_occupied", { address });
   return { result: "new" };
 }
 
@@ -109,11 +113,11 @@ export function personPlan(
   name: string
 ): { state: "already" | "new"; row: number } {
   const rows = rowsWithId(grid, layout, studentId);
-  if (rows.length > 1) throw new SheetRuleError(`MSSV ${studentId} bị trùng trong Sheet.`);
+  if (rows.length > 1) throw new SheetRuleError("errors.sheet.duplicate_student", { studentId });
   if (rows.length === 1) {
     const current = cell(grid, rows[0]!, layout.nameColumn);
     if (fold(current) !== fold(name))
-      throw new SheetRuleError(`MSSV ${studentId} trong Sheet thuộc về "${current}".`);
+      throw new SheetRuleError("errors.sheet.student_belongs_to", { studentId, owner: current });
     return { state: "already", row: rows[0]! };
   }
   let last = layout.personStartRow - 1;
@@ -136,19 +140,21 @@ export function previewGrid(grid: Grid, layout: SheetLayout): SheetPreview {
     .slice(layout.dateStartColumn - 1)
     .map(String);
   if (!header.some((v) => DATE_LIKE.test(v)))
-    throw new SheetRuleError(
-      `Sheet chưa có cột ngày ở hàng ${layout.dateHeaderRow} (từ cột ${columnName(layout.dateStartColumn)}). Hãy thêm một ngày như 27/10/2026.`
-    );
+    throw new SheetRuleError("errors.sheet.no_date_column", {
+      row: layout.dateHeaderRow,
+      column: columnName(layout.dateStartColumn),
+    });
   const ids = new Set<string>();
   let lastPersonRow = layout.personStartRow - 1;
   for (let r = layout.personStartRow; r <= grid.length; r++) {
     const id = cell(grid, r, layout.idColumn);
     const name = cell(grid, r, layout.nameColumn);
     if (!id && !name) continue;
-    if (!id || !name) throw new SheetRuleError(`Dòng ${r} thiếu họ tên hoặc MSSV.`);
+    if (!id || !name) throw new SheetRuleError("errors.sheet.row_incomplete", { row: r });
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(id))
-      throw new SheetRuleError(`MSSV không hợp lệ ở dòng ${r}.`);
-    if (ids.has(id)) throw new SheetRuleError(`MSSV bị trùng trong Sheet: ${id}.`);
+      throw new SheetRuleError("errors.sheet.invalid_student_id", { row: r });
+    if (ids.has(id))
+      throw new SheetRuleError("errors.sheet.student_listed_twice", { studentId: id });
     ids.add(id);
     lastPersonRow = r;
   }
@@ -166,14 +172,13 @@ export function parseSpreadsheetId(input: string): string {
     value.match(
       /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,150})(?:[/?#].*)?$/
     )?.[1] ?? value;
-  if (!/^[A-Za-z0-9_-]{20,150}$/.test(id))
-    throw new SheetRuleError("Link Google Sheet hoặc ID không hợp lệ.");
+  if (!/^[A-Za-z0-9_-]{20,150}$/.test(id)) throw new SheetRuleError("errors.sheet.invalid_link");
   return id;
 }
 
 export function parseTab(input: string): string {
   const tab = input.trim();
   const control = [...tab].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127);
-  if (!tab || tab.length > 90 || control) throw new SheetRuleError("Tên tab không hợp lệ.");
+  if (!tab || tab.length > 90 || control) throw new SheetRuleError("errors.sheet.invalid_tab");
   return tab;
 }

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { arrivalBuckets } from "./arrivals";
+import { arrivalBuckets } from "../arrivals";
 
-const at = (hh: number, mm: number, name = `${hh}:${mm}`) => ({
+const at = (hh: number, mm: number, name = `${hh}:${mm}`): { markedAt: number; name: string } => ({
   markedAt: Date.UTC(2026, 9, 31, hh - 7, mm),
   name,
 });

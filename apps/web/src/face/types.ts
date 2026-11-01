@@ -24,3 +24,6 @@ export interface Frame {
 }
 
 export const EMBEDDING_SIZE = 128;
+
+/** A detected face with the label and colour the camera view draws around it. */
+export type FaceOverlay = { face: Face; label: string; tone: "match" | "unknown" | "neutral" };

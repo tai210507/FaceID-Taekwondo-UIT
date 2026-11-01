@@ -11,6 +11,7 @@ import {
   type ActionCtx,
 } from "./_generated/server";
 import { sheetHeaderDate } from "./lib/clubDate";
+import { MessageError, userError, type ErrorMessage } from "./lib/errors";
 import {
   SheetRuleError,
   attendanceCell,
@@ -32,11 +33,8 @@ import { requireStaff, type Staff } from "./staff";
 //   SHEET_NAME_COLUMN, SHEET_ID_COLUMN, SHEET_PERSON_START_ROW, SHEET_DATE_HEADER_ROW, SHEET_DATE_START_COLUMN
 
 const LOCK_MS = 70_000;
-const MAX_ATTEMPTS = 5;
 
-class RetryableError extends Error {}
-// Another device holds the lease. Not a failure: retry soon without spending an attempt.
-class SheetBusy extends RetryableError {}
+class RetryableError extends MessageError {}
 
 function layout(): SheetLayout {
   const env = (name: string, fallback: string) => process.env[name] || fallback;
@@ -60,15 +58,15 @@ let cachedToken: { value: string; expiresAt: number } | null = null;
 async function googleToken(): Promise<string> {
   if (cachedToken && Date.now() < cachedToken.expiresAt) return cachedToken.value;
   const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON_B64;
-  if (!raw) throw new SheetRuleError("Máy chủ chưa cấu hình Google Service Account.");
+  if (!raw) throw new SheetRuleError("errors.sheet.no_service_account");
   let credential: { client_email?: string; private_key?: string };
   try {
     credential = JSON.parse(atob(raw));
   } catch {
-    throw new SheetRuleError("Google Service Account trên máy chủ bị lỗi định dạng.");
+    throw new SheetRuleError("errors.sheet.service_account_malformed");
   }
   if (!credential.client_email || !credential.private_key)
-    throw new SheetRuleError("Google Service Account thiếu trường bắt buộc.");
+    throw new SheetRuleError("errors.sheet.service_account_incomplete");
   const der = Uint8Array.from(
     atob(credential.private_key.replace(/-----[A-Z ]+-----|\s/g, "")),
     (c) => c.charCodeAt(0)
@@ -101,7 +99,7 @@ async function googleToken(): Promise<string> {
     }),
   });
   if (!response.ok)
-    throw new RetryableError(`Không lấy được Google access token (HTTP ${response.status}).`);
+    throw new RetryableError("errors.sheet.token_failed", { status: response.status });
   const token = (await response.json()) as { access_token: string; expires_in?: number };
   cachedToken = {
     value: token.access_token,
@@ -121,10 +119,10 @@ async function sheets<T = any>(method: string, path: string, body?: unknown): Pr
   });
   if (response.status === 401) cachedToken = null;
   if (!response.ok) {
-    const message = `Google Sheets HTTP ${response.status}: ${(await response.text()).slice(0, 170)}`;
+    const values = { status: response.status, detail: (await response.text()).slice(0, 170) };
     throw response.status === 429 || response.status >= 500
-      ? new RetryableError(message)
-      : new SheetRuleError(message);
+      ? new RetryableError("errors.sheet.http", values)
+      : new SheetRuleError("errors.sheet.http", values);
   }
   return (await response.json()) as T;
 }
@@ -153,7 +151,7 @@ async function openTab(spreadsheetId: string, tab: string): Promise<Tab> {
     `${encodeURIComponent(spreadsheetId)}?fields=sheets(properties(title,sheetId,gridProperties(columnCount,rowCount)))`
   );
   const found = meta.sheets?.map((s) => s.properties).find((p) => p.title === tab);
-  if (!found) throw new SheetRuleError(`Không tìm thấy tab "${tab}" trên Sheet này.`);
+  if (!found) throw new SheetRuleError("errors.sheet.tab_not_found", { tab });
   return { spreadsheetId, tab, sheetId: found.sheetId, ...found.gridProperties };
 }
 
@@ -234,14 +232,14 @@ async function ensureDateColumn(
   const updated = await readAttendanceGrid(t, l);
   const verified = dateColumn(updated, l, date);
   if (!verified.exists || verified.column !== c)
-    throw new SheetRuleError("Đã thêm cột ngày nhưng kiểm tra tiêu đề không khớp.");
+    throw new SheetRuleError("errors.sheet.date_column_mismatch");
   return { column: c, grid: updated };
 }
 
 async function withSheetLock<T>(ctx: ActionCtx, run: () => Promise<T>): Promise<T> {
   const owner = crypto.randomUUID();
   if (!(await ctx.runMutation(internal.sheets.takeLock, { owner })))
-    throw new SheetBusy("Google Sheet đang bận, thử lại sau vài giây.");
+    throw new RetryableError("errors.sheet.busy");
   try {
     return await run();
   } finally {
@@ -251,19 +249,22 @@ async function withSheetLock<T>(ctx: ActionCtx, run: () => Promise<T>): Promise<
 
 async function configuredSheet(ctx: ActionCtx): Promise<Doc<"sheetSettings">> {
   const settings = await ctx.runQuery(internal.sheets.settings, {});
-  if (!settings)
-    throw new SheetRuleError("Chưa cấu hình Google Sheet. Quản lý cần chọn Sheet trong Cài đặt.");
+  if (!settings) throw new SheetRuleError("errors.sheet.not_configured");
   return settings;
 }
 
-const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const describe = (error: unknown): string | ErrorMessage =>
+  error instanceof MessageError
+    ? error.detail
+    : error instanceof Error
+      ? error.message
+      : String(error);
 
 export const writeAttendance = internalAction({
   args: { id: v.id("attendance") },
   handler: async (ctx, { id }: { id: Id<"attendance"> }) => {
     const row = await ctx.runQuery(internal.attendance.get, { id });
     if (!row || row.sheet.status !== "pending") return;
-    let attempts = row.sheet.attempts;
     try {
       const settings = await configuredSheet(ctx);
       const l = layout();
@@ -281,24 +282,23 @@ export const writeAttendance = internalAction({
       });
       await ctx.runMutation(internal.attendance.setSheetStatus, { id, sheet: outcome });
     } catch (error) {
-      if (error instanceof SheetBusy) {
-        await ctx.scheduler.runAfter(1000 + Math.random() * 2000, internal.sheets.writeAttendance, {
+      if (error instanceof SheetRuleError) {
+        await ctx.runMutation(internal.attendance.setSheetStatus, {
           id,
+          sheet: { status: "failed", error: describe(error) },
         });
         return;
       }
-      attempts++;
-      const retry = error instanceof RetryableError && attempts < MAX_ATTEMPTS;
-      await ctx.runMutation(internal.attendance.setSheetStatus, {
-        id,
-        sheet: retry
-          ? { status: "pending", attempts, lastError: describe(error) }
-          : { status: "failed", error: describe(error) },
-      });
-      if (retry)
-        await ctx.scheduler.runAfter(attempts * 15_000, internal.sheets.writeAttendance, { id });
-      else if (!(error instanceof SheetRuleError) && !(error instanceof RetryableError))
-        throw error;
+      if (error instanceof RetryableError)
+        await ctx.runMutation(internal.attendance.setSheetStatus, {
+          id,
+          sheet: {
+            status: "pending",
+            attempts: row.sheet.attempts + 1,
+            lastError: describe(error),
+          },
+        });
+      throw error;
     }
   },
 });
@@ -309,7 +309,7 @@ async function userFacing<T>(run: () => Promise<T>): Promise<T> {
     return await run();
   } catch (error) {
     if (error instanceof SheetRuleError || error instanceof RetryableError)
-      throw new ConvexError(error.message);
+      throw new ConvexError<ErrorMessage>(error.detail);
     throw error;
   }
 }
@@ -394,7 +394,7 @@ export const switchSheet = action({
       return await withSheetLock(ctx, async () => {
         const target = await previewTab(spreadsheetId, tab);
         if (target.fingerprint !== args.fingerprint)
-          throw new SheetRuleError("Sheet đã thay đổi từ lúc kiểm tra. Hãy bấm Kiểm tra lại.");
+          throw new SheetRuleError("errors.sheet.changed_since_check");
         const saved: SavedSheet = await ctx.runMutation(internal.sheets.saveSettings, {
           spreadsheetId,
           tab,
@@ -433,7 +433,7 @@ export const addPerson = action({
         const plan = personPlan(await readGrid(t), l, studentId, name);
         if (plan.state === "already") return plan;
         if (plan.row !== expectedRow)
-          throw new SheetRuleError("Sheet đã thay đổi từ lúc xác nhận. Hãy thử lại.");
+          throw new SheetRuleError("errors.sheet.changed_since_confirm");
         if (plan.row > t.rowCount)
           await sheets("POST", `${encodeURIComponent(t.spreadsheetId)}:batchUpdate`, {
             requests: [
@@ -470,7 +470,7 @@ export const saveSettings = internalMutation({
   handler: async (ctx, { spreadsheetId, tab, expectedVersion, updatedBy }): Promise<SavedSheet> => {
     const settings = await ctx.db.query("sheetSettings").first();
     if ((settings?.version ?? 0) !== expectedVersion)
-      throw new ConvexError("Một quản lý khác đã đổi Sheet. Hãy kiểm tra lại trước khi lưu.");
+      throw userError("errors.sheet.settings_conflict");
     if (settings?.spreadsheetId === spreadsheetId && settings.tab === tab)
       return { spreadsheetId, tab, version: settings.version };
     const version = expectedVersion + 1;

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { FaceOverlay } from "@/components/camera-view";
 import type { FaceEngine } from "./engine";
-import type { Face, Frame } from "./types";
-import { loadFaceEngine, useFaceCamera, useFrameLoop } from "./use-face-camera";
+import type { Face, FaceOverlay, Frame } from "./types";
+import { loadFaceEngine, useFaceCamera, useFrameLoop, type CameraStatus } from "./use-face-camera";
 
 export type FrameHandler = (args: {
   frame: Frame;
@@ -59,10 +58,11 @@ export function useFaceSession({
     setOverlays(next);
   });
 
-  const status = engineError
-    ? ({ state: "error", message: engineError } as const)
-    : active && camera.status.state === "live" && !engine
-      ? ({ state: "starting" } as const)
-      : camera.status;
+  // The view is not live until the models are loaded too, and a model that failed to load is the error to show.
+  let status: CameraStatus = camera.status;
+  if (engineError) status = { state: "error", message: engineError };
+  else if (active && camera.status.state === "live" && !engine) status = { state: "starting" };
   return { videoRef: camera.videoRef, status, overlays, frameSize, running };
 }
+
+export type FaceSession = ReturnType<typeof useFaceSession>;

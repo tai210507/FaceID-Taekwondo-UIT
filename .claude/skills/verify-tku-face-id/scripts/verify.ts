@@ -313,8 +313,9 @@ async function signIn(page: Page, account: Account) {
   await page.getByRole("navigation", { name: "Chính" }).waitFor({ timeout: 20_000 });
 }
 
+// `convex data` prints nothing at all for an empty table.
 const table = <T>(name: string, extra: string[] = []): T[] =>
-  JSON.parse(convex(["data", name, "--format", "jsonArray", "--limit", "1000", ...extra]));
+  JSON.parse(convex(["data", name, "--format", "jsonArray", "--limit", "1000", ...extra]) || "[]");
 
 async function driveAuth(dir: string) {
   const { chromium } = await import("playwright");
@@ -450,7 +451,7 @@ async function driveFace(dir: string) {
   const afterA = table<{
     studentId: string;
     date: string;
-    sheet: { status: string; error?: string };
+    sheet: { status: string; error?: string | { key: string; values?: object } };
   }>("attendance").filter((r) => r.studentId === studentId && r.date === today);
   if (afterA.length !== 1)
     throw new Error(
@@ -485,9 +486,87 @@ async function driveFace(dir: string) {
   };
 }
 
+async function driveSettings(dir: string) {
+  const { chromium } = await import("playwright");
+  const { steps, shot } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  const browser = await launchBrowser(chromium);
+  try {
+    const page = await browser.newPage();
+    await signIn(page, manager);
+    await page.getByRole("link", { name: "Cài đặt" }).click();
+    const slider = (name: string) => page.getByRole("slider", { name, exact: true });
+    const valueOf = async (name: string) =>
+      Number(await slider(name).getAttribute("aria-valuenow"));
+    const expectValue = async (name: string, want: number) => {
+      const got = await valueOf(name);
+      if (got !== want) throw new Error(`slider ${name} must read ${want}, got ${got}`);
+    };
+    const frames = "Số khung hình liên tiếp";
+
+    await slider(frames).focus();
+    await page.keyboard.press("End");
+    await expectValue(frames, 15);
+    await page.reload();
+    await expectValue(frames, 15);
+    const stored = await page.evaluate(() => localStorage.getItem("tku-face-id:device-settings"));
+    if (!stored?.includes('"framesRequired":15'))
+      throw new Error(`device settings must persist framesRequired 15, got ${stored}`);
+    await shot(page, "frames-persisted-after-reload");
+
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "tku-face-id:device-settings",
+        JSON.stringify({ threshold: 5, aiFps: 2.6 })
+      )
+    );
+    await page.reload();
+    await expectValue("Ngưỡng nhận diện", 0.9);
+    await expectValue("Tốc độ AI (khung/giây)", 3);
+    await expectValue(frames, 4);
+    await shot(page, "out-of-range-values-clamped");
+
+    await page.getByRole("button", { name: "Khôi phục mặc định" }).click();
+    await expectValue("Ngưỡng nhận diện", 0.5);
+    await expectValue("Tốc độ AI (khung/giây)", 8);
+
+    if (await page.getByRole("button", { name: "Kiểm tra kết nối" }).isEnabled())
+      throw new Error("Kiểm tra kết nối must be disabled before a Sheet is configured");
+    await page.getByRole("button", { name: "Chọn Google Sheet" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByLabel("Đường dẫn Google Sheet hoặc ID")
+      .fill("1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdef");
+    await dialog.getByRole("button", { name: "Kiểm tra", exact: true }).click();
+    await page
+      .getByText("Máy chủ chưa cấu hình Google Service Account.")
+      .waitFor({ timeout: 20_000 });
+    if (await dialog.getByRole("button", { name: "Xác nhận đổi" }).isEnabled())
+      throw new Error("Xác nhận đổi must stay disabled after a failed check");
+    await shot(page, "sheet-check-without-service-account");
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("group", { name: "Ngôn ngữ" }).getByRole("button", { name: "EN" }).click();
+    await page.getByRole("button", { name: "Restore defaults" }).waitFor();
+    if ((await page.evaluate(() => document.documentElement.lang)) !== "en")
+      throw new Error("switching to EN must set <html lang=en>");
+    await shot(page, "english-locale");
+    await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "VI" }).click();
+    await page.getByRole("button", { name: "Khôi phục mặc định" }).waitFor();
+  } finally {
+    await browser.close();
+  }
+
+  const sheetSettings = table("sheetSettings");
+  if (sheetSettings.length !== 0)
+    throw new Error("a failed Sheet check must not save sheetSettings");
+  return { sheetSettingsRows: sheetSettings.length, steps };
+}
+
 const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = {
   auth: driveAuth,
   face: driveFace,
+  settings: driveSettings,
 };
 
 async function drive(journey: string) {

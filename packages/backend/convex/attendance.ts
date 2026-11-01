@@ -1,10 +1,38 @@
-import { ConvexError, v } from "convex/values";
+import { Workpool, vOnCompleteArgs } from "@convex-dev/workpool";
+import { v } from "convex/values";
 
-import { internal } from "./_generated/api";
-import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { components, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type MutationCtx,
+} from "./_generated/server";
 import { clubDate } from "./lib/clubDate";
+import { userError } from "./lib/errors";
 import { sheetStatus } from "./schema";
 import { requireStaff } from "./staff";
+
+// One writer at a time: concurrent writes would race on creating today's date column.
+const sheetPool = new Workpool(components.sheetWrites, {
+  maxParallelism: 1,
+  retryActionsByDefault: true,
+  defaultRetryBehavior: { maxAttempts: 5, initialBackoffMs: 15_000, base: 2 },
+});
+
+const enqueueWrite = (ctx: MutationCtx, id: Id<"attendance">) =>
+  sheetPool.enqueueAction(
+    ctx,
+    internal.sheets.writeAttendance,
+    { id },
+    {
+      onComplete: internal.attendance.writeFinished,
+      onCompleteExcludeKinds: ["success"],
+      context: { id },
+    }
+  );
 
 /**
  * Marks a recognized member present for today. Idempotent per (club day, member): a repeat returns the
@@ -18,7 +46,7 @@ export const mark = mutation({
       .query("members")
       .withIndex("by_student", (q) => q.eq("studentId", studentId))
       .unique();
-    if (!member) throw new ConvexError("Không tìm thấy Face ID của MSSV này.");
+    if (!member) throw userError("errors.attendance.face_id_not_found");
     const date = clubDate();
     const existing = await ctx.db
       .query("attendance")
@@ -33,7 +61,7 @@ export const mark = mutation({
       markedAt: Date.now(),
       sheet: { status: "pending", attempts: 0 },
     });
-    await ctx.scheduler.runAfter(0, internal.sheets.writeAttendance, { id });
+    await enqueueWrite(ctx, id);
     return { id, created: true };
   },
 });
@@ -66,7 +94,7 @@ export const retrySheet = mutation({
     const row = await ctx.db.get(id);
     if (!row || row.sheet.status !== "failed") return;
     await ctx.db.patch(id, { sheet: { status: "pending", attempts: 0 } });
-    await ctx.scheduler.runAfter(0, internal.sheets.writeAttendance, { id });
+    await enqueueWrite(ctx, id);
   },
 });
 
@@ -78,4 +106,15 @@ export const get = internalQuery({
 export const setSheetStatus = internalMutation({
   args: { id: v.id("attendance"), sheet: sheetStatus },
   handler: (ctx, { id, sheet }) => ctx.db.patch(id, { sheet }),
+});
+
+/** Runs when the pool gave up (retries exhausted or canceled), so no row stays pending forever. */
+export const writeFinished = internalMutation({
+  args: vOnCompleteArgs(v.object({ id: v.id("attendance") })),
+  handler: async (ctx, { context, result }) => {
+    const row = await ctx.db.get(context.id);
+    if (!row || row.sheet.status !== "pending") return;
+    const error = row.sheet.lastError ?? (result.kind === "failed" ? result.error : "Canceled");
+    await ctx.db.patch(context.id, { sheet: { status: "failed", error } });
+  },
 });

@@ -103,7 +103,7 @@ Each phase ends in something a person can observe. Add or update its feature fil
 ### Phase 4. Google Sheets
 
 - `convex/sheets.ts`. Port the Edge Function's sheet code nearly line for line: `googleToken` (RS256 JWT with Web Crypto, which the Convex runtime provides), `sheetAccess`, `attendanceGridRead`, `ensureDate`, `targetRow`, the no-overwrite write, and `previewDestination`. Read the service account and layout from Convex env (`GOOGLE_SERVICE_ACCOUNT_JSON`, `SHEET_*`).
-- `internal.sheets.writeAttendance(attendanceId)`. It takes the `sheetLock` lease, writes, and patches the row to `written`, `already`, or `failed` with the error. On a retryable failure it reschedules itself with backoff, capped at about 5 attempts. This replaces the 20 s in-memory retry.
+- `internal.sheets.writeAttendance(attendanceId)`. It takes the `sheetLock` lease, writes, and patches the row to `written`, `already`, or `failed` with the error. It runs on a one-at-a-time Workpool, which retries retryable failures with backoff, capped at 5 attempts. This replaces the 20 s in-memory retry.
 - Member-add-to-Sheet. `sheets:planPerson` and `sheets:addPerson(expectedRow)` keep the legacy confirm step. They run after registration.
 - **Exit check.** Against a test spreadsheet, an attendance mark writes `1` to the right cell, creates today's column on the first mark, and never overwrites. The row shows `written`.
 

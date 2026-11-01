@@ -2,7 +2,7 @@ import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react
 import { Toaster } from "@tku-face-id/ui/components/sonner";
 
 import { TitleBar } from "@/components/title-bar";
-import { ThemeProvider } from "@/context/theme-provider";
+import { ThemeProvider } from "next-themes";
 import { useTranslations } from "use-intl";
 
 import { LocaleProvider } from "@/lib/i18n";

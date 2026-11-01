@@ -53,6 +53,7 @@
   "camera": {
     "faces_in_view": "Faces in view",
     "in_use": "The camera is in use by another app.",
+    "model_load_failed": "Couldn't load the face recognition model. Check the connection and try again.",
     "not_found": "The chosen camera was not found. Check Settings.",
     "opening": "Opening camera...",
     "permission_denied": "Camera permission was not granted. Allow the camera and try again."
@@ -85,6 +86,50 @@
   },
   "delete": "Delete",
   "description": "Training attendance with Face ID",
+  "errors": {
+    "attendance": {
+      "face_id_not_found": "No Face ID found for this student ID."
+    },
+    "manager_only": "Only manager accounts can do this.",
+    "member": {
+      "already_registered": "This student ID already has a Face ID.",
+      "invalid_face_data": "The face data is not valid.",
+      "invalid_student_id": "The student ID may only contain letters, digits, - or _ (up to 32 characters).",
+      "name_required": "Enter a full name (up to 120 characters).",
+      "samples_max": "At most {count} face samples are allowed.",
+      "samples_required": "{count} face samples are required."
+    },
+    "no_access": "This account has no access yet, or it has been locked.",
+    "not_signed_in": "You need to sign in.",
+    "sheet": {
+      "busy": "The Google Sheet is busy. Try again in a few seconds.",
+      "cell_occupied": "Cell {address} already holds something other than \"1\", so it was not overwritten.",
+      "changed_since_check": "The Sheet changed since it was checked. Press Check again.",
+      "changed_since_confirm": "The Sheet changed since you confirmed. Try again.",
+      "date_column_mismatch": "The date column was added, but the header check did not match.",
+      "duplicate_student": "Student ID {studentId} appears more than once in the Sheet.",
+      "http": "Google Sheets HTTP {status}: {detail}",
+      "invalid_column": "Invalid column {name}",
+      "invalid_link": "The Google Sheet link or ID is not valid.",
+      "invalid_student_id": "Invalid student ID in row {row}.",
+      "invalid_tab": "The tab name is not valid.",
+      "multiple_date_columns": "The Sheet has more than one column for {date}.",
+      "no_date_column": "The Sheet has no date column in row {row} (from column {column}). Add a date such as 27/10/2026.",
+      "no_service_account": "The server has no Google Service Account configured.",
+      "not_configured": "No Google Sheet is configured. A manager needs to choose one in Settings.",
+      "row_incomplete": "Row {row} is missing the name or student ID.",
+      "service_account_incomplete": "The Google Service Account is missing required fields.",
+      "service_account_malformed": "The Google Service Account on the server is malformed.",
+      "settings_conflict": "Another manager changed the Sheet. Check again before saving.",
+      "student_belongs_to": "Student ID {studentId} in the Sheet belongs to \"{owner}\".",
+      "student_listed_twice": "Duplicate student ID in the Sheet: {studentId}.",
+      "student_missing": "Student ID {studentId} is not in the Sheet yet.",
+      "tab_not_found": "Tab \"{tab}\" was not found in this Sheet.",
+      "token_failed": "Could not get a Google access token (HTTP {status})."
+    },
+    "signup_closed": "Sign-up is closed. Ask a club manager for an account.",
+    "use_username": "Sign in with your username."
+  },
   "language": "Language",
   "loading": "Loading",
   "login": {
