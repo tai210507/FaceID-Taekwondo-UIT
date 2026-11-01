@@ -13,13 +13,13 @@ const UNTRANSLATED = new Set(["Không tải được model AI "]);
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ""): [string, string][] =>
   Object.entries(tree).flatMap(([key, value]) =>
-    typeof value === "string" ? [[prefix + key, value]] : flatten(value, `${prefix}${key}.`),
+    typeof value === "string" ? [[prefix + key, value]] : flatten(value, `${prefix}${key}.`)
   );
 const argumentNames = (message: string) =>
   [...new Set([...message.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort().join();
 
 const messages = Object.fromEntries(
-  LOCALES.map((locale) => [locale, flatten(MESSAGES[locale].general)]),
+  LOCALES.map((locale) => [locale, flatten(MESSAGES[locale].general)])
 ) as Record<Locale, [string, string][]>;
 const translator = (locale: Locale) =>
   createTranslator({
@@ -64,7 +64,7 @@ describe("messages", () => {
   test("a translation takes the same arguments as the Vietnamese text", () => {
     const vi = new Map(messages.vi);
     const broken = messages.en.filter(
-      ([key, text]) => argumentNames(text) !== argumentNames(vi.get(key) ?? ""),
+      ([key, text]) => argumentNames(text) !== argumentNames(vi.get(key) ?? "")
     );
     expect(broken.map(([key]) => key)).toEqual([]);
   });
@@ -77,10 +77,10 @@ describe("messages", () => {
           argumentNames(text)
             .split(",")
             .filter(Boolean)
-            .map((name) => [name, 1]),
+            .map((name) => [name, 1])
         );
         expect(() =>
-          t.markup(key as MessageKey, { ...values, b: (chunks) => chunks }),
+          t.markup(key as MessageKey, { ...values, b: (chunks) => chunks })
         ).not.toThrow();
       }
     }

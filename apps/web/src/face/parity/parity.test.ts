@@ -59,14 +59,14 @@ describe.skipIf(!existsSync(join(dir, "reference.json")))(
         face.landmarks.forEach(([x, y], n) => {
           expect(
             Math.hypot(x - ref.face[4 + 2 * n]!, y - ref.face[5 + 2 * n]!),
-            `landmark ${n} px error`,
+            `landmark ${n} px error`
           ).toBeLessThan(1.5);
         });
         const embedding = await engine.embed(frame, face);
         expect(cosine(embedding, ref.embedding), "embedding cosine vs OpenCV").toBeGreaterThan(
-          0.99,
+          0.99
         );
       }
     });
-  },
+  }
 );

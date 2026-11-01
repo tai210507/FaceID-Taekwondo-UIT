@@ -31,7 +31,7 @@ export const isMessageKey = (text: string): text is MessageKey =>
     .split(".")
     .reduce<unknown>(
       (node, part) => (node as Record<string, unknown> | undefined)?.[part],
-      viGeneral,
+      viGeneral
     ) === "string";
 
 const STORAGE_KEY = "tku-face-id:locale";
@@ -43,7 +43,7 @@ const LocaleContext = createContext<{ locale: Locale; setLocale: (locale: Locale
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(() =>
-    localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "vi",
+    localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "vi"
   );
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, locale);

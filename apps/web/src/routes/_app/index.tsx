@@ -66,7 +66,7 @@ function AttendancePage() {
         const match = index?.match(
           await engine.embed(frame, face),
           settings.threshold,
-          settings.margin,
+          settings.margin
         );
         if (!match) {
           overlays.push({ face, label: t("attendance_page.unknown_face"), tone: "unknown" });
@@ -87,20 +87,20 @@ function AttendancePage() {
           ({ created }) =>
             created &&
             toast.success(
-              <T k="attendance_page.marked" values={{ name: nameOf(enrolled, studentId) }} />,
+              <T k="attendance_page.marked" values={{ name: nameOf(enrolled, studentId) }} />
             ),
           (error) => {
             toast.error(
               <T
                 k="attendance_page.mark_failed"
                 values={{ id: studentId, error: errorMessage(error) }}
-              />,
+              />
             );
             setTimeout(
               () => (tracker.current = releaseRequest(tracker.current, studentId)),
-              RETRY_AFTER_MS,
+              RETRY_AFTER_MS
             );
-          },
+          }
         );
       }
       return overlays;
@@ -114,7 +114,7 @@ function AttendancePage() {
       enrolled
         ?.filter((m) => !present.has(m.studentId))
         .sort((a, b) => a.name.localeCompare(b.name, "vi")),
-    [enrolled, present, today],
+    [enrolled, present, today]
   );
   const times = today?.map((r) => r.markedAt) ?? [];
   return (
@@ -569,7 +569,7 @@ function TodayTable({ rows }: { rows: Row[] }) {
             className={cn(
               // Rows mount once; only a mark from the last half minute slides in, not the whole list on load.
               Date.now() - row.markedAt < 30_000 &&
-                "duration-500 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none",
+                "duration-500 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none"
             )}
           >
             <TableCell className="min-w-36 font-medium whitespace-normal">

@@ -19,7 +19,7 @@ export function trackFrame(
   state: TrackerState,
   date: string,
   seen: ReadonlySet<string>,
-  framesRequired: number,
+  framesRequired: number
 ): { state: TrackerState; toMark: string[] } {
   const base = state.date === date ? state : initialTracker(date);
   const streaks = new Map<string, number>();

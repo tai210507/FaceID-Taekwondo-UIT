@@ -13,7 +13,7 @@ const STRIDES = [8, 16, 32] as const;
 export function yunetInput(frame: Frame): Float32Array {
   if (frame.width > YUNET_INPUT || frame.height > YUNET_INPUT)
     throw new Error(
-      `frame ${frame.width}x${frame.height} exceeds ${YUNET_INPUT}px; downscale before detecting`,
+      `frame ${frame.width}x${frame.height} exceeds ${YUNET_INPUT}px; downscale before detecting`
     );
   const plane = YUNET_INPUT * YUNET_INPUT;
   const out = new Float32Array(3 * plane);

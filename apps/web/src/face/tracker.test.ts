@@ -6,7 +6,7 @@ const run = (
   frames: string[][],
   framesRequired = 4,
   date = "2026-10-30",
-  start = initialTracker(date),
+  start = initialTracker(date)
 ) => {
   let state: TrackerState = start;
   const marks: string[] = [];

@@ -79,7 +79,7 @@ export const createAccount = internalAction({
   args: { username: v.string(), password: v.string(), name: v.string(), role },
   handler: async (
     ctx,
-    { username, password, name, role },
+    { username, password, name, role }
   ): Promise<{ userId: string; role: Role }> => {
     username = username.trim().toLowerCase();
     // Better Auth requires an email; staff never use it, so it is a unique placeholder on a reserved TLD.
@@ -108,7 +108,9 @@ export const setPassword = internalAction({
     const auth = await createAuth(ctx).$context;
     const { minPasswordLength, maxPasswordLength } = auth.password.config;
     if (password.length < minPasswordLength || password.length > maxPasswordLength)
-      throw new ConvexError(`Password must be ${minPasswordLength}-${maxPasswordLength} characters`);
+      throw new ConvexError(
+        `Password must be ${minPasswordLength}-${maxPasswordLength} characters`
+      );
     await auth.internalAdapter.updatePassword(user._id, await auth.password.hash(password));
     await auth.internalAdapter.deleteUserSessions(user._id);
     return { userId: user._id as string };

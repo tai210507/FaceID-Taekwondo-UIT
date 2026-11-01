@@ -58,7 +58,7 @@ export function useDeviceSettings() {
       return () => listeners.delete(listener);
     },
     read,
-    () => DEFAULT_SETTINGS,
+    () => DEFAULT_SETTINGS
   );
   const update = useCallback((patch: Partial<DeviceSettings>) => {
     localStorage.setItem(KEY, JSON.stringify({ ...read(), ...patch }));

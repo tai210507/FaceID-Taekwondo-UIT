@@ -78,7 +78,7 @@ export function RegisterDialog({
       toast.success(<T k="register.saved" values={{ name: member.name }} />);
       const plan = await planPerson(member).catch((error) => {
         toast.warning(
-          <T k="register.sheet_check_failed" values={{ error: errorMessage(error) }} />,
+          <T k="register.sheet_check_failed" values={{ error: errorMessage(error) }} />
         );
         return null;
       });

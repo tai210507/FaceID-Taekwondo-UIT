@@ -2,9 +2,9 @@
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
-  "source.fixAll.oxc": "explicit",
-  "source.addMissingImports": "explicit",
-  "editor.codeLens": "explicit"
+    "source.fixAll.oxc": "explicit",
+    "source.addMissingImports": "explicit",
+    "editor.codeLens": "explicit"
   },
   "editor.quickSuggestions": {
     "strings": "on"
@@ -20,5 +20,5 @@
   },
   "files.associations": {
     "*.css": "tailwindcss"
-  },
+  }
 }

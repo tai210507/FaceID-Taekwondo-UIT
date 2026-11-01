@@ -42,7 +42,7 @@ function LoginPage() {
             <T k="login.wrong_credentials" />
           ) : (
             error.message || error.statusText
-          ),
+          )
         );
       else navigate({ to: "/" });
     },
@@ -238,7 +238,7 @@ function LockOn({ children }: { children: ReactNode }) {
           <Brackets
             className={cn(
               "-m-px size-2.5 transition-colors duration-300",
-              box ? "border-brand" : "border-foreground/60",
+              box ? "border-brand" : "border-foreground/60"
             )}
           />
         </span>

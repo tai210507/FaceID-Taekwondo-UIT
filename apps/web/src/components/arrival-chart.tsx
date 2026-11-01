@@ -66,7 +66,7 @@ export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
                     ? "bg-foreground/[0.06]"
                     : i === latest
                       ? "bg-brand"
-                      : "bg-brand/45",
+                      : "bg-brand/45"
                 )}
                 style={{ height: segment }}
               />

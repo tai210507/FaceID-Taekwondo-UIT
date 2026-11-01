@@ -25,7 +25,7 @@ export function LanguageSwitcher() {
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const label = useTranslations("general")(
-    resolvedTheme === "dark" ? "shell.switch_to_light" : "shell.switch_to_dark",
+    resolvedTheme === "dark" ? "shell.switch_to_light" : "shell.switch_to_dark"
   );
   return (
     <Tooltip>

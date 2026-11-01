@@ -20,7 +20,7 @@ function serveBundle(): string {
     async fetch(request) {
       const path = normalize(decodeURIComponent(new URL(request.url).pathname)).replace(
         /^([/\\])+/,
-        "",
+        ""
       );
       const file = Bun.file(join(root, path));
       if (!path.startsWith("..") && path !== "" && (await file.exists())) return new Response(file);
@@ -44,11 +44,9 @@ async function getMainViewUrl(): Promise<string> {
 }
 
 const mainWindow = new BrowserWindow({
-  title: "Taekwondo UIT · Điểm danh Face ID",
+  title: "Taekwondo UIT – Face ID",
   url: await getMainViewUrl(),
   frame: { width: 1280, height: 820, x: 120, y: 120 },
-  // The page draws its own title bar (apps/web/src/components/title-bar.tsx); "hiddenInset" drops the native one
-  // on Windows and Linux but keeps the resize edges. macOS keeps its native bar, which the page leaves alone.
   titleBarStyle: process.platform === "darwin" ? "default" : "hiddenInset",
 });
 
@@ -59,8 +57,6 @@ const WINDOW_ACTIONS: Record<string, () => unknown> = {
   close: () => mainWindow.close(),
 };
 
-// apps/web/src/lib/external-links.ts sends external links here. Left to CEF, a target=_blank link opens an
-// in-app popup window with no way back instead of the user's browser. The title bar sends window actions.
 Electrobun.events.on("host-message", (event: { data: { detail: unknown } }) => {
   const message = event.data.detail as { type?: unknown; url?: unknown; action?: unknown } | null;
   if (
@@ -74,9 +70,6 @@ Electrobun.events.on("host-message", (event: { data: { detail: unknown } }) => {
   if (url?.protocol === "https:") Utils.openExternal(url.href);
 });
 
-// On Windows the first webview takes the outer window size, title bar and borders included, so the page's
-// bottom edge and scrollbar sit outside the window until it is resized. A resize makes Electrobun fit the webview
-// to the client area, so nudge one as soon as the page exists.
 mainWindow.webview.on("dom-ready", () => {
   const { width, height } = mainWindow.getSize();
   mainWindow.setSize(width, height - 1);

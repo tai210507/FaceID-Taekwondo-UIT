@@ -71,14 +71,14 @@ async function googleToken(): Promise<string> {
     throw new SheetRuleError("Google Service Account thiếu trường bắt buộc.");
   const der = Uint8Array.from(
     atob(credential.private_key.replace(/-----[A-Z ]+-----|\s/g, "")),
-    (c) => c.charCodeAt(0),
+    (c) => c.charCodeAt(0)
   );
   const key = await crypto.subtle.importKey(
     "pkcs8",
     der,
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
-    ["sign"],
+    ["sign"]
   );
   const now = Math.floor(Date.now() / 1000);
   const encode = (o: object) => b64url(new TextEncoder().encode(JSON.stringify(o)));
@@ -90,7 +90,7 @@ async function googleToken(): Promise<string> {
     exp: now + 3000,
   })}`;
   const signature = new Uint8Array(
-    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)),
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned))
   );
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -150,7 +150,7 @@ async function openTab(spreadsheetId: string, tab: string): Promise<Tab> {
     }[];
   }>(
     "GET",
-    `${encodeURIComponent(spreadsheetId)}?fields=sheets(properties(title,sheetId,gridProperties(columnCount,rowCount)))`,
+    `${encodeURIComponent(spreadsheetId)}?fields=sheets(properties(title,sheetId,gridProperties(columnCount,rowCount)))`
   );
   const found = meta.sheets?.map((s) => s.properties).find((p) => p.title === tab);
   if (!found) throw new SheetRuleError(`Không tìm thấy tab "${tab}" trên Sheet này.`);
@@ -161,7 +161,7 @@ async function readGrid(t: Tab): Promise<Grid> {
   const range = encodeURIComponent(`${quoteTab(t.tab)}!A1:ZZZ`);
   const data = await sheets<{ values?: string[][] }>(
     "GET",
-    `${encodeURIComponent(t.spreadsheetId)}/values/${range}?valueRenderOption=FORMATTED_VALUE`,
+    `${encodeURIComponent(t.spreadsheetId)}/values/${range}?valueRenderOption=FORMATTED_VALUE`
   );
   return data.values ?? [];
 }
@@ -175,17 +175,17 @@ async function readAttendanceGrid(t: Tab, l: SheetLayout): Promise<Grid> {
   ];
   const data = await sheets<{ valueRanges?: { values?: string[][] }[] }>(
     "GET",
-    `${encodeURIComponent(t.spreadsheetId)}/values:batchGet?${ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join("&")}&valueRenderOption=FORMATTED_VALUE`,
+    `${encodeURIComponent(t.spreadsheetId)}/values:batchGet?${ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join("&")}&valueRenderOption=FORMATTED_VALUE`
   );
   const ids = data.valueRanges?.[0]?.values ?? [];
   const header = data.valueRanges?.[1]?.values?.[0] ?? [];
   const grid: string[][] = Array.from(
     { length: Math.max(l.dateHeaderRow, l.personStartRow - 1 + ids.length) },
-    () => [],
+    () => []
   );
   ids.forEach((row, i) => (grid[l.personStartRow - 1 + i]![l.idColumn - 1] = String(row[0] ?? "")));
   header.forEach(
-    (value, j) => (grid[l.dateHeaderRow - 1]![l.dateStartColumn - 1 + j] = String(value ?? "")),
+    (value, j) => (grid[l.dateHeaderRow - 1]![l.dateStartColumn - 1 + j] = String(value ?? ""))
   );
   return grid;
 }
@@ -193,7 +193,7 @@ async function readAttendanceGrid(t: Tab, l: SheetLayout): Promise<Grid> {
 async function readCell(t: Tab, address: string): Promise<string> {
   const data = await sheets<{ values?: string[][] }>(
     "GET",
-    `${encodeURIComponent(t.spreadsheetId)}/values/${encodeURIComponent(`${quoteTab(t.tab)}!${address}`)}?valueRenderOption=FORMULA`,
+    `${encodeURIComponent(t.spreadsheetId)}/values/${encodeURIComponent(`${quoteTab(t.tab)}!${address}`)}?valueRenderOption=FORMULA`
   );
   return String(data.values?.[0]?.[0] ?? "");
 }
@@ -212,7 +212,7 @@ async function writeCells(t: Tab, cells: { address: string; value: string | numb
 async function ensureDateColumn(
   t: Tab,
   l: SheetLayout,
-  date: string,
+  date: string
 ): Promise<{ column: number; grid: Grid }> {
   const grid = await readAttendanceGrid(t, l);
   const found = dateColumn(grid, l, date);
@@ -316,7 +316,7 @@ async function userFacing<T>(run: () => Promise<T>): Promise<T> {
 
 async function sha256(text: string) {
   const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
   );
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -416,7 +416,7 @@ export const planPerson = action({
         await readGrid(await openTab(settings.spreadsheetId, settings.tab)),
         layout(),
         studentId,
-        name,
+        name
       );
     }),
 });

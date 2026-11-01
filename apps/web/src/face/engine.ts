@@ -35,7 +35,7 @@ export async function createFaceEngine(models: {
       const input = new ort.Tensor("float32", yunetInput(frame), [1, 3, YUNET_INPUT, YUNET_INPUT]);
       const result = await detector.run({ input });
       const outputs = Object.fromEntries(
-        detector.outputNames.map((name) => [name, result[name]!.data as Float32Array]),
+        detector.outputNames.map((name) => [name, result[name]!.data as Float32Array])
       );
       return decodeYunet(outputs as YunetOutputs);
     },

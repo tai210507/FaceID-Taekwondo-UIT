@@ -94,7 +94,7 @@ function startLogged(
   cmd: string,
   args: string[],
   cwd: string,
-  env: NodeJS.ProcessEnv,
+  env: NodeJS.ProcessEnv
 ) {
   mkdirSync(LOGS, { recursive: true });
   const log = join(LOGS, `${name}.log`);
@@ -133,12 +133,12 @@ async function launch(fresh: boolean) {
   const prior = readState();
   if (prior && (alive(prior.convexPid) || alive(prior.webPid)))
     throw new Error(
-      "an instance from this harness is already running; run doctor or cleanup first",
+      "an instance from this harness is already running; run doctor or cleanup first"
     );
   for (const port of [3210, 3211, WEB_PORT])
     if (await portBusy(port))
       throw new Error(
-        `port ${port} is in use by a process this harness did not start; refusing to double-drive`,
+        `port ${port} is in use by a process this harness did not start; refusing to double-drive`
       );
   if (fresh) rmSync(LOCAL_DB, { recursive: true, force: true });
   mkdirSync(join(SCRATCH, "tmp"), { recursive: true });
@@ -150,17 +150,17 @@ async function launch(fresh: boolean) {
     process.execPath,
     [convexMain, "dev", "--typecheck", "disable", "--tail-logs", "always"],
     BACKEND,
-    convexEnv,
+    convexEnv
   );
   writeFileSync(
     STATE,
-    JSON.stringify({ convexPid: backend.pid, webPid: 0, startedAt: new Date().toISOString() }),
+    JSON.stringify({ convexPid: backend.pid, webPid: 0, startedAt: new Date().toISOString() })
   );
   try {
     await waitFor(
       "Convex functions ready",
       () => readFileSync(backend.log, "utf8").includes("Convex functions ready"),
-      240_000,
+      240_000
     );
   } finally {
     if (envLocal) writeFileSync(ENV_LOCAL, envLocal);
@@ -180,7 +180,7 @@ async function launch(fresh: boolean) {
       ...process.env,
       VITE_CONVEX_URL: CONVEX_URL,
       VITE_CONVEX_SITE_URL: CONVEX_SITE_URL,
-    },
+    }
   );
   writeFileSync(
     STATE,
@@ -188,12 +188,12 @@ async function launch(fresh: boolean) {
       convexPid: backend.pid,
       webPid: web.pid,
       startedAt: new Date().toISOString(),
-    }),
+    })
   );
   await waitFor(
     `web dev server on ${WEB_URL}`,
     async () => (await fetch(WEB_URL).catch(() => null))?.ok ?? false,
-    120_000,
+    120_000
   );
   await warmUp(web.log);
   await doctor();
@@ -205,12 +205,12 @@ async function launch(fresh: boolean) {
 async function warmUp(webLog: string) {
   const reloads = () => readFileSync(webLog, "utf8").split("optimized dependencies changed").length;
   const files = readdirSync(join(WEB, "src"), { recursive: true, encoding: "utf8" }).filter(
-    (f) => /\.tsx?$/.test(f) && !f.includes(".test."),
+    (f) => /\.tsx?$/.test(f) && !f.includes(".test.")
   );
   for (let round = 0; round < 5; round++) {
     const before = reloads();
     await Promise.all(
-      files.map((f) => fetch(`${WEB_URL}/src/${f.replaceAll("\\", "/")}`).catch(() => null)),
+      files.map((f) => fetch(`${WEB_URL}/src/${f.replaceAll("\\", "/")}`).catch(() => null))
     );
     await sleep(3000);
     if (reloads() === before) return;
@@ -254,7 +254,7 @@ async function doctor() {
       .waitFor({ timeout: 20_000 })
       .then(
         () => true,
-        () => false,
+        () => false
       );
     checks.push(["signed-out visit to / lands on the Đăng nhập page", login]);
   } finally {
@@ -370,13 +370,18 @@ async function driveAuth(dir: string) {
   const users = table<{ email: string }>("user", ["--component", "betterAuth"]);
   if (users.some((u) => u.email.startsWith("stranger-")))
     throw new Error("a public sign-up created a user row");
-  return { manager: manager.username, staff: staff.username, publicSignUpStatus: signUp.status, steps };
+  return {
+    manager: manager.username,
+    staff: staff.username,
+    publicSignUpStatus: signUp.status,
+    steps,
+  };
 }
 
 async function cameraBrowser(fixture: string) {
   if (!existsSync(fixture))
     throw new Error(
-      `fake camera fixture missing: ${fixture}. Generate it with scripts/make_fake_camera.py (see features/face-registration.md)`,
+      `fake camera fixture missing: ${fixture}. Generate it with scripts/make_fake_camera.py (see features/face-registration.md)`
     );
   const { chromium } = await import("playwright");
   return launchBrowser(chromium, [
@@ -437,7 +442,7 @@ async function driveFace(dir: string) {
   }
 
   const member = table<{ studentId: string; embeddings: number[][] }>("members").find(
-    (m) => m.studentId === studentId,
+    (m) => m.studentId === studentId
   );
   if (!member || member.embeddings.length !== 5 || member.embeddings.some((e) => e.length !== 128))
     throw new Error(`member row for ${studentId} must hold 5 embeddings of 128 floats`);
@@ -449,7 +454,7 @@ async function driveFace(dir: string) {
   }>("attendance").filter((r) => r.studentId === studentId && r.date === today);
   if (afterA.length !== 1)
     throw new Error(
-      `expected exactly 1 attendance row for ${studentId} on ${today}, got ${afterA.length}`,
+      `expected exactly 1 attendance row for ${studentId} on ${today}, got ${afterA.length}`
     );
 
   const rowsBefore = table("attendance").length;
@@ -498,7 +503,7 @@ async function drive(journey: string) {
   } catch (err) {
     writeFileSync(
       join(dir, "result.json"),
-      JSON.stringify({ journey, ok: false, error: String(err) }, null, 2),
+      JSON.stringify({ journey, ok: false, error: String(err) }, null, 2)
     );
     console.log(`FAIL ${journey} evidence=${dir}`);
     throw err;
@@ -526,7 +531,7 @@ try {
   else if (cmd === "cleanup") cleanup(flags.has("--wipe-db"));
   else
     throw new Error(
-      "usage: verify.ts <launch [--fresh] | doctor | drive <journey> | cleanup [--wipe-db]>",
+      "usage: verify.ts <launch [--fresh] | doctor | drive <journey> | cleanup [--wipe-db]>"
     );
 } catch (err) {
   console.error(String(err instanceof Error ? err.message : err));

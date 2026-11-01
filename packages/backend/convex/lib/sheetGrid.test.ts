@@ -83,7 +83,7 @@ describe("attendance cell", () => {
     expect(personRow(grid, layout, "22520002")).toBe(7);
     expect(() => personRow(grid, layout, "99999999")).toThrow(/chưa có trong Sheet/);
     expect(() => personRow([...grid, ["Copy", "22520001"]], layout, "22520001")).toThrow(
-      /bị trùng/,
+      /bị trùng/
     );
   });
 });

@@ -58,7 +58,7 @@ export function CameraView({
     <div
       className={cn(
         "relative aspect-video w-full overflow-hidden",
-        status.state === "off" ? "bg-muted/40" : "bg-black",
+        status.state === "off" ? "bg-muted/40" : "bg-black"
       )}
       aria-label="Camera"
     >
@@ -85,7 +85,7 @@ export function CameraView({
           <div
             className={cn(
               "absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm",
-              status.state === "off" ? "text-muted-foreground" : "text-white/80",
+              status.state === "off" ? "text-muted-foreground" : "text-white/80"
             )}
           >
             {status.state === "starting" ? (

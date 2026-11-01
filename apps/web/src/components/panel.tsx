@@ -25,7 +25,7 @@ export function Panel({ className, children, ...props }: ComponentProps<"section
     <section
       className={cn(
         "relative min-w-0 border border-border/70 bg-card text-card-foreground",
-        className,
+        className
       )}
       {...props}
     >

@@ -68,7 +68,7 @@ export function TitleBar() {
           type="button"
           className={cn(
             CONTROL,
-            "hover:bg-red-600 hover:text-white focus-visible:bg-red-600 focus-visible:text-white",
+            "hover:bg-red-600 hover:text-white focus-visible:bg-red-600 focus-visible:text-white"
           )}
           aria-label={t("window.close")}
           onClick={() => send("close")}

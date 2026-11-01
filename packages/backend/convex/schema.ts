@@ -11,7 +11,7 @@ export const sheetStatus = v.union(
   }),
   v.object({ status: v.literal("written"), cell: v.string() }),
   v.object({ status: v.literal("already"), cell: v.string() }),
-  v.object({ status: v.literal("failed"), error: v.string() }),
+  v.object({ status: v.literal("failed"), error: v.string() })
 );
 
 export default defineSchema({

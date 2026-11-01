@@ -30,7 +30,7 @@ async function upsert(
   ctx: MutationCtx,
   member: ReturnType<typeof parseEnrollment>,
   updatedBy: string,
-  overwrite: boolean,
+  overwrite: boolean
 ) {
   const existing = await ctx.db
     .query("members")

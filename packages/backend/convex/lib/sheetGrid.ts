@@ -68,7 +68,7 @@ export function personRow(grid: Grid, layout: SheetLayout, studentId: string): n
 export function dateColumn(
   grid: Grid,
   layout: SheetLayout,
-  ddmmyyyy: string,
+  ddmmyyyy: string
 ): { column: number; exists: boolean } {
   const header = grid[layout.dateHeaderRow - 1] ?? [];
   const matches: number[] = [];
@@ -83,7 +83,7 @@ export function dateColumn(
   // Never guess into an ambiguous header row: require at least one existing date column.
   if (lastDate === -1)
     throw new SheetRuleError(
-      `Sheet chưa có cột ngày ở hàng ${layout.dateHeaderRow} (từ cột ${columnName(layout.dateStartColumn)}). Hãy thêm một ngày như 27/10/2026.`,
+      `Sheet chưa có cột ngày ở hàng ${layout.dateHeaderRow} (từ cột ${columnName(layout.dateStartColumn)}). Hãy thêm một ngày như 27/10/2026.`
     );
   return { column: lastDate + 1, exists: false };
 }
@@ -106,7 +106,7 @@ export function personPlan(
   grid: Grid,
   layout: SheetLayout,
   studentId: string,
-  name: string,
+  name: string
 ): { state: "already" | "new"; row: number } {
   const rows = rowsWithId(grid, layout, studentId);
   if (rows.length > 1) throw new SheetRuleError(`MSSV ${studentId} bị trùng trong Sheet.`);
@@ -137,7 +137,7 @@ export function previewGrid(grid: Grid, layout: SheetLayout): SheetPreview {
     .map(String);
   if (!header.some((v) => DATE_LIKE.test(v)))
     throw new SheetRuleError(
-      `Sheet chưa có cột ngày ở hàng ${layout.dateHeaderRow} (từ cột ${columnName(layout.dateStartColumn)}). Hãy thêm một ngày như 27/10/2026.`,
+      `Sheet chưa có cột ngày ở hàng ${layout.dateHeaderRow} (từ cột ${columnName(layout.dateStartColumn)}). Hãy thêm một ngày như 27/10/2026.`
     );
   const ids = new Set<string>();
   let lastPersonRow = layout.personStartRow - 1;
@@ -164,7 +164,7 @@ export function parseSpreadsheetId(input: string): string {
   const value = input.trim();
   const id =
     value.match(
-      /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,150})(?:[/?#].*)?$/,
+      /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,150})(?:[/?#].*)?$/
     )?.[1] ?? value;
   if (!/^[A-Za-z0-9_-]{20,150}$/.test(id))
     throw new SheetRuleError("Link Google Sheet hoặc ID không hợp lệ.");

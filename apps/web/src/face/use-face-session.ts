@@ -37,7 +37,7 @@ export function useFaceSession({
   useEffect(() => {
     if (!active || engine) return;
     loadFaceEngine().then(setEngine, (error) =>
-      setEngineError(error instanceof Error ? error.message : String(error)),
+      setEngineError(error instanceof Error ? error.message : String(error))
     );
   }, [active, engine]);
 
@@ -54,7 +54,7 @@ export function useFaceSession({
     setFrameSize((s) =>
       s?.width === frame.width && s.height === frame.height
         ? s
-        : { width: frame.width, height: frame.height },
+        : { width: frame.width, height: frame.height }
     );
     setOverlays(next);
   });
