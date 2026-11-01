@@ -10,6 +10,7 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { authComponent, createAuth } from "./auth";
+import { userError } from "./lib/errors";
 import { role } from "./schema";
 
 export type Role = Doc<"staff">["role"];
@@ -18,14 +19,13 @@ export type Staff = { userId: string; name: string; username: string; role: Role
 /** The one access check every public function goes through. A manager satisfies "attendance". */
 export async function requireStaff(ctx: QueryCtx, needed: Role = "attendance"): Promise<Staff> {
   const user = await authComponent.safeGetAuthUser(ctx);
-  if (!user) throw new ConvexError("Bạn cần đăng nhập.");
+  if (!user) throw userError("errors.not_signed_in");
   const row = await ctx.db
     .query("staff")
     .withIndex("by_user", (q) => q.eq("userId", user._id))
     .unique();
-  if (!row?.active) throw new ConvexError("Tài khoản chưa được cấp quyền hoặc đã bị khóa.");
-  if (needed === "manager" && row.role !== "manager")
-    throw new ConvexError("Chỉ tài khoản quản lý được thực hiện thao tác này.");
+  if (!row?.active) throw userError("errors.no_access");
+  if (needed === "manager" && row.role !== "manager") throw userError("errors.manager_only");
   return { userId: user._id, name: user.name, username: user.username ?? "", role: row.role };
 }
 

@@ -21,6 +21,7 @@ import { Segmented } from "@/components/segmented";
 import { SkeletonRows } from "@/components/skeleton-rows";
 import { useTodayAttendance, type AttendanceRow } from "@/lib/attendance";
 import { clock } from "@/lib/club-date";
+import { ServerText, useServerText } from "@/lib/errors";
 import { T, type MessageKey } from "@/lib/i18n";
 import { useStaff } from "@/lib/staff";
 
@@ -172,7 +173,7 @@ function PresentTable({ rows }: { rows: AttendanceRow[] }) {
               {row.name}
               {row.sheet.status === "failed" && (
                 <span className="mt-0.5 block text-xs font-normal text-destructive">
-                  {row.sheet.error}
+                  <ServerText message={row.sheet.error} />
                 </span>
               )}
             </TableCell>
@@ -204,10 +205,11 @@ function PresentTable({ rows }: { rows: AttendanceRow[] }) {
 }
 
 function SheetBadge({ sheet }: { sheet: AttendanceRow["sheet"] }) {
+  const serverText = useServerText();
   switch (sheet.status) {
     case "pending":
       return (
-        <Badge variant="secondary" title={sheet.lastError}>
+        <Badge variant="secondary" title={sheet.lastError && serverText(sheet.lastError)}>
           {sheet.attempts ? (
             <T k="attendance_page.retrying" values={{ n: sheet.attempts }} />
           ) : (

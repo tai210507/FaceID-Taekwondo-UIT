@@ -15,7 +15,8 @@ import { Brackets } from "@/components/panel";
 import { LanguageSwitcher, ThemeToggle } from "@/components/preferences";
 import { authClient } from "@/lib/auth-client";
 import { CLUB_TIME_ZONE } from "@/lib/club-date";
-import { isMessageKey, T } from "@/lib/i18n";
+import { ServerText } from "@/lib/errors";
+import { T } from "@/lib/i18n";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
@@ -41,7 +42,7 @@ function LoginPage() {
           error.status === 401 ? (
             <T k="login.wrong_credentials" />
           ) : (
-            error.message || error.statusText
+            <ServerText message={error.message || error.statusText} />
           )
         );
       else navigate({ to: "/" });
@@ -186,7 +187,7 @@ function Field({
         (error) =>
           error && (
             <p key={error.message} className="text-[13px] text-destructive">
-              {isMessageKey(error.message) ? <T k={error.message} /> : error.message}
+              <ServerText message={error.message} />
             </p>
           )
       )}

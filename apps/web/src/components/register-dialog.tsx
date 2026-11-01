@@ -20,7 +20,7 @@ import { useTranslations } from "use-intl";
 import { CameraView } from "@/components/camera-view";
 import { useFaceSession } from "@/face/use-face-session";
 import { useDeviceSettings } from "@/lib/device-settings";
-import { errorMessage, withErrorToast } from "@/lib/errors";
+import { errorMessage, serverMessage, useServerText, withErrorToast } from "@/lib/errors";
 import { T } from "@/lib/i18n";
 
 const SAMPLES = 5;
@@ -44,6 +44,7 @@ export function RegisterDialog({
 }) {
   const [settings] = useDeviceSettings();
   const t = useTranslations("general");
+  const serverText = useServerText();
   const [step, setStep] = useState<Step>({ kind: "form" });
   const [studentId, setStudentId] = useState("");
   const [name, setName] = useState("");
@@ -77,7 +78,7 @@ export function RegisterDialog({
       toast.success(<T k="register.saved" values={{ name: member.name }} />);
       const plan = await planPerson(member).catch((error) => {
         toast.warning(
-          <T k="register.sheet_check_failed" values={{ error: errorMessage(error) }} />
+          <T k="register.sheet_check_failed" values={{ error: serverText(serverMessage(error)) }} />
         );
         return null;
       });

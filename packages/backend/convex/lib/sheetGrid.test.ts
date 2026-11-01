@@ -11,6 +11,7 @@ import {
   personPlan,
   personRow,
   previewGrid,
+  SheetRuleError,
   type SheetLayout,
 } from "./sheetGrid";
 
@@ -32,6 +33,17 @@ const grid = [
   ["Nguyễn Văn An", "22520001", "1", ""],
   ["Trần Thị Bình", "22520002", "", "1"],
 ];
+
+/** The message key and values a rule violation hands to the client. */
+const ruleOf = (run: () => unknown) => {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof SheetRuleError) return error.detail;
+    throw error;
+  }
+  return undefined;
+};
 
 test("column names round-trip through A1 letters", () => {
   expect([1, 26, 27, 52, 703].map(columnName)).toEqual(["A", "Z", "AA", "AZ", "AAA"]);
@@ -63,12 +75,18 @@ describe("date headers", () => {
 
   test("refuses to guess when the header row has no dates", () => {
     const blank = [[], [], [], [], ["Họ tên", "MSSV", "Ghi chú"]];
-    expect(() => dateColumn(blank, layout, "27/10/2026")).toThrow(/chưa có cột ngày/);
+    expect(ruleOf(() => dateColumn(blank, layout, "27/10/2026"))).toEqual({
+      key: "errors.sheet.no_date_column",
+      values: { row: 5, column: "C" },
+    });
   });
 
   test("refuses duplicate columns for the same day", () => {
     const dup = [[], [], [], [], ["", "", "23/10", "23/10/2026"]];
-    expect(() => dateColumn(dup, layout, "23/10/2026")).toThrow(/nhiều cột ngày/);
+    expect(ruleOf(() => dateColumn(dup, layout, "23/10/2026"))).toEqual({
+      key: "errors.sheet.multiple_date_columns",
+      values: { date: "23/10/2026" },
+    });
   });
 });
 
@@ -76,15 +94,22 @@ describe("attendance cell", () => {
   test("writes into an empty cell, reports an existing 1, and never overwrites anything else", () => {
     expect(attendanceCell("", "E6")).toEqual({ result: "new" });
     expect(attendanceCell(" 1 ", "E6")).toEqual({ result: "already" });
-    expect(() => attendanceCell("P", "E6")).toThrow(/không ghi đè/);
+    expect(ruleOf(() => attendanceCell("P", "E6"))).toEqual({
+      key: "errors.sheet.cell_occupied",
+      values: { address: "E6" },
+    });
   });
 
   test("finds the member's row and rejects unknown or duplicated MSSV", () => {
     expect(personRow(grid, layout, "22520002")).toBe(7);
-    expect(() => personRow(grid, layout, "99999999")).toThrow(/chưa có trong Sheet/);
-    expect(() => personRow([...grid, ["Copy", "22520001"]], layout, "22520001")).toThrow(
-      /bị trùng/
-    );
+    expect(ruleOf(() => personRow(grid, layout, "99999999"))).toEqual({
+      key: "errors.sheet.student_missing",
+      values: { studentId: "99999999" },
+    });
+    expect(ruleOf(() => personRow([...grid, ["Copy", "22520001"]], layout, "22520001"))).toEqual({
+      key: "errors.sheet.duplicate_student",
+      values: { studentId: "22520001" },
+    });
   });
 });
 
@@ -101,7 +126,10 @@ describe("adding a member to the Sheet", () => {
   });
 
   test("refuses an MSSV that belongs to someone else", () => {
-    expect(() => personPlan(grid, layout, "22520001", "Phạm Dũng")).toThrow(/thuộc về/);
+    expect(ruleOf(() => personPlan(grid, layout, "22520001", "Phạm Dũng"))).toEqual({
+      key: "errors.sheet.student_belongs_to",
+      values: { studentId: "22520001", owner: "Nguyễn Văn An" },
+    });
   });
 });
 
@@ -115,7 +143,10 @@ describe("sheet preview", () => {
   });
 
   test("rejects a half-filled person row", () => {
-    expect(() => previewGrid([...grid, ["Không MSSV"]], layout)).toThrow(/Dòng 8/);
+    expect(ruleOf(() => previewGrid([...grid, ["Không MSSV"]], layout))).toEqual({
+      key: "errors.sheet.row_incomplete",
+      values: { row: 8 },
+    });
   });
 
   test("accepts a spreadsheet URL or a bare id", () => {

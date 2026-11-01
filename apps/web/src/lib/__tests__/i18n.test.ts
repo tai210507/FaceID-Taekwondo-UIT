@@ -6,7 +6,8 @@ import { describe, expect, test } from "vite-plus/test";
 import { LOCALES, MESSAGES, type Locale, type MessageKey } from "../i18n";
 
 const VIETNAMESE = /[À-ỹ]/u;
-const SRC = join(import.meta.dirname, "..");
+const SRC = join(import.meta.dirname, "../..");
+const BACKEND = join(import.meta.dirname, "../../../../../packages/backend/convex");
 // The model-load error embeds the file name and HTTP status, so it is shown as thrown.
 const UNTRANSLATED = new Set(["Không tải được model AI "]);
 
@@ -38,6 +39,9 @@ const sourceFiles = (dir: string): string[] =>
     return /\.tsx?$/.test(entry.name) && !/\.(test|gen)\.ts$/.test(entry.name) ? [path] : [];
   });
 const sources = sourceFiles(SRC).map((file) => readFileSync(file, "utf8"));
+const backendSources = sourceFiles(BACKEND)
+  .filter((file) => !file.includes("_generated"))
+  .map((file) => readFileSync(file, "utf8"));
 
 /** Every string literal, template text and JSX text in a file. */
 function texts(code: string): string[] {
@@ -86,9 +90,16 @@ describe("messages", () => {
     }
   });
 
-  test("every key is used somewhere in the app", () => {
-    const code = sources.join("\n");
+  test("every key is used somewhere in the app or the server", () => {
+    const code = [...sources, ...backendSources].join("\n");
     expect(messages.vi.map(([key]) => key).filter((key) => !code.includes(`"${key}"`))).toEqual([]);
+  });
+
+  test("every message key the server sends exists", () => {
+    const known = new Set(messages.vi.map(([key]) => key));
+    const sent = backendSources.flatMap((code) => [...code.matchAll(/"(errors\.[a-z_.]+)"/g)]);
+    expect(sent.map((m) => m[1]).filter((key) => !known.has(key!))).toEqual([]);
+    expect(sent.length).toBeGreaterThan(0);
   });
 
   test("no Vietnamese text is left in the code outside the message files", () => {

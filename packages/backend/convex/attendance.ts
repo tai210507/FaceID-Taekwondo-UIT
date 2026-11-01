@@ -1,5 +1,5 @@
 import { Workpool, vOnCompleteArgs } from "@convex-dev/workpool";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 
 import { components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -11,6 +11,7 @@ import {
   type MutationCtx,
 } from "./_generated/server";
 import { clubDate } from "./lib/clubDate";
+import { userError } from "./lib/errors";
 import { sheetStatus } from "./schema";
 import { requireStaff } from "./staff";
 
@@ -45,7 +46,7 @@ export const mark = mutation({
       .query("members")
       .withIndex("by_student", (q) => q.eq("studentId", studentId))
       .unique();
-    if (!member) throw new ConvexError("Không tìm thấy Face ID của MSSV này.");
+    if (!member) throw userError("errors.attendance.face_id_not_found");
     const date = clubDate();
     const existing = await ctx.db
       .query("attendance")

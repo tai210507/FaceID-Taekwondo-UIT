@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import type { EnrolledMember } from "@/face/match";
 import { initialTracker, releaseRequest, trackFrame } from "@/face/tracker";
-import { errorMessage } from "@/lib/errors";
+import { serverMessage, useServerText } from "@/lib/errors";
 import { T } from "@/lib/i18n";
 
 const RETRY_AFTER_MS = 20_000;
@@ -20,6 +20,7 @@ export function useAutoMark(
   framesRequired: number
 ) {
   const mark = useMutation(api.attendance.mark);
+  const serverText = useServerText();
   const tracker = useRef(initialTracker(clubDate()));
 
   return (seen: ReadonlySet<string>) => {
@@ -34,7 +35,7 @@ export function useAutoMark(
           toast.error(
             <T
               k="attendance_page.mark_failed"
-              values={{ id: studentId, error: errorMessage(error) }}
+              values={{ id: studentId, error: serverText(serverMessage(error)) }}
             />
           );
           setTimeout(

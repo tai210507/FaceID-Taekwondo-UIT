@@ -85,6 +85,50 @@
   },
   "delete": "Xóa",
   "description": "Điểm danh buổi tập bằng Face ID",
+  "errors": {
+    "attendance": {
+      "face_id_not_found": "Không tìm thấy Face ID của MSSV này."
+    },
+    "manager_only": "Chỉ tài khoản quản lý được thực hiện thao tác này.",
+    "member": {
+      "already_registered": "MSSV này đã có Face ID.",
+      "invalid_face_data": "Dữ liệu khuôn mặt không hợp lệ.",
+      "invalid_student_id": "MSSV chỉ gồm chữ, số, - hoặc _ (tối đa 32 ký tự).",
+      "name_required": "Nhập họ tên (tối đa 120 ký tự).",
+      "samples_max": "Tối đa {count} mẫu khuôn mặt.",
+      "samples_required": "Cần đủ {count} mẫu khuôn mặt."
+    },
+    "no_access": "Tài khoản chưa được cấp quyền hoặc đã bị khóa.",
+    "not_signed_in": "Bạn cần đăng nhập.",
+    "sheet": {
+      "busy": "Google Sheet đang bận, thử lại sau vài giây.",
+      "cell_occupied": "Ô {address} đã có dữ liệu khác \"1\"; không ghi đè.",
+      "changed_since_check": "Sheet đã thay đổi từ lúc kiểm tra. Hãy bấm Kiểm tra lại.",
+      "changed_since_confirm": "Sheet đã thay đổi từ lúc xác nhận. Hãy thử lại.",
+      "date_column_mismatch": "Đã thêm cột ngày nhưng kiểm tra tiêu đề không khớp.",
+      "duplicate_student": "MSSV {studentId} bị trùng trong Sheet.",
+      "http": "Google Sheets HTTP {status}: {detail}",
+      "invalid_column": "Cột không hợp lệ: {name}",
+      "invalid_link": "Link Google Sheet hoặc ID không hợp lệ.",
+      "invalid_student_id": "MSSV không hợp lệ ở dòng {row}.",
+      "invalid_tab": "Tên tab không hợp lệ.",
+      "multiple_date_columns": "Sheet có nhiều cột ngày {date}.",
+      "no_date_column": "Sheet chưa có cột ngày ở hàng {row} (từ cột {column}). Hãy thêm một ngày như 27/10/2026.",
+      "no_service_account": "Máy chủ chưa cấu hình Google Service Account.",
+      "not_configured": "Chưa cấu hình Google Sheet. Quản lý cần chọn Sheet trong Cài đặt.",
+      "row_incomplete": "Dòng {row} thiếu họ tên hoặc MSSV.",
+      "service_account_incomplete": "Google Service Account thiếu trường bắt buộc.",
+      "service_account_malformed": "Google Service Account trên máy chủ bị lỗi định dạng.",
+      "settings_conflict": "Một quản lý khác đã đổi Sheet. Hãy kiểm tra lại trước khi lưu.",
+      "student_belongs_to": "MSSV {studentId} trong Sheet thuộc về \"{owner}\".",
+      "student_listed_twice": "MSSV bị trùng trong Sheet: {studentId}.",
+      "student_missing": "MSSV {studentId} chưa có trong Sheet.",
+      "tab_not_found": "Không tìm thấy tab \"{tab}\" trên Sheet này.",
+      "token_failed": "Không lấy được Google access token (HTTP {status})."
+    },
+    "signup_closed": "Đăng ký đã đóng. Liên hệ quản lý CLB để được cấp tài khoản.",
+    "use_username": "Đăng nhập bằng tên đăng nhập."
+  },
   "language": "Ngôn ngữ",
   "loading": "Đang tải",
   "login": {

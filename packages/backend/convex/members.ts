@@ -1,6 +1,7 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 
 import { mutation, query, type MutationCtx } from "./_generated/server";
+import { userError } from "./lib/errors";
 import { requireStaff } from "./staff";
 
 export const STUDENT_ID = /^[A-Za-z0-9_-]{1,32}$/;
@@ -17,15 +18,14 @@ const enrollment = {
 function parseEnrollment(input: { studentId: string; name: string; embeddings: number[][] }) {
   const studentId = input.studentId.trim();
   const name = input.name.trim().replace(/\s+/g, " ");
-  if (!STUDENT_ID.test(studentId))
-    throw new ConvexError("MSSV chỉ gồm chữ, số, - hoặc _ (tối đa 32 ký tự).");
-  if (!name || name.length > 120) throw new ConvexError("Nhập họ tên (tối đa 120 ký tự).");
+  if (!STUDENT_ID.test(studentId)) throw userError("errors.member.invalid_student_id");
+  if (!name || name.length > 120) throw userError("errors.member.name_required");
   if (input.embeddings.length < SAMPLES_REQUIRED)
-    throw new ConvexError(`Cần đủ ${SAMPLES_REQUIRED} mẫu khuôn mặt.`);
+    throw userError("errors.member.samples_required", { count: SAMPLES_REQUIRED });
   if (input.embeddings.length > SAMPLES_MAX)
-    throw new ConvexError(`Tối đa ${SAMPLES_MAX} mẫu khuôn mặt.`);
+    throw userError("errors.member.samples_max", { count: SAMPLES_MAX });
   if (!input.embeddings.every((e) => e.length === EMBEDDING_SIZE && e.every(Number.isFinite)))
-    throw new ConvexError("Dữ liệu khuôn mặt không hợp lệ.");
+    throw userError("errors.member.invalid_face_data");
   return { studentId, name, embeddings: input.embeddings };
 }
 
@@ -39,7 +39,7 @@ async function upsert(
     .query("members")
     .withIndex("by_student", (q) => q.eq("studentId", member.studentId))
     .unique();
-  if (existing && !overwrite) throw new ConvexError("MSSV này đã có Face ID.");
+  if (existing && !overwrite) throw userError("errors.member.already_registered");
   if (existing) await ctx.db.patch(existing._id, { ...member, updatedBy });
   else await ctx.db.insert("members", { ...member, updatedBy });
 }

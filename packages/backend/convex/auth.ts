@@ -26,10 +26,10 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
         if (!ctx.request) return;
         if (ctx.path === "/sign-up/email")
           throw new APIError("FORBIDDEN", {
-            message: "Đăng ký đã đóng. Liên hệ quản lý CLB để được cấp tài khoản.",
+            message: "errors.signup_closed",
           });
         if (ctx.path === "/sign-in/email")
-          throw new APIError("FORBIDDEN", { message: "Đăng nhập bằng tên đăng nhập." });
+          throw new APIError("FORBIDDEN", { message: "errors.use_username" });
       }),
     },
     plugins: [
