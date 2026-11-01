@@ -26,7 +26,7 @@
 
 ## Overview
 
-Face ID attendance for CLB Taekwondo UIT. A manager registers each member's face once. After that, a camera session recognizes members as they arrive and marks them present in the club's Google Sheet.
+Face ID attendance for Taekwondo UIT club. A manager registers each member's face once. After that, a camera session recognizes members as they arrive and marks them present in the club's Google Sheet.
 
 ## Features
 
