@@ -18,8 +18,10 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
     "@tku-face-id/config": "workspace:*",
     "@types/node": "^26.4.1",
+    "convex-test": "^0.0.66",
     "typescript": "catalog:"
   }
 }
