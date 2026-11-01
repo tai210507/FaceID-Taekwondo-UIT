@@ -1,4 +1,5 @@
-import * as ort from "onnxruntime-web";
+// The plain WASM build: the default entry also bundles the WebGPU/WebNN runtime, doubling the .wasm to 29 MB.
+import * as ort from "onnxruntime-web/wasm";
 
 import { ALIGNED_SIZE, alignCrop, sfaceInput } from "./align";
 import type { Embedding, Face, Frame } from "./types";
