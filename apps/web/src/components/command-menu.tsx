@@ -11,35 +11,21 @@ import {
 } from "@tku-face-id/ui/components/command";
 import { Kbd } from "@tku-face-id/ui/components/kbd";
 import { useQuery } from "convex/react";
-import {
-  CornerDownLeft,
-  ExternalLink,
-  LogOut,
-  Monitor,
-  Moon,
-  ScanFace,
-  Settings,
-  Sun,
-  User,
-  Users,
-} from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-
-import { clock } from "@/components/arrival-chart";
-import { Brackets } from "@/components/panel";
-import { useTheme } from "@/context/theme-provider";
-import { authClient } from "@/lib/auth-client";
-import { useClubDate } from "@/lib/club-date";
-import { openExternal } from "@/lib/external-links";
+import { CornerDownLeft, ExternalLink, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { Brackets } from "@/components/panel";
+import { PresentAt } from "@/components/present-at";
+import { useArrivalTimes } from "@/lib/attendance";
+import { authClient } from "@/lib/auth-client";
+import { openExternal, spreadsheetUrl } from "@/lib/external-links";
+import { fold } from "@/lib/fold";
 import { T, type MessageKey } from "@/lib/i18n";
+import { NAV } from "@/lib/nav";
 
 export const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
-
-/** Vietnamese without tone marks, so "nguyen" finds "Nguyễn". */
-export const fold = (s: string) =>
-  s.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
 
 // Item values are "<kind>:<text>"; the kind picks the footer's Enter label and is left out of matching.
 type Kind = "page" | "action" | "person";
@@ -55,12 +41,6 @@ const filter = (value: string, search: string, keywords?: string[]) =>
   )
     ? 1
     : 0;
-
-const PAGES = [
-  { to: "/", label: "attendance", icon: ScanFace },
-  { to: "/members", label: "members", icon: Users },
-  { to: "/settings", label: "settings", icon: Settings },
-] as const;
 
 const THEMES = [
   { id: "light", label: "command.light_theme", icon: Sun },
@@ -78,14 +58,10 @@ export function CommandMenu() {
   const t = useTranslations("general");
   const { theme, setTheme } = useTheme();
   const members = useQuery(api.members.list);
-  const today = useQuery(api.attendance.byDate, { date: useClubDate() });
+  const presentAt = useArrivalTimes();
   const sheet = useQuery(api.sheets.current);
   // People only appear once something is typed, so an empty box shows the short list of pages and actions.
   const [query, setQuery] = useState("");
-  const presentAt = useMemo(
-    () => new Map(today?.map((row) => [row.studentId, row.markedAt])),
-    [today]
-  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -133,7 +109,7 @@ export function CommandMenu() {
               <T k="command.empty" />
             </CommandEmpty>
             <CommandGroup heading={<T k="command.pages" />}>
-              {PAGES.map(({ to, label, icon: Icon }) => (
+              {NAV.map(({ to, label, icon: Icon }) => (
                 <CommandItem
                   key={to}
                   value={`page:${t(label)}`}
@@ -149,9 +125,7 @@ export function CommandMenu() {
                 <CommandItem
                   value={`action:${t("open_sheet")}`}
                   keywords={[sheet.tab]}
-                  onSelect={run(() =>
-                    openExternal(`https://docs.google.com/spreadsheets/d/${sheet.spreadsheetId}`)
-                  )}
+                  onSelect={run(() => openExternal(spreadsheetUrl(sheet.spreadsheetId)))}
                 >
                   <ExternalLink />
                   <T k="open_sheet" />
@@ -190,12 +164,7 @@ export function CommandMenu() {
                     <span className="min-w-0 truncate">{m.name}</span>
                     <span className="text-muted-foreground tabular-nums">{m.studentId}</span>
                     <Trailing>
-                      {presentAt.has(m.studentId) && (
-                        <>
-                          <span className="size-1.5 bg-brand" aria-hidden />
-                          <T k="present_at" values={{ time: clock(presentAt.get(m.studentId)!) }} />
-                        </>
-                      )}
+                      <PresentAt time={presentAt.get(m.studentId)} />
                     </Trailing>
                   </CommandItem>
                 ))}
@@ -226,13 +195,9 @@ function CommandFrame({ children }: { children: ReactNode }) {
       <footer className="flex items-center justify-end gap-2 p-1 text-xs font-medium">
         <div className="flex shrink-0 items-center gap-2 max-sm:hidden">
           <span>
-            {
-              <T
-                k={
-                  ENTER_LABEL[selected.slice(0, selected.indexOf(":")) as Kind] ?? "command.select"
-                }
-              />
-            }
+            <T
+              k={ENTER_LABEL[selected.slice(0, selected.indexOf(":")) as Kind] ?? "command.select"}
+            />
           </span>
           <Kbd>
             <CornerDownLeft />

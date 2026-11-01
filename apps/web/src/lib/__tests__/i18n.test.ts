@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { createTranslator } from "use-intl";
 import { describe, expect, test } from "vite-plus/test";
 
-import { LOCALES, MESSAGES, type Locale, type MessageKey } from "./i18n";
+import { LOCALES, MESSAGES, type Locale, type MessageKey } from "../i18n";
 
 const VIETNAMESE = /[À-ỹ]/u;
 const SRC = join(import.meta.dirname, "..");

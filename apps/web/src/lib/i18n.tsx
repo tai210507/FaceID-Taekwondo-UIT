@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { IntlProvider, useTranslations, type RichTranslationValues } from "use-intl";
 
+import { CLUB_TIME_ZONE } from "@/lib/club-date";
 import enGeneral from "@/messages/en/general.json";
 import viGeneral from "@/messages/vi/general.json";
 
@@ -51,14 +52,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, [locale]);
   return (
     <LocaleContext value={{ locale, setLocale }}>
-      <IntlProvider locale={locale} messages={MESSAGES[locale]} timeZone="Asia/Ho_Chi_Minh">
+      <IntlProvider locale={locale} messages={MESSAGES[locale]} timeZone={CLUB_TIME_ZONE}>
         {children}
       </IntlProvider>
     </LocaleContext>
   );
 }
 
-export const useLocale = () => useContext(LocaleContext);
+export const useLocale = () => use(LocaleContext);
 
 /**
  * A message as an element, so call sites need no hook: `<T k="logout" />`,

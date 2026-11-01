@@ -13,10 +13,9 @@ const siteUrl = process.env.SITE_URL!;
 
 export const authComponent = createClient<DataModel>(components.betterAuth);
 
-function createAuth(ctx: GenericCtx<DataModel>) {
+export function createAuth(ctx: GenericCtx<DataModel>) {
   return betterAuth({
     baseURL: process.env.CONVEX_SITE_URL,
-    // The Electrobun desktop app serves the same bundle from this origin (apps/desktop/src/bun/index.ts).
     trustedOrigins: [siteUrl, "http://localhost:47821"],
     database: authComponent.adapter(ctx),
     emailAndPassword: {
@@ -24,9 +23,6 @@ function createAuth(ctx: GenericCtx<DataModel>) {
       requireEmailVerification: false,
     },
     hooks: {
-      // Staff accounts are provisioned with `convex run staff:createAccount`, which calls the API in-process
-      // (no request). Any sign-up arriving over HTTP is a stranger. Staff sign in by username only; the
-      // email on each account is a placeholder, so email sign-in stays closed too.
       before: createAuthMiddleware(async (ctx) => {
         if (!ctx.request) return;
         if (ctx.path === "/sign-up/email")
@@ -47,8 +43,6 @@ function createAuth(ctx: GenericCtx<DataModel>) {
     ],
   });
 }
-
-export { createAuth };
 
 export const getCurrentUser = query({
   args: {},

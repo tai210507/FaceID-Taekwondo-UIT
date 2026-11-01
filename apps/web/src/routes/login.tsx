@@ -6,7 +6,7 @@ import { Label } from "@tku-face-id/ui/components/label";
 import { PasswordInput } from "@tku-face-id/ui/components/password-input";
 import { cn } from "@tku-face-id/ui/lib/utils";
 import { useConvexAuth } from "convex/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import z from "zod";
@@ -14,7 +14,7 @@ import z from "zod";
 import { Brackets } from "@/components/panel";
 import { LanguageSwitcher, ThemeToggle } from "@/components/preferences";
 import { authClient } from "@/lib/auth-client";
-
+import { CLUB_TIME_ZONE } from "@/lib/club-date";
 import { isMessageKey, T } from "@/lib/i18n";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
@@ -90,53 +90,31 @@ function LoginPage() {
               form.handleSubmit();
             }}
           >
-            {(["username", "password"] as const).map((name) => (
-              <form.Field key={name} name={name}>
-                {(field) => (
-                  <div className="space-y-2">
-                    <Label htmlFor={name} className="text-[13px]">
-                      <T k={name === "username" ? "username" : "password"} />
-                    </Label>
-                    <div data-lock-on>
-                      {name === "username" ? (
-                        <Input
-                          id={name}
-                          name={name}
-                          autoComplete="username"
-                          autoCapitalize="none"
-                          spellCheck={false}
-                          autoFocus
-                          aria-invalid={field.state.meta.errors.length > 0 || undefined}
-                          className="h-9 text-sm md:text-sm"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                        />
-                      ) : (
-                        <PasswordInput
-                          id={name}
-                          name={name}
-                          autoComplete="current-password"
-                          showLabel={t("login.show_password")}
-                          hideLabel={t("login.hide_password")}
-                          aria-invalid={field.state.meta.errors.length > 0 || undefined}
-                          className="h-9 text-sm md:text-sm"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                        />
-                      )}
-                    </div>
-                    {field.state.meta.errors.map((error) => (
-                      <p key={error?.message} className="text-[13px] text-destructive">
-                        {error &&
-                          (isMessageKey(error.message) ? <T k={error.message} /> : error.message)}
-                      </p>
-                    ))}
-                  </div>
-                )}
-              </form.Field>
-            ))}
+            <form.Field name="username">
+              {(field) => (
+                <Field id="username" label={<T k="username" />} errors={field.state.meta.errors}>
+                  <Input
+                    {...inputProps(field)}
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    autoFocus
+                  />
+                </Field>
+              )}
+            </form.Field>
+            <form.Field name="password">
+              {(field) => (
+                <Field id="password" label={<T k="password" />} errors={field.state.meta.errors}>
+                  <PasswordInput
+                    {...inputProps(field)}
+                    autoComplete="current-password"
+                    showLabel={t("login.show_password")}
+                    hideLabel={t("login.hide_password")}
+                  />
+                </Field>
+              )}
+            </form.Field>
             <form.Subscribe selector={(s) => s.isSubmitting}>
               {(submitting) => (
                 <div data-lock-on className="mt-6">
@@ -165,6 +143,54 @@ function LoginPage() {
         <ClubClock />
       </footer>
     </main>
+  );
+}
+
+type FieldApi = {
+  name: string;
+  state: { value: string; meta: { errors: unknown[] } };
+  handleBlur: () => void;
+  handleChange: (value: string) => void;
+};
+
+/** The props every login input takes from its form field. */
+const inputProps = (field: FieldApi) => ({
+  id: field.name,
+  name: field.name,
+  "aria-invalid": field.state.meta.errors.length > 0 || undefined,
+  className: "h-9 text-sm md:text-sm",
+  value: field.state.value,
+  onBlur: field.handleBlur,
+  onChange: (e: ChangeEvent<HTMLInputElement>) => field.handleChange(e.target.value),
+});
+
+/** A labelled input and its validation messages, which are message keys from the schema. */
+function Field({
+  id,
+  label,
+  errors,
+  children,
+}: {
+  id: string;
+  label: ReactNode;
+  errors: ({ message: string } | undefined)[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id} className="text-[13px]">
+        {label}
+      </Label>
+      <div data-lock-on>{children}</div>
+      {errors.map(
+        (error) =>
+          error && (
+            <p key={error.message} className="text-[13px] text-destructive">
+              {isMessageKey(error.message) ? <T k={error.message} /> : error.message}
+            </p>
+          )
+      )}
+    </div>
   );
 }
 
@@ -247,7 +273,7 @@ function LockOn({ children }: { children: ReactNode }) {
   );
 }
 
-/** The time on the club's clock (Asia/Ho_Chi_Minh), ticking each second. */
+/** The time on the club's clock, ticking each second. */
 function ClubClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -258,7 +284,7 @@ function ClubClock() {
     <span>
       <T k="login.club_time" />{" "}
       <time dateTime={now.toISOString()} className="text-foreground tabular-nums">
-        {now.toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour12: false })}
+        {now.toLocaleTimeString("vi-VN", { timeZone: CLUB_TIME_ZONE, hour12: false })}
       </time>
     </span>
   );

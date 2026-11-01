@@ -15,14 +15,13 @@ import { useAction, useMutation } from "convex/react";
 import { Camera } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "use-intl";
 
 import { CameraView } from "@/components/camera-view";
 import { useFaceSession } from "@/face/use-face-session";
 import { useDeviceSettings } from "@/lib/device-settings";
-import { useTranslations } from "use-intl";
-
+import { errorMessage, withErrorToast } from "@/lib/errors";
 import { T } from "@/lib/i18n";
-import { errorMessage } from "@/lib/staff";
 
 const SAMPLES = 5;
 const MIN_GAP_MS = 550;
@@ -176,13 +175,7 @@ export function RegisterDialog({
 
         {(step.kind === "capture" || step.kind === "saving") && (
           <div className="space-y-3">
-            <CameraView
-              videoRef={session.videoRef}
-              status={session.status}
-              overlays={session.overlays}
-              frameSize={session.frameSize}
-              idle=""
-            />
+            <CameraView session={session} />
             <p className="text-sm text-muted-foreground" role="status">
               {step.kind === "saving" ? (
                 <T k="register.saving" />
@@ -231,8 +224,8 @@ export function RegisterDialog({
                 <T k="register.skip" />
               </Button>
               <Button
-                onClick={async () => {
-                  try {
+                onClick={() =>
+                  withErrorToast(async () => {
                     const result = await addPerson({
                       studentId: step.studentId,
                       name: step.name,
@@ -240,10 +233,8 @@ export function RegisterDialog({
                     });
                     toast.success(<T k="register.added_to_sheet" values={{ row: result.row }} />);
                     close();
-                  } catch (error) {
-                    toast.error(errorMessage(error));
-                  }
-                }}
+                  })
+                }
               >
                 <T k="register.add_to_sheet" />
               </Button>

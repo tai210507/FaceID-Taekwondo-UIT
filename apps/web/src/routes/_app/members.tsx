@@ -14,7 +14,6 @@ import { Button } from "@tku-face-id/ui/components/button";
 import { Checkbox } from "@tku-face-id/ui/components/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@tku-face-id/ui/components/empty";
 import { Input } from "@tku-face-id/ui/components/input";
-import { Skeleton } from "@tku-face-id/ui/components/skeleton";
 import {
   Table,
   TableBody,
@@ -24,21 +23,23 @@ import {
   TableRow,
 } from "@tku-face-id/ui/components/table";
 import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { ScanFace, Search, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "use-intl";
 
-import { clock } from "@/components/arrival-chart";
-import { fold } from "@/components/command-menu";
+import { PageHeader } from "@/components/page-header";
 import { Panel } from "@/components/panel";
+import { PresentAt } from "@/components/present-at";
 import { RegisterDialog } from "@/components/register-dialog";
 import { Segmented } from "@/components/segmented";
 import { SkeletonRows } from "@/components/skeleton-rows";
-import { useClubDate } from "@/lib/club-date";
-import { useTranslations } from "use-intl";
-
+import { useArrivalTimes } from "@/lib/attendance";
+import { withErrorToast } from "@/lib/errors";
+import { fold } from "@/lib/fold";
 import { DATE_LOCALE, T, useLocale } from "@/lib/i18n";
-import { errorMessage, useStaff } from "@/lib/staff";
+import { useStaff } from "@/lib/staff";
 
 export const Route = createFileRoute("/_app/members")({
   // The search box lives in the URL so the command menu can open this page filtered to one person.
@@ -47,19 +48,15 @@ export const Route = createFileRoute("/_app/members")({
   component: MembersPage,
 });
 
+type Member = FunctionReturnType<typeof api.members.list>[number];
+type Show = "all" | "present" | "absent";
+
 function MembersPage() {
-  const { role } = useStaff();
-  const { locale } = useLocale();
+  const isManager = useStaff().role === "manager";
   const t = useTranslations("general");
-  const isManager = role === "manager";
   const members = useQuery(api.members.list);
-  const today = useQuery(api.attendance.byDate, { date: useClubDate() });
-  const presentAt = useMemo(
-    () => new Map(today?.map((row) => [row.studentId, row.markedAt])),
-    [today]
-  );
-  const [show, setShow] = useState<"all" | "present" | "absent">("all");
-  const remove = useMutation(api.members.remove);
+  const presentAt = useArrivalTimes();
+  const [show, setShow] = useState<Show>("all");
   const search = Route.useSearch().q ?? "";
   const navigate = Route.useNavigate();
   const setSearch = (q: string) => navigate({ search: q ? { q } : {}, replace: true });
@@ -79,38 +76,66 @@ function MembersPage() {
     );
   }, [members, search, show, presentAt]);
   const presentCount = members?.filter((m) => presentAt.has(m.studentId)).length;
-  const allVisibleSelected = visible.length > 0 && visible.every((m) => selected.has(m.studentId));
 
-  const toggle = (studentId: string, on: boolean) =>
-    setSelected((s) => {
-      const next = new Set(s);
-      if (on) next.add(studentId);
-      else next.delete(studentId);
+  const select = (studentIds: string[], on: boolean) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const id of studentIds) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
       return next;
     });
 
+  let body: ReactNode;
+  if (members === undefined) body = <SkeletonRows className="p-3" />;
+  else if (members.length === 0)
+    body = (
+      <EmptyState
+        title={<T k="no_face_ids" />}
+        description={
+          <T k={isManager ? "members_page.empty_manager" : "members_page.empty_staff"} />
+        }
+      />
+    );
+  else if (visible.length === 0)
+    body = (
+      <EmptyState
+        title={<T k="members_page.none_found" />}
+        description={
+          search.trim() ? (
+            <T k="members_page.no_match" values={{ q: search.trim() }} />
+          ) : (
+            <T k={show === "present" ? "members_page.none_today" : "members_page.everyone_today"} />
+          )
+        }
+      />
+    );
+  else
+    body = (
+      <MemberTable
+        members={visible}
+        presentAt={presentAt}
+        selected={isManager ? selected : undefined}
+        onSelect={select}
+      />
+    );
+
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight">
-            <T k="members" />
-          </h1>
-          {members ? (
-            <p className="text-sm text-muted-foreground">
-              <T k="members_page.registered_count" values={{ n: members.length }} />
-            </p>
-          ) : (
-            <Skeleton className="h-5 w-48" />
-          )}
-        </div>
+      <PageHeader
+        title={<T k="members" />}
+        description={
+          members && <T k="members_page.registered_count" values={{ n: members.length }} />
+        }
+      >
         {isManager && (
           <Button size="lg" onClick={() => setRegistering(true)}>
             <ScanFace className="size-4" />
             <T k="register_face_id" />
           </Button>
         )}
-      </header>
+      </PageHeader>
 
       <Panel>
         <div className="flex flex-wrap items-center gap-3 border-b p-3">
@@ -155,139 +180,157 @@ function MembersPage() {
             </div>
           )}
         </div>
-
-        {members === undefined ? (
-          <SkeletonRows className="p-3" />
-        ) : members.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>
-                <T k="no_face_ids" />
-              </EmptyTitle>
-              <EmptyDescription>
-                <T k={isManager ? "members_page.empty_manager" : "members_page.empty_staff"} />
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : visible.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>
-                <T k="members_page.none_found" />
-              </EmptyTitle>
-              <EmptyDescription>
-                {search.trim() ? (
-                  <T k="members_page.no_match" values={{ q: search.trim() }} />
-                ) : (
-                  <T
-                    k={
-                      show === "present" ? "members_page.none_today" : "members_page.everyone_today"
-                    }
-                  />
-                )}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <div className="px-3 pb-2">
-            <Table aria-label={t("members_page.list")}>
-              <TableHeader>
-                <TableRow>
-                  {isManager && (
-                    <TableHead className="w-10">
-                      <Checkbox
-                        aria-label={t("members_page.select_all")}
-                        checked={allVisibleSelected}
-                        onCheckedChange={(on) => visible.forEach((m) => toggle(m.studentId, on))}
-                      />
-                    </TableHead>
-                  )}
-                  <TableHead>
-                    <T k="name" />
-                  </TableHead>
-                  <TableHead>
-                    <T k="student_id" />
-                  </TableHead>
-                  <TableHead>
-                    <T k="today" />
-                  </TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">
-                    <T k="members_page.registered_on" />
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visible.map((m) => (
-                  <TableRow key={m.studentId} data-state={selected.has(m.studentId) && "selected"}>
-                    {isManager && (
-                      <TableCell>
-                        <Checkbox
-                          aria-label={t("members_page.select_member", { name: m.name })}
-                          checked={selected.has(m.studentId)}
-                          onCheckedChange={(on) => toggle(m.studentId, on)}
-                        />
-                      </TableCell>
-                    )}
-                    <TableCell className="font-medium">{m.name}</TableCell>
-                    <TableCell className="text-muted-foreground tabular-nums">
-                      {m.studentId}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">
-                      {presentAt.has(m.studentId) ? (
-                        <span className="flex items-center gap-1.5">
-                          <span className="size-1.5 bg-brand" aria-hidden />
-                          <T k="present_at" values={{ time: clock(presentAt.get(m.studentId)!) }} />
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
-                      {new Date(m.createdAt).toLocaleDateString(DATE_LOCALE[locale])}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+        {body}
       </Panel>
 
       {isManager && (
-        <RegisterDialog open={registering} onOpenChange={setRegistering} existingIds={ids} />
+        <>
+          <RegisterDialog open={registering} onOpenChange={setRegistering} existingIds={ids} />
+          <DeleteMembersDialog
+            open={confirming}
+            onOpenChange={setConfirming}
+            studentIds={selected}
+            onDeleted={() => setSelected(new Set())}
+          />
+        </>
       )}
-
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <T k="members_page.delete_title" values={{ n: selected.size }} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <T k="members_page.delete_description" />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <T k="cancel" />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={async () => {
-                try {
-                  await remove({ studentIds: [...selected] });
-                  toast.success(<T k="members_page.deleted" values={{ n: selected.size }} />);
-                  setSelected(new Set());
-                } catch (error) {
-                  toast.error(errorMessage(error));
-                }
-              }}
-            >
-              <T k="delete" />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
+  );
+}
+
+function EmptyState({ title, description }: { title: ReactNode; description: ReactNode }) {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+/** The member list. With `selected`, each row gets a checkbox for bulk deletion. */
+function MemberTable({
+  members,
+  presentAt,
+  selected,
+  onSelect,
+}: {
+  members: Member[];
+  presentAt: ReadonlyMap<string, number>;
+  selected: ReadonlySet<string> | undefined;
+  onSelect: (studentIds: string[], on: boolean) => void;
+}) {
+  const t = useTranslations("general");
+  const { locale } = useLocale();
+  return (
+    <div className="px-3 pb-2">
+      <Table aria-label={t("members_page.list")}>
+        <TableHeader>
+          <TableRow>
+            {selected && (
+              <TableHead className="w-10">
+                <Checkbox
+                  aria-label={t("members_page.select_all")}
+                  checked={members.every((m) => selected.has(m.studentId))}
+                  onCheckedChange={(on) =>
+                    onSelect(
+                      members.map((m) => m.studentId),
+                      on
+                    )
+                  }
+                />
+              </TableHead>
+            )}
+            <TableHead>
+              <T k="name" />
+            </TableHead>
+            <TableHead>
+              <T k="student_id" />
+            </TableHead>
+            <TableHead>
+              <T k="today" />
+            </TableHead>
+            <TableHead className="hidden text-right sm:table-cell">
+              <T k="members_page.registered_on" />
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {members.map((m) => (
+            <TableRow key={m.studentId} data-state={selected?.has(m.studentId) && "selected"}>
+              {selected && (
+                <TableCell>
+                  <Checkbox
+                    aria-label={t("members_page.select_member", { name: m.name })}
+                    checked={selected.has(m.studentId)}
+                    onCheckedChange={(on) => onSelect([m.studentId], on)}
+                  />
+                </TableCell>
+              )}
+              <TableCell className="font-medium">{m.name}</TableCell>
+              <TableCell className="text-muted-foreground tabular-nums">{m.studentId}</TableCell>
+              <TableCell className="whitespace-nowrap tabular-nums">
+                {presentAt.has(m.studentId) ? (
+                  <span className="flex items-center gap-1.5">
+                    <PresentAt time={presentAt.get(m.studentId)} />
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
+              </TableCell>
+              <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
+                {new Date(m.createdAt).toLocaleDateString(DATE_LOCALE[locale])}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function DeleteMembersDialog({
+  open,
+  onOpenChange,
+  studentIds,
+  onDeleted,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  studentIds: ReadonlySet<string>;
+  onDeleted: () => void;
+}) {
+  const remove = useMutation(api.members.remove);
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            <T k="members_page.delete_title" values={{ n: studentIds.size }} />
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            <T k="members_page.delete_description" />
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>
+            <T k="cancel" />
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() =>
+              withErrorToast(async () => {
+                await remove({ studentIds: [...studentIds] });
+                toast.success(<T k="members_page.deleted" values={{ n: studentIds.size }} />);
+                onDeleted();
+              })
+            }
+          >
+            <T k="delete" />
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

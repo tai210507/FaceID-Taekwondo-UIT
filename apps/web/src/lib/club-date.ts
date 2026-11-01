@@ -1,7 +1,9 @@
 import { clubDate } from "@tku-face-id/backend/convex/lib/clubDate";
 import { useEffect, useState } from "react";
 
-/** Today's club date (Asia/Ho_Chi_Minh), re-read every 30 s so a session left open past midnight rolls over. */
+export const CLUB_TIME_ZONE = "Asia/Ho_Chi_Minh";
+
+/** Today's club date, re-read every 30 s so a session left open past midnight rolls over. */
 export function useClubDate() {
   const [date, setDate] = useState(clubDate);
   useEffect(() => {
@@ -10,3 +12,18 @@ export function useClubDate() {
   }, []);
   return date;
 }
+
+/** A timestamp as HH:MM on the club's clock. */
+export const clock = (time: number) =>
+  new Date(time).toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: CLUB_TIME_ZONE,
+  });
+
+/** The weekday name of a YYYY-MM-DD club date, in the given BCP 47 locale. */
+export const weekday = (date: string, dateLocale: string) =>
+  new Date(`${date}T12:00:00+07:00`).toLocaleDateString(dateLocale, {
+    weekday: "long",
+    timeZone: CLUB_TIME_ZONE,
+  });

@@ -27,3 +27,6 @@ export function openExternal(url: string) {
   if (send) send({ type: "open-external", url });
   else window.open(url, "_blank", "noopener,noreferrer");
 }
+
+export const spreadsheetUrl = (spreadsheetId: string) =>
+  `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
