@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { T } from "@/lib/i18n";
+import BrandMark from "@/components/brand";
 
 /** apps/desktop/src/bun/index.ts carries these out on the window. */
 type WindowAction = "minimize" | "toggle-maximize" | "close";
@@ -37,7 +38,7 @@ export function TitleBar() {
       onDoubleClick={(e) => e.target === e.currentTarget && send("toggle-maximize")}
     >
       <span className="pointer-events-none flex min-w-0 items-center gap-2 pl-3">
-        <img src="/logo.png" alt="" className="size-4 shrink-0 rounded-full bg-white" />
+        <BrandMark className="size-4 p-px!" />
         <span className="truncate font-medium">Taekwondo UIT</span>
         <span className="truncate text-muted-foreground">
           <T k="subtitle" />

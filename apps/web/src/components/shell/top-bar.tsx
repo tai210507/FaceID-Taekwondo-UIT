@@ -10,6 +10,7 @@ import { useSidebar } from "@/components/shell/sidebar-layout";
 import { UserMenu } from "@/components/shell/user-menu";
 import { T } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
+import BrandMark from "@/components/brand";
 
 export function TopBar() {
   const { collapsed, toggle } = useSidebar();
@@ -39,7 +40,7 @@ export function TopBar() {
 
       <span className="hidden h-4 w-px bg-border md:block" aria-hidden />
 
-      <img src="/logo.png" alt="TKU Logo" className="size-7 rounded-full bg-white md:hidden" />
+      <BrandMark className="md:hidden" />
       <p className="flex min-w-0 items-center gap-2 text-sm">
         <span className="hidden truncate text-muted-foreground sm:inline">Taekwondo UIT</span>
         <span className="hidden text-muted-foreground sm:inline" aria-hidden>
