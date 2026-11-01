@@ -53,6 +53,7 @@
   "camera": {
     "faces_in_view": "Faces in view",
     "in_use": "The camera is in use by another app.",
+    "model_load_failed": "Couldn't load the face recognition model. Check the connection and try again.",
     "not_found": "The chosen camera was not found. Check Settings.",
     "opening": "Opening camera...",
     "permission_denied": "Camera permission was not granted. Allow the camera and try again."

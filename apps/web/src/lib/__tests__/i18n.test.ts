@@ -8,8 +8,6 @@ import { LOCALES, MESSAGES, type Locale, type MessageKey } from "../i18n";
 const VIETNAMESE = /[À-ỹ]/u;
 const SRC = join(import.meta.dirname, "../..");
 const BACKEND = join(import.meta.dirname, "../../../../../packages/backend/convex");
-// The model-load error embeds the file name and HTTP status, so it is shown as thrown.
-const UNTRANSLATED = new Set(["Không tải được model AI "]);
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ""): [string, string][] =>
@@ -103,9 +101,7 @@ describe("messages", () => {
   });
 
   test("no Vietnamese text is left in the code outside the message files", () => {
-    const leftovers = sources
-      .flatMap(texts)
-      .filter((text) => VIETNAMESE.test(text) && !UNTRANSLATED.has(text));
+    const leftovers = sources.flatMap(texts).filter((text) => VIETNAMESE.test(text));
     expect(leftovers).toEqual([]);
   });
 });

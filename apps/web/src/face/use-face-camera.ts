@@ -11,8 +11,10 @@ export function loadFaceEngine(): Promise<FaceEngine> {
   engine ??= (async () => {
     const fetchModel = async (file: string) => {
       const response = await fetch(`${import.meta.env.BASE_URL}models/${file}`);
-      if (!response.ok)
-        throw new Error(`Không tải được model AI ${file} (HTTP ${response.status}).`);
+      if (!response.ok) {
+        console.error(`Failed to load model ${file} (HTTP ${response.status})`);
+        throw new Error("camera.model_load_failed");
+      }
       return new Uint8Array(await response.arrayBuffer());
     };
     const [yunet, sface] = await Promise.all([

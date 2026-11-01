@@ -53,6 +53,7 @@
   "camera": {
     "faces_in_view": "Khuôn mặt đang thấy",
     "in_use": "Camera đang được ứng dụng khác sử dụng.",
+    "model_load_failed": "Không tải được model AI. Kiểm tra kết nối và thử lại.",
     "not_found": "Không tìm thấy camera đã chọn. Kiểm tra trong Cài đặt.",
     "opening": "Đang mở camera...",
     "permission_denied": "Chưa được cấp quyền dùng camera. Cho phép camera rồi thử lại."
