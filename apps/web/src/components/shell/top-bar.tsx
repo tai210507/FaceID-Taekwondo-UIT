@@ -36,10 +36,12 @@ export function TopBar() {
         </TooltipTrigger>
         <TooltipContent side="bottom">{toggleLabel}</TooltipContent>
       </Tooltip>
+
       <span className="hidden h-4 w-px bg-border md:block" aria-hidden />
-      <img src="/logo.png" alt="" className="size-7 rounded-full bg-white md:hidden" />
+
+      <img src="/logo.png" alt="TKU Logo" className="size-7 rounded-full bg-white md:hidden" />
       <p className="flex min-w-0 items-center gap-2 text-sm">
-        <span className="hidden truncate text-muted-foreground sm:inline">CLB Taekwondo UIT</span>
+        <span className="hidden truncate text-muted-foreground sm:inline">Taekwondo UIT</span>
         <span className="hidden text-muted-foreground sm:inline" aria-hidden>
           /
         </span>
@@ -48,6 +50,7 @@ export function TopBar() {
           <T k={page.label} />
         </span>
       </p>
+
       <Button
         variant="ghost"
         size="icon"

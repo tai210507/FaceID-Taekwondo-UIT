@@ -94,24 +94,37 @@ jobs:
       - run: bun run build:stable
         working-directory: apps/desktop
 
-      # Electrobun only emits a zip on Windows; wrap it into a single exe and ship that instead.
-      - name: Pack the Windows installer into one exe
+      # Windows ships its own NSIS installer (folder choice, shortcuts, uninstaller) instead of Electrobun's bootstrapper.
+      - name: Build the Windows installer
         if: startsWith(matrix.platform, 'win-')
         shell: pwsh
-        working-directory: apps/desktop/artifacts
+        working-directory: apps/desktop
         run: |
           $makensis = (Get-Command makensis -ErrorAction SilentlyContinue)?.Source
           if (-not $makensis) {
             choco install nsis -y --no-progress
             $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           }
-          $zip = Get-Item "${{ matrix.platform }}-*-Setup.zip"
-          $app = $zip.BaseName -replace '^${{ matrix.platform }}-', '' -replace '-Setup$', ''
-          $src = Join-Path $env:RUNNER_TEMP 'installer-src'
-          Expand-Archive $zip $src
-          & $makensis /V2 "/DAPP=$app" "/DSRC=$src" "/DOUT=$($zip.FullName -replace '\.zip$', '.exe')" "$env:GITHUB_WORKSPACE\apps\desktop\installer\windows.nsi"
+          $app = [regex]::Match((Get-Content electrobun.config.ts -Raw), 'name: "([^"]+)"').Groups[1].Value
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          # build/ holds only the launcher. The runtime ships inside the update tarball, so unpack that and bundle it.
+          $stage = Join-Path $env:RUNNER_TEMP 'app-stage'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          & "$env:SystemRoot\System32\tar.exe" -xf (Get-Item "artifacts\stable-${{ matrix.platform }}-*.tar.zst").FullName -C $stage
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Remove-Item $zip
+          $src = (Get-ChildItem $stage -Directory | Select-Object -First 1).FullName
+          # The exes ship with empty version info, so Task Manager would show "cottontail". Name them after the app.
+          $rcedit = Join-Path $env:RUNNER_TEMP 'rcedit-x64.exe'
+          Invoke-WebRequest "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile $rcedit
+          foreach ($exe in 'launcher.exe', 'cottontail.exe') {
+            & $rcedit "$src\bin\$exe" --set-version-string FileDescription $app --set-version-string ProductName $app --set-version-string CompanyName "Taekwondo UIT" --set-version-string OriginalFilename $exe --set-file-version $version --set-product-version $version
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          # Drop Electrobun's own bootstrapper so only our installer is uploaded.
+          Remove-Item "artifacts\${{ matrix.platform }}-*-Setup.*" -ErrorAction SilentlyContinue
+          $out = Join-Path $PWD "artifacts\${{ matrix.platform }}-Taekwondo-UIT-Face-ID-Setup.exe"
+          & $makensis /V2 "/DAPP=$app" "/DVERSION=$version" "/DSRC=$src" "/DICON=$PWD\assets\icon.ico" "/DSIDEBAR=$PWD\installer\welcome.bmp" "/DHEADER=$PWD\installer\header.bmp" "/DOUT=$out" installer\windows.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       # Only "<platform>-" files: the "stable-" auto-update files are not shipped yet.
       - name: Upload installer to the release

@@ -5,7 +5,8 @@ const webBuildDir = "../web/dist";
 
 export default {
   app: {
-    name: "taekwondo-uit-faceid",
+    name: "Taekwondo UIT Face ID",
+    description: "Face ID attendance for the Taekwondo UIT club.",
     identifier: "vn.taekwondouit.faceid",
     version,
   },
@@ -28,11 +29,13 @@ export default {
     linux: {
       bundleCEF: true,
       defaultRenderer: "cef",
+      icon: "assets/icon.png",
     },
     win: {
       bundleCEF: false,
       defaultRenderer: "native",
       autoGrantPermissions: ["camera"],
+      icon: "assets/icon.ico",
     },
   },
 } satisfies ElectrobunConfig;

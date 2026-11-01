@@ -26,7 +26,7 @@ const schema = z.object({
 });
 
 /** The column every row shares, so its side borders run as two unbroken rails down the page. */
-const COLUMN = "mx-auto w-full max-w-[24rem] border-x border-border/80";
+const COLUMN = "mx-auto w-full max-w-lg border-x border-border/80";
 
 function LoginPage() {
   const { isAuthenticated } = useConvexAuth();

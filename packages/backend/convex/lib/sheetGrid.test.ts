@@ -25,7 +25,7 @@ const layout: SheetLayout = {
 
 // Rows 1-4 are the club's title block; row 5 holds dates from column C; people start at row 6.
 const grid = [
-  ["CLB Taekwondo UIT"],
+  ["Taekwondo UIT"],
   [],
   [],
   [],

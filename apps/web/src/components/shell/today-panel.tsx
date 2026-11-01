@@ -52,7 +52,7 @@ export function TodayPanel() {
           />
         </span>
       </Link>
-      <div className="border-t px-3 pt-2.5 pb-3">
+      <div className="border-t truncate px-3 pt-2.5 pb-3">
         <h3 className="mb-1.5 text-xs text-muted-foreground">
           <T k="shell.just_arrived" />
         </h3>

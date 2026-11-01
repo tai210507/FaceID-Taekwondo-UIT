@@ -189,7 +189,7 @@ function CommandFrame({ children }: { children: ReactNode }) {
       loop
       value={selected}
       onValueChange={setSelected}
-      className="bg-muted/50 gap-2 dark:bg-popover"
+      className="bg-muted/50 gap-1.5 dark:bg-popover"
     >
       {children}
       <footer className="flex items-center justify-end gap-2 p-1 text-xs font-medium">

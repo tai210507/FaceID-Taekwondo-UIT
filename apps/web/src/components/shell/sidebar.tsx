@@ -67,7 +67,7 @@ function SearchButton() {
         aria-label={collapsed ? t("search") : undefined}
         aria-keyshortcuts="Control+K Meta+K"
         className={cn(
-          "group relative h-9 w-full gap-2 border-border/70 text-xs font-normal text-muted-foreground",
+          "group relative h-9 w-full gap-2 active:not-aria-[haspopup]:scale-none text-xs font-normal text-muted-foreground",
           collapsed ? "px-0" : "justify-start px-2.5"
         )}
       >
@@ -76,7 +76,7 @@ function SearchButton() {
         {!collapsed && (
           <>
             <T k="search" />
-            <Kbd className="ml-auto bg-transparent text-[11px]">{SHORTCUT}</Kbd>
+            <Kbd className="ml-auto text-xs">{SHORTCUT}</Kbd>
           </>
         )}
       </Button>
@@ -105,7 +105,7 @@ function SidebarNav() {
             activeOptions={{ exact: true, includeSearch: false }}
             className={NAV_LINK}
           >
-            <Icon className="size-[18px] shrink-0" strokeWidth={1.75} />
+            <Icon className="size-4.5 shrink-0" strokeWidth={1.75} />
             {!collapsed && (
               <>
                 <T k={label} />
@@ -121,7 +121,6 @@ function SidebarNav() {
   );
 }
 
-/** Where today's marks go, and whether any failed to get there. */
 function SheetStatus() {
   const sheet = useQuery(api.sheets.current);
   const today = useTodayAttendance();
@@ -173,7 +172,6 @@ function SheetStatus() {
   );
 }
 
-/** Which build is running, so a reported problem can be matched to a commit. */
 function BuildVersion() {
   const { collapsed } = useSidebar();
   const label = useTranslations("general")("shell.build_version", { build: __BUILD__ });
@@ -183,8 +181,8 @@ function BuildVersion() {
         tabIndex={collapsed ? 0 : undefined}
         aria-label={collapsed ? label : undefined}
         className={cn(
-          "flex h-9 shrink-0 items-center gap-2.5 border-t px-3 text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
-          collapsed && "justify-center px-0"
+          "flex h-9 shrink-0 items-center gap-2.5 border-t text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          collapsed ? "justify-center px-0" : "px-3"
         )}
       >
         <GitCommitHorizontal className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
