@@ -24,7 +24,7 @@ export default defineConfig(({ command }) => ({
   resolve: {
     tsconfigPaths: true,
     // The "/wasm" entry has no Node build, so tests run the engine on the Node one.
-    alias: process.env.VITEST ? { "onnxruntime-web/wasm": "onnxruntime-web" } : {},
+    alias: process.env.VITEST ? [{ find: "onnxruntime-web/wasm", replacement: "onnxruntime-web" }] : [],
   },
   optimizeDeps: {
     exclude: ["onnxruntime-web"],
