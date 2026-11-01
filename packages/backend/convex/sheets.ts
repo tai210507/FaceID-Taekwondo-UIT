@@ -32,11 +32,8 @@ import { requireStaff, type Staff } from "./staff";
 //   SHEET_NAME_COLUMN, SHEET_ID_COLUMN, SHEET_PERSON_START_ROW, SHEET_DATE_HEADER_ROW, SHEET_DATE_START_COLUMN
 
 const LOCK_MS = 70_000;
-const MAX_ATTEMPTS = 5;
 
 class RetryableError extends Error {}
-// Another device holds the lease. Not a failure: retry soon without spending an attempt.
-class SheetBusy extends RetryableError {}
 
 function layout(): SheetLayout {
   const env = (name: string, fallback: string) => process.env[name] || fallback;
@@ -241,7 +238,7 @@ async function ensureDateColumn(
 async function withSheetLock<T>(ctx: ActionCtx, run: () => Promise<T>): Promise<T> {
   const owner = crypto.randomUUID();
   if (!(await ctx.runMutation(internal.sheets.takeLock, { owner })))
-    throw new SheetBusy("Google Sheet đang bận, thử lại sau vài giây.");
+    throw new RetryableError("Google Sheet đang bận, thử lại sau vài giây.");
   try {
     return await run();
   } finally {
@@ -263,7 +260,6 @@ export const writeAttendance = internalAction({
   handler: async (ctx, { id }: { id: Id<"attendance"> }) => {
     const row = await ctx.runQuery(internal.attendance.get, { id });
     if (!row || row.sheet.status !== "pending") return;
-    let attempts = row.sheet.attempts;
     try {
       const settings = await configuredSheet(ctx);
       const l = layout();
@@ -281,24 +277,23 @@ export const writeAttendance = internalAction({
       });
       await ctx.runMutation(internal.attendance.setSheetStatus, { id, sheet: outcome });
     } catch (error) {
-      if (error instanceof SheetBusy) {
-        await ctx.scheduler.runAfter(1000 + Math.random() * 2000, internal.sheets.writeAttendance, {
+      if (error instanceof SheetRuleError) {
+        await ctx.runMutation(internal.attendance.setSheetStatus, {
           id,
+          sheet: { status: "failed", error: describe(error) },
         });
         return;
       }
-      attempts++;
-      const retry = error instanceof RetryableError && attempts < MAX_ATTEMPTS;
-      await ctx.runMutation(internal.attendance.setSheetStatus, {
-        id,
-        sheet: retry
-          ? { status: "pending", attempts, lastError: describe(error) }
-          : { status: "failed", error: describe(error) },
-      });
-      if (retry)
-        await ctx.scheduler.runAfter(attempts * 15_000, internal.sheets.writeAttendance, { id });
-      else if (!(error instanceof SheetRuleError) && !(error instanceof RetryableError))
-        throw error;
+      if (error instanceof RetryableError)
+        await ctx.runMutation(internal.attendance.setSheetStatus, {
+          id,
+          sheet: {
+            status: "pending",
+            attempts: row.sheet.attempts + 1,
+            lastError: describe(error),
+          },
+        });
+      throw error;
     }
   },
 });
