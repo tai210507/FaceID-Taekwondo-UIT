@@ -94,6 +94,25 @@ jobs:
       - run: bun run build:stable
         working-directory: apps/desktop
 
+      # Electrobun only emits a zip on Windows; wrap it into a single exe and ship that instead.
+      - name: Pack the Windows installer into one exe
+        if: startsWith(matrix.platform, 'win-')
+        shell: pwsh
+        working-directory: apps/desktop/artifacts
+        run: |
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue)?.Source
+          if (-not $makensis) {
+            choco install nsis -y --no-progress
+            $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          }
+          $zip = Get-Item "${{ matrix.platform }}-*-Setup.zip"
+          $app = $zip.BaseName -replace '^${{ matrix.platform }}-', '' -replace '-Setup$', ''
+          $src = Join-Path $env:RUNNER_TEMP 'installer-src'
+          Expand-Archive $zip $src
+          & $makensis /V2 "/DAPP=$app" "/DSRC=$src" "/DOUT=$($zip.FullName -replace '\.zip$', '.exe')" "$env:GITHUB_WORKSPACE\apps\desktop\installer\windows.nsi"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Remove-Item $zip
+
       # Only "<platform>-" files: the "stable-" auto-update files are not shipped yet.
       - name: Upload installer to the release
         shell: bash

@@ -25,7 +25,6 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-/** The signed-in account: the sidebar's last row, or just the avatar on phones and in the collapsed rail. */
 export function UserMenu({ compact }: { compact: boolean }) {
   const me = useStaff();
   const t = useTranslations("general");
