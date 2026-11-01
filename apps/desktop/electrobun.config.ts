@@ -29,9 +29,11 @@ export default {
       bundleCEF: true,
       defaultRenderer: "cef",
     },
+    // WebView2 is Chromium and ships with Windows 10/11; bundling CEF added ~770 MB unpacked because Electrobun ships two copies.
     win: {
-      bundleCEF: true,
-      defaultRenderer: "cef",
+      bundleCEF: false,
+      defaultRenderer: "native",
+      autoGrantPermissions: ["camera"],
     },
   },
 } satisfies ElectrobunConfig;
