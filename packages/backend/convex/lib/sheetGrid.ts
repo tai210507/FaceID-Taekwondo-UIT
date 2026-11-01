@@ -170,7 +170,7 @@ export function parseSpreadsheetId(input: string): string {
   const value = input.trim();
   const id =
     value.match(
-      /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,150})(?:[/?#].*)?$/
+      /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,150})(?:[/?#].*)?$/
     )?.[1] ?? value;
   if (!/^[A-Za-z0-9_-]{20,150}$/.test(id)) throw new SheetRuleError("errors.sheet.invalid_link");
   return id;
