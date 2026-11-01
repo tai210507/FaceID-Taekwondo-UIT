@@ -1,6 +1,6 @@
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import { Button } from "@tku-face-id/ui/components/button";
-import { Checkbox } from "@tku-face-id/ui/components/checkbox";
+import { api } from "@workspace/backend/convex/_generated/api";
+import { Button } from "@workspace/ui/components/button";
+import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -8,9 +8,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@tku-face-id/ui/components/dialog";
-import { Input } from "@tku-face-id/ui/components/input";
-import { Label } from "@tku-face-id/ui/components/label";
+} from "@workspace/ui/components/dialog";
+import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
 import { useAction, useMutation } from "convex/react";
 import { Camera } from "lucide-react";
 import { useRef, useState } from "react";

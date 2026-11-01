@@ -5,7 +5,7 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@tku-face-id/ui/components/input-group";
+} from "@workspace/ui/components/input-group";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import * as React from "react";
 

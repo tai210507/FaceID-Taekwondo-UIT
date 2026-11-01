@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import { Skeleton } from "@tku-face-id/ui/components/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@tku-face-id/ui/components/tooltip";
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { api } from "@workspace/backend/convex/_generated/api";
+import { Skeleton } from "@workspace/ui/components/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
+import { cn } from "@workspace/ui/lib/utils";
 import { useQuery } from "convex/react";
 import { useTranslations } from "use-intl";
 

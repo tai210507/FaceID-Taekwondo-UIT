@@ -8,5 +8,5 @@
   "baseBranch": "canary",
   "updateInternalDependencies": "patch",
   "privatePackages": { "version": true, "tag": true },
-  "ignore": ["web", "@tku-face-id/backend", "@tku-face-id/ui", "@tku-face-id/config"]
+  "ignore": ["@workspace/backend", "@workspace/ui", "@workspace/config"]
 }

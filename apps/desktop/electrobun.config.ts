@@ -30,8 +30,9 @@ export default {
       defaultRenderer: "cef",
     },
     win: {
-      bundleCEF: true,
-      defaultRenderer: "cef",
+      bundleCEF: false,
+      defaultRenderer: "native",
+      autoGrantPermissions: ["camera"],
     },
   },
 } satisfies ElectrobunConfig;

@@ -1,4 +1,4 @@
-import { Button } from "@tku-face-id/ui/components/button";
+import { Button } from "@workspace/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,8 +7,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@tku-face-id/ui/components/dropdown-menu";
-import { cn } from "@tku-face-id/ui/lib/utils";
+} from "@workspace/ui/components/dropdown-menu";
+import { cn } from "@workspace/ui/lib/utils";
 import { EllipsisVertical, LogOut } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -25,7 +25,6 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-/** The signed-in account: the sidebar's last row, or just the avatar on phones and in the collapsed rail. */
 export function UserMenu({ compact }: { compact: boolean }) {
   const me = useStaff();
   const t = useTranslations("general");

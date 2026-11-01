@@ -1,10 +1,10 @@
 import { useForm } from "@tanstack/react-form";
 import { Navigate, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Button } from "@tku-face-id/ui/components/button";
-import { Input } from "@tku-face-id/ui/components/input";
-import { Label } from "@tku-face-id/ui/components/label";
-import { PasswordInput } from "@tku-face-id/ui/components/password-input";
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { Button } from "@workspace/ui/components/button";
+import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
+import { PasswordInput } from "@workspace/ui/components/password-input";
+import { cn } from "@workspace/ui/lib/utils";
 import { useConvexAuth } from "convex/react";
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { toast } from "sonner";

@@ -1,4 +1,4 @@
-import { ToggleGroup, ToggleGroupItem } from "@tku-face-id/ui/components/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@workspace/ui/components/toggle-group";
 import type { ReactNode } from "react";
 
 /** A row of mutually exclusive toggle buttons, each with an optional count. */

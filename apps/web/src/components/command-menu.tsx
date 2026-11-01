@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { api } from "@tku-face-id/backend/convex/_generated/api";
+import { api } from "@workspace/backend/convex/_generated/api";
 import {
   Command,
   CommandDialog,
@@ -8,8 +8,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@tku-face-id/ui/components/command";
-import { Kbd } from "@tku-face-id/ui/components/kbd";
+} from "@workspace/ui/components/command";
+import { Kbd } from "@workspace/ui/components/kbd";
 import { useQuery } from "convex/react";
 import { CornerDownLeft, ExternalLink, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
 import { useTheme } from "next-themes";

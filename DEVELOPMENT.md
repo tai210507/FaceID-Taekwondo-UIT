@@ -136,7 +136,7 @@ The legacy embeddings work as they are. The TypeScript pipeline matches OpenCV's
 ## Test
 
 - `bun run --filter web test` runs the face pipeline, matcher, and attendance tracker tests. The OpenCV parity test runs only when `.verify/parity/reference.json` exists. To create that file, run `apps/web/src/face/parity/make_reference.py`.
-- `bun run --filter @tku-face-id/backend test` runs the Google Sheet rule tests and the Convex function tests (attendance marking, the Sheet lease, Sheet settings).
+- `bun run --filter @workspace/backend test` runs the Google Sheet rule tests and the Convex function tests (attendance marking, the Sheet lease, Sheet settings).
 - The `.claude/skills/verify-tku-face-id` skill starts a local Convex backend and the web app. It drives sign-in, registration, and attendance in a real browser with a fake camera.
 
 ## Release a version
@@ -166,7 +166,7 @@ bunx --bun shadcn@latest add accordion dialog popover sheet table -c packages/ui
 Import them from the package:
 
 ```tsx
-import { Button } from "@tku-face-id/ui/components/button";
+import { Button } from "@workspace/ui/components/button";
 ```
 
 To add blocks that only the web app uses, run the shadcn CLI from `apps/web` instead.

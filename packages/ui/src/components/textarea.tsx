@@ -1,4 +1,4 @@
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {

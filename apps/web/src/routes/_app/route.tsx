@@ -1,7 +1,7 @@
 import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import { Button } from "@tku-face-id/ui/components/button";
-import { TooltipProvider } from "@tku-face-id/ui/components/tooltip";
+import { api } from "@workspace/backend/convex/_generated/api";
+import { Button } from "@workspace/ui/components/button";
+import { TooltipProvider } from "@workspace/ui/components/tooltip";
 import { useConvexAuth, useQuery } from "convex/react";
 
 import { CommandMenu } from "@/components/command-menu";

@@ -1,7 +1,7 @@
-import { api } from "@tku-face-id/backend/convex/_generated/api";
-import { Badge } from "@tku-face-id/ui/components/badge";
-import { Button } from "@tku-face-id/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@tku-face-id/ui/components/empty";
+import { api } from "@workspace/backend/convex/_generated/api";
+import { Badge } from "@workspace/ui/components/badge";
+import { Button } from "@workspace/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty";
 import {
   Table,
   TableBody,
@@ -9,8 +9,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@tku-face-id/ui/components/table";
-import { cn } from "@tku-face-id/ui/lib/utils";
+} from "@workspace/ui/components/table";
+import { cn } from "@workspace/ui/lib/utils";
 import { useMutation, useQuery } from "convex/react";
 import { RotateCw } from "lucide-react";
 import { useMemo, useState } from "react";

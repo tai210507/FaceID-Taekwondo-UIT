@@ -1,4 +1,4 @@
-import { cn } from "@tku-face-id/ui/lib/utils";
+import { cn } from "@workspace/ui/lib/utils";
 
 import { useTranslations } from "use-intl";
 

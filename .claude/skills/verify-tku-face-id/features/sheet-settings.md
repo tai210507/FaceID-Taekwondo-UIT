@@ -34,7 +34,7 @@ Preconditions for the credentialed path:
 - **Write.** Run the `face` journey. Today's `attendance` row goes from `Đang ghi` to `{ status: "written", cell: "<col><row>" }`, and a Sheets API read of that cell returns `1`.
 - **Idempotent.** Mark the same member again on the same day. No new row and no second write happen, and the cell still holds `1`. The retry button only exists on failed rows.
 
-Without credentials, the backend tests cover the write path. `sheetWrites.test.ts` runs `mark` through the real Workpool against a fake Google (`fetch` stubbed for the token and Sheets endpoints): a written cell, recovery from two 503s, failure after retries run out, and a rule error that fails without retry. `sheets.test.ts` covers the lock lease and settings versioning, and `lib/sheetGrid.test.ts` the pure rules. Run `vp run --filter @tku-face-id/backend test` from the repo root, or `bun run test` in `packages/backend`. Report these as stubbed, not as a live Google write.
+Without credentials, the backend tests cover the write path. `sheetWrites.test.ts` runs `mark` through the real Workpool against a fake Google (`fetch` stubbed for the token and Sheets endpoints): a written cell, recovery from two 503s, failure after retries run out, and a rule error that fails without retry. `sheets.test.ts` covers the lock lease and settings versioning, and `lib/sheetGrid.test.ts` the pure rules. Run `vp run --filter @workspace/backend test` from the repo root, or `bun run test` in `packages/backend`. Report these as stubbed, not as a live Google write.
 
 ## Gotchas
 

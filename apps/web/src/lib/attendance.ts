@@ -1,4 +1,4 @@
-import { api } from "@tku-face-id/backend/convex/_generated/api";
+import { api } from "@workspace/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useMemo } from "react";

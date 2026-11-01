@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { api } from "@tku-face-id/backend/convex/_generated/api";
+import { api } from "@workspace/backend/convex/_generated/api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,11 +9,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@tku-face-id/ui/components/alert-dialog";
-import { Button } from "@tku-face-id/ui/components/button";
-import { Checkbox } from "@tku-face-id/ui/components/checkbox";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@tku-face-id/ui/components/empty";
-import { Input } from "@tku-face-id/ui/components/input";
+} from "@workspace/ui/components/alert-dialog";
+import { Button } from "@workspace/ui/components/button";
+import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty";
+import { Input } from "@workspace/ui/components/input";
 import {
   Table,
   TableBody,
@@ -21,7 +21,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@tku-face-id/ui/components/table";
+} from "@workspace/ui/components/table";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ScanFace, Search, Trash2 } from "lucide-react";

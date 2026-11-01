@@ -1,4 +1,4 @@
-import { Skeleton } from "@tku-face-id/ui/components/skeleton";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import type { ReactNode } from "react";
 
 /** A page's title and one-line description, with its main action on the right. */
