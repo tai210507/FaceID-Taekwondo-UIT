@@ -13,6 +13,9 @@ export default {
   runtime: {
     exitOnLastWindowClosed: true,
   },
+  scripts: {
+    postBuild: "scripts/name-exes.ts",
+  },
   build: {
     mainProcess: "cottontail",
     cottontail: {

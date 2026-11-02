@@ -71,7 +71,10 @@ rim_w = max(4, BODY // 55)  # thick bright edge line
 inner = squircle_mask(BODY - 2 * rim_w)
 rim = mask.copy()
 rim.paste(0, (rim_w, rim_w), inner)
-rim = ImageChops.multiply(rim, vertical(BODY, (230,), (60,)).convert("L"))
+# Light hits the top-left and bottom-right corners and fades out toward the other two.
+diag = Image.new("L", (256, 256))
+diag.putdata([round(180 * (abs(x + y - 255) / 255) ** 1.5) for y in range(256) for x in range(256)])
+rim = ImageChops.multiply(rim, diag.resize((BODY, BODY), Image.BICUBIC))
 body.alpha_composite(Image.merge("RGBA", (*Image.new("RGB", (BODY, BODY), "white").split(), rim)))
 body.putalpha(ImageChops.multiply(body.getchannel("A"), mask))
 
