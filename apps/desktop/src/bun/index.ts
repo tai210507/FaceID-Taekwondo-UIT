@@ -1,3 +1,4 @@
+import { dlopen, FFIType, ptr } from "bun:ffi";
 import { join, normalize } from "node:path";
 
 import Electrobun, { BrowserWindow, PATHS, Updater, Utils } from "electrobun/main";
@@ -20,7 +21,7 @@ function serveBundle(): string {
     async fetch(request) {
       const path = normalize(decodeURIComponent(new URL(request.url).pathname)).replace(
         /^([/\\])+/,
-        ""
+        "",
       );
       const file = Bun.file(join(root, path));
       if (!path.startsWith("..") && path !== "" && (await file.exists())) return new Response(file);
@@ -49,6 +50,32 @@ const mainWindow = new BrowserWindow({
   frame: { width: 1280, height: 820, x: 120, y: 120 },
   titleBarStyle: process.platform === "darwin" ? "default" : "hiddenInset",
 });
+
+// Electrobun leaves the window without an icon, so the taskbar falls back to Windows' per-path icon cache,
+// which keeps showing an old icon after a rebuild. mainWindow.ptr is the HWND on Windows.
+if (process.platform === "win32" && mainWindow.ptr) {
+  const { symbols: user32 } = dlopen("user32.dll", {
+    LoadImageW: {
+      args: [FFIType.ptr, FFIType.ptr, FFIType.u32, FFIType.i32, FFIType.i32, FFIType.u32],
+      returns: FFIType.ptr,
+    },
+    SendMessageW: {
+      args: [FFIType.ptr, FFIType.u32, FFIType.u64, FFIType.ptr],
+      returns: FFIType.ptr,
+    },
+  });
+  const icoPath = Buffer.from(`${join(PATHS.RESOURCES_FOLDER, "app.ico")}\0`, "utf16le");
+  const IMAGE_ICON = 1,
+    LR_LOADFROMFILE = 0x10,
+    WM_SETICON = 0x80;
+  for (const [iconKind, size] of [
+    [1, 256],
+    [0, 32],
+  ] as const) {
+    const icon = user32.LoadImageW(null, ptr(icoPath), IMAGE_ICON, size, size, LR_LOADFROMFILE);
+    if (icon) user32.SendMessageW(mainWindow.ptr, WM_SETICON, iconKind, icon);
+  }
+}
 
 const WINDOW_ACTIONS: Record<string, () => unknown> = {
   minimize: () => mainWindow.minimize(),

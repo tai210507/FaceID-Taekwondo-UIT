@@ -113,13 +113,6 @@ jobs:
           & "$env:SystemRoot\System32\tar.exe" -xf (Get-Item "artifacts\stable-${{ matrix.platform }}-*.tar.zst").FullName -C $stage
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $src = (Get-ChildItem $stage -Directory | Select-Object -First 1).FullName
-          # The exes ship with empty version info, so Task Manager would show "cottontail". Name them after the app.
-          $rcedit = Join-Path $env:RUNNER_TEMP 'rcedit-x64.exe'
-          Invoke-WebRequest "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile $rcedit
-          foreach ($exe in 'launcher.exe', 'cottontail.exe') {
-            & $rcedit "$src\bin\$exe" --set-version-string FileDescription $app --set-version-string ProductName $app --set-version-string CompanyName "Taekwondo UIT" --set-version-string OriginalFilename $exe --set-file-version $version --set-product-version $version
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
           # Drop Electrobun's own bootstrapper so only our installer is uploaded.
           Remove-Item "artifacts\${{ matrix.platform }}-*-Setup.*" -ErrorAction SilentlyContinue
           $out = Join-Path $PWD "artifacts\${{ matrix.platform }}-Taekwondo-UIT-Face-ID-Setup.exe"

@@ -13,6 +13,9 @@ export default {
   runtime: {
     exitOnLastWindowClosed: true,
   },
+  scripts: {
+    postBuild: "scripts/name-exes.ts",
+  },
   build: {
     mainProcess: "cottontail",
     cottontail: {
@@ -25,6 +28,7 @@ export default {
     mac: {
       bundleCEF: true,
       defaultRenderer: "cef",
+      icons: "assets/icon.iconset",
     },
     linux: {
       bundleCEF: true,

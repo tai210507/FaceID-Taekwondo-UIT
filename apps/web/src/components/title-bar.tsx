@@ -38,7 +38,7 @@ export function TitleBar() {
       onDoubleClick={(e) => e.target === e.currentTarget && send("toggle-maximize")}
     >
       <span className="pointer-events-none flex min-w-0 items-center gap-2 pl-3">
-        <BrandMark className="size-4 p-px!" />
+        <BrandMark className="size-4" />
         <span className="truncate font-medium">Taekwondo UIT</span>
         <span className="truncate text-muted-foreground">
           <T k="subtitle" />

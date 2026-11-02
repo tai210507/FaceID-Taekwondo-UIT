@@ -23,6 +23,7 @@
   "scripts": {
     "dev": "vp run -r --parallel dev",
     "build": "vp run --filter faceid build",
+    "start": "vp run --filter faceid start",
     "check-types": "vp run -r check-types",
     "check": "oxlint && oxfmt --write",
     "lint": "vp lint",
@@ -44,8 +45,8 @@
   "devDependencies": {
     "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
-    "@workspace/config": "workspace:*",
     "@types/node": "^26.4.1",
+    "@workspace/config": "workspace:*",
     "oxfmt": "^0.74.0",
     "oxlint": "^1.87.0",
     "playwright": "^1.64.1",
