@@ -1,6 +1,6 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/graph.svg?title=TKU+Face+ID&subtitle=Face+ID+attendance+for+CLB+Taekwondo+UIT&logo=lu:ScanFace&width=1200&height=300&mode=dark" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/graph.svg?title=TKU+Face+ID&subtitle=Face+ID+attendance+for+Taekwondo+UIT+club&logo=lu:ScanFace&width=1200&height=300&mode=dark" />
     <img width="100%" alt="TKU Face ID" src="https://shieldcn.dev/header/graph.svg?title=TKU+Face+ID&subtitle=Face+ID+attendance+for+Taekwondo+UIT+club&logo=lu:ScanFace&width=1200&height=300&mode=light" />
   </picture>
 </p>
@@ -12,7 +12,7 @@
 [![Tailwind CSS](https://shieldcn.dev/badge/Tailwind_CSS-38BDF8.svg?size=xs&logo=tailwindcss&logoColor=white&variant=branded)](https://tailwindcss.com)
 [![shadcn/ui](https://shieldcn.dev/badge/shadcn%2Fui-000000.svg?size=xs&logo=shadcnui&logoColor=white&variant=branded)](https://ui.shadcn.com)
 [![Convex](https://shieldcn.dev/badge/Convex-EE342F.svg?size=xs&logo=convex&logoColor=white&variant=branded)](https://convex.dev)
-[![Electrobun](.github/assets/electrobun-badge.svg)](https://electrobun.dev)
+[![Electrobun](https://assets.giabao.dev/badges/electrobun-badge.svg?t=1793589789)](https://electrobun.dev)
 
 </div>
 
