@@ -49,7 +49,7 @@ function AppLayout() {
 function NoAccess({ username }: { username: string }) {
   return (
     <main className="flex min-h-full flex-col items-center justify-center gap-4 p-6 text-center">
-      <BrandMark className="size-12 p-1.25" />
+      <BrandMark className="size-12" />
       <h1 className="text-xl font-semibold">
         <T k="shell.no_access_title" />
       </h1>
