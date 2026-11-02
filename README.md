@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/graph.svg?title=TKU+Face+ID&subtitle=Face+ID+attendance+for+Taekwondo+UIT+club&logo=lu:ScanFace&width=1200&height=300&mode=dark" />
-    <img width="100%" alt="TKU Face ID" src="https://shieldcn.dev/header/graph.svg?title=TKU+Face+ID&subtitle=Face+ID+attendance+for+Taekwondo+UIT+club&logo=lu:ScanFace&width=1200&height=300&mode=light" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/graph.svg?title=TKU+Face+ID&subtitle=Face+ID+attendance+for+Taekwondo+UIT+club&logo=https%3A%2F%2Fassets.giabao.dev%2Ftku-face-id%2Flogo.png&width=1200&height=300&mode=dark" />
+    <img width="100%" alt="TKU Face ID" src="https://shieldcn.dev/header/graph.svg?title=TKU+Face+ID&subtitle=Face+ID+attendance+for+Taekwondo+UIT+club&logo=https%3A%2F%2Fassets.giabao.dev%2Ftku-face-id%2Flogo.png&width=1200&height=300&mode=light" />
   </picture>
 </p>
 
