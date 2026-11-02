@@ -25,6 +25,7 @@ export default {
     mac: {
       bundleCEF: true,
       defaultRenderer: "cef",
+      icons: "assets/icon.iconset",
     },
     linux: {
       bundleCEF: true,
