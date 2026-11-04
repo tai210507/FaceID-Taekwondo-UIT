@@ -25,16 +25,15 @@ export function LanguageSwitcher() {
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const label = useTranslations("general")(
-    resolvedTheme === "dark" ? "shell.switch_to_light" : "shell.switch_to_dark"
+    resolvedTheme === "dark" ? "shell.toggle_light" : "shell.toggle_dark"
   );
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground"
+            variant="outline"
+            size="icon"
             aria-label={label}
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
           />
