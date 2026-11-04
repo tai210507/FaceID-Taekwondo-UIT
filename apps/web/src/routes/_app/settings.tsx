@@ -91,7 +91,7 @@ function SheetCard() {
               )
             }
           >
-            <PlugZap className="size-4" />
+            <PlugZap data-icon="inline-start" />
             <T k={checking ? "checking_ellipsis" : "settings_page.test_connection"} />
           </Button>
           {sheet && (
@@ -102,7 +102,7 @@ function SheetCard() {
                 <a href={spreadsheetUrl(sheet.spreadsheetId)} target="_blank" rel="noreferrer" />
               }
             >
-              <ExternalLink className="size-4" />
+              <ExternalLink data-icon="inline-start" />
               <T k="open_sheet" />
             </Button>
           )}

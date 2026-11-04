@@ -19,7 +19,7 @@ export function Segmented<Id extends string>({
       size="sm"
       spacing={0}
       value={[value]}
-      className="bg-popover p-1 border"
+      className="outline-shadow bg-popover p-1 border"
       onValueChange={(next) => next[0] && onChange(next[0] as Id)}
     >
       {options.map((option) => (

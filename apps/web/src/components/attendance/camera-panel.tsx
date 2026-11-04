@@ -75,14 +75,14 @@ export function CameraPanel() {
               {live && (
                 <span className="flex items-center gap-1.5 text-xs text-brand">
                   <span
-                    className="size-1.5 animate-pulse bg-current motion-reduce:animate-none"
+                    className="size-1.5 animate-pulse rounded-full bg-current motion-reduce:animate-none"
                     aria-hidden
                   />
                   <T k="attendance_page.live" />
                 </span>
               )}
               <Button variant="outline" onClick={() => setActive(false)}>
-                <Square />
+                <Square data-icon="inline-start" />
                 <T k="attendance_page.stop" />
               </Button>
             </div>
