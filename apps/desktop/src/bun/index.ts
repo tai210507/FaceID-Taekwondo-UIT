@@ -1,7 +1,8 @@
 import { dlopen, FFIType, ptr } from "bun:ffi";
 import { join, normalize } from "node:path";
 
-import Electrobun, { BrowserWindow, PATHS, Updater, Utils } from "electrobun/main";
+import Electrobun, { BrowserWindow, PATHS, Screen, Updater, Utils } from "electrobun/main";
+import type { Display } from "electrobun/main";
 
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth.ts.
@@ -21,7 +22,7 @@ function serveBundle(): string {
     async fetch(request) {
       const path = normalize(decodeURIComponent(new URL(request.url).pathname)).replace(
         /^([/\\])+/,
-        "",
+        ""
       );
       const file = Bun.file(join(root, path));
       if (!path.startsWith("..") && path !== "" && (await file.exists())) return new Response(file);
@@ -47,7 +48,7 @@ async function getMainViewUrl(): Promise<string> {
 const mainWindow = new BrowserWindow({
   title: "Taekwondo UIT – Face ID",
   url: await getMainViewUrl(),
-  frame: { width: 1280, height: 820, x: 120, y: 120 },
+  frame: { width: 1366, height: 820, x: 120, y: 120 },
   titleBarStyle: process.platform === "darwin" ? "default" : "hiddenInset",
 });
 
@@ -77,10 +78,64 @@ if (process.platform === "win32" && mainWindow.ptr) {
   }
 }
 
+const GWL_STYLE = -16;
+const WS_SYSMENU = 0x00080000n;
+const WS_MINIMIZEBOX = 0x00020000n;
+const WS_MAXIMIZEBOX = 0x00010000n;
+// SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
+const SWP_REFRESH_FRAME = 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020;
+const SW_MAXIMIZE = 3;
+const SW_MINIMIZE = 6;
+const SW_RESTORE = 9;
+
+const user32 =
+  process.platform === "win32"
+    ? dlopen("user32.dll", {
+        GetWindowLongPtrW: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.i64 },
+        SetWindowLongPtrW: { args: [FFIType.ptr, FFIType.i32, FFIType.i64], returns: FFIType.i64 },
+        SetWindowPos: {
+          args: [
+            FFIType.ptr,
+            FFIType.ptr,
+            FFIType.i32,
+            FFIType.i32,
+            FFIType.i32,
+            FFIType.i32,
+            FFIType.u32,
+          ],
+          returns: FFIType.i32,
+        },
+        ShowWindow: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
+        IsZoomed: { args: [FFIType.ptr], returns: FFIType.i32 },
+      }).symbols
+    : null;
+
+/** Call once after the window exists. Idempotent. */
+export function enableNativeCaptionStyles() {
+  if (!user32 || !mainWindow.ptr) return;
+  const style = user32.GetWindowLongPtrW(mainWindow.ptr, GWL_STYLE) as bigint;
+  user32.SetWindowLongPtrW(
+    mainWindow.ptr,
+    GWL_STYLE,
+    style | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
+  );
+  // Make Windows re-read the frame so the new style takes effect.
+  user32.SetWindowPos(mainWindow.ptr, null, 0, 0, 0, 0, SWP_REFRESH_FRAME);
+}
+
+function toggleMaximize() {
+  if (!user32 || !mainWindow.ptr) {
+    return mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
+  }
+  user32.ShowWindow(mainWindow.ptr, user32.IsZoomed(mainWindow.ptr) ? SW_RESTORE : SW_MAXIMIZE);
+}
+
 const WINDOW_ACTIONS: Record<string, () => unknown> = {
-  minimize: () => mainWindow.minimize(),
-  "toggle-maximize": () =>
-    mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize(),
+  minimize: () =>
+    user32 && mainWindow.ptr
+      ? user32.ShowWindow(mainWindow.ptr, SW_MINIMIZE)
+      : mainWindow.minimize(),
+  "toggle-maximize": toggleMaximize,
   close: () => mainWindow.close(),
 };
 
@@ -98,6 +153,7 @@ Electrobun.events.on("host-message", (event: { data: { detail: unknown } }) => {
 });
 
 mainWindow.webview.on("dom-ready", () => {
+  enableNativeCaptionStyles();
   const { width, height } = mainWindow.getSize();
   mainWindow.setSize(width, height - 1);
   mainWindow.setSize(width, height);

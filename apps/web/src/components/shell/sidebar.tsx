@@ -63,12 +63,12 @@ function SearchButton() {
   return (
     <RailTooltip label={<T k="shell.search_shortcut" values={{ shortcut: SHORTCUT }} />}>
       <Button
-        variant="outline"
+        variant="ghost"
         onClick={openCommandMenu}
         aria-label={collapsed ? t("search") : undefined}
         aria-keyshortcuts="Control+K Meta+K"
         className={cn(
-          "group relative h-9 w-full gap-2 active:not-aria-[haspopup]:scale-none text-xs font-normal text-muted-foreground",
+          "group relative h-9 w-full gap-2 border-border rounded-none active:not-aria-[haspopup]:scale-none text-xs font-normal text-muted-foreground",
           collapsed ? "px-0" : "justify-start px-2.5"
         )}
       >
