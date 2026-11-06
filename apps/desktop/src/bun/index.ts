@@ -3,7 +3,7 @@ import { join, normalize } from "node:path";
 
 import Electrobun, { BrowserWindow, PATHS, Updater, Utils } from "electrobun/main";
 
-import { startUpdates } from "./updates";
+import { startUpdates, type HostMessage } from "./updates";
 
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth.ts.
@@ -146,24 +146,26 @@ const WINDOW_ACTIONS: Record<string, () => unknown> = {
   close: () => mainWindow.close(),
 };
 
-const ACTIONS: Record<string, Record<string, () => unknown>> = {
+const ACTIONS: Record<string, Record<string, (message: HostMessage) => unknown>> = {
   window: WINDOW_ACTIONS,
   // apps/web/src/lib/updates.ts listens for this event.
-  update: await startUpdates((app, update) =>
+  update: await startUpdates((app, update, switching) =>
     mainWindow.webview.executeJavascript(
-      `window.dispatchEvent(new CustomEvent("faceid:updates", { detail: ${JSON.stringify({ app, update })} }))`
+      `window.dispatchEvent(new CustomEvent("faceid:updates", { detail: ${JSON.stringify({ app, update, switching })} }))`
     )
   ),
 };
 
 Electrobun.events.on("host-message", (event: { data: { detail: unknown } }) => {
-  const message = event.data.detail as { type?: unknown; url?: unknown; action?: unknown } | null;
+  const message = event.data.detail as
+    | (HostMessage & { type?: unknown; url?: unknown; action?: unknown })
+    | null;
   const actions =
     typeof message?.type === "string" && Object.hasOwn(ACTIONS, message.type)
       ? ACTIONS[message.type]
       : undefined;
   if (actions && typeof message?.action === "string" && Object.hasOwn(actions, message.action))
-    actions[message.action]?.();
+    actions[message.action]?.(message);
   if (message?.type !== "open-external" || typeof message.url !== "string") return;
   const url = URL.parse(message.url);
   if (url?.protocol === "https:") Utils.openExternal(url.href);
