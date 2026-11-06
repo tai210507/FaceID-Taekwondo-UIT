@@ -94,7 +94,7 @@ jobs:
       - run: bun run build:stable
         working-directory: apps/desktop
 
-      # Windows ships its own NSIS installer (folder choice, shortcuts, uninstaller) instead of Electrobun's bootstrapper.
+      # Windows ships its own NSIS installer (per-user, shortcuts, uninstaller) instead of Electrobun's bootstrapper.
       - name: Build the Windows installer
         if: startsWith(matrix.platform, 'win-')
         shell: pwsh
@@ -116,7 +116,7 @@ jobs:
           # Drop Electrobun's own bootstrapper so only our installer is uploaded.
           Remove-Item "artifacts\${{ matrix.platform }}-*-Setup.*" -ErrorAction SilentlyContinue
           $out = Join-Path $PWD "artifacts\${{ matrix.platform }}-Taekwondo-UIT-Face-ID-Setup.exe"
-          & $makensis /V2 "/DAPP=$app" "/DVERSION=$version" "/DSRC=$src" "/DICON=$PWD\assets\icon.ico" "/DSIDEBAR=$PWD\installer\welcome.bmp" "/DHEADER=$PWD\installer\header.bmp" "/DOUT=$out" installer\windows.nsi
+          & $makensis /V2 "/DAPP=$app" "/DVERSION=$version" "/DCHANNEL=stable" "/DSRC=$src" "/DICON=$PWD\assets\icon.ico" "/DSIDEBAR=$PWD\installer\welcome.bmp" "/DHEADER=$PWD\installer\header.bmp" "/DOUT=$out" installer\windows.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       # Only "<platform>-" files: the "stable-" auto-update files are not shipped yet.
