@@ -4,8 +4,8 @@
 Unicode true
 !include "MUI2.nsh"
 
-; On its first launch, Electrobun's launcher registers the app under these names, with a desktop and a Start menu shortcut.
-; Matching them keeps one shortcut and one Settings entry per channel.
+; Names for the shortcuts and the Settings entry. On its first launch, Electrobun's launcher registers the app under these names.
+; Matching them keeps one shortcut and one Settings entry per channel. The installer's own pages show only the app name.
 !if "${CHANNEL}" == "stable"
   !define PRODUCT "${APP}"
   !define OTHER_CHANNEL "canary"
@@ -27,19 +27,19 @@ Unicode true
 !define UNINSTALLER "faceid-uninstall.exe"
 !define CHANNEL_DIR "$LOCALAPPDATA\${IDENTIFIER}\${CHANNEL}"
 
-Name "${PRODUCT}"
+Name "${APP}"
 OutFile "${OUT}"
 ; Electrobun's updater refuses to update an app outside %LOCALAPPDATA%\<identifier>\<channel>.
 RequestExecutionLevel user
 InstallDir "${CHANNEL_DIR}\app"
 SetCompressor lzma
-BrandingText "${PRODUCT} ${VERSION}"
+BrandingText "${APP} ${VERSION}"
 
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "${PRODUCT}"
+VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"
 VIAddVersionKey "LegalCopyright" "© ${PUBLISHER}"
-VIAddVersionKey "FileDescription" "${PRODUCT} installer"
+VIAddVersionKey "FileDescription" "${APP} installer"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 
@@ -71,14 +71,14 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Vietnamese"
 
-LangString WelcomeTitle ${LANG_ENGLISH} "Welcome to ${PRODUCT}"
-LangString WelcomeTitle ${LANG_VIETNAMESE} "Chào mừng đến với ${PRODUCT}"
-LangString WelcomeText ${LANG_ENGLISH} "${PRODUCT} ${VERSION} marks club attendance by recognizing members' faces on the camera.$\r$\n$\r$\nThis wizard installs the app for your Windows account."
-LangString WelcomeText ${LANG_VIETNAMESE} "${PRODUCT} ${VERSION} điểm danh thành viên câu lạc bộ bằng cách nhận diện khuôn mặt qua camera.$\r$\n$\r$\nTrình cài đặt này cài ứng dụng cho tài khoản Windows của bạn."
-LangString RunApp ${LANG_ENGLISH} "Launch ${PRODUCT}"
-LangString RunApp ${LANG_VIETNAMESE} "Mở ${PRODUCT}"
-LangString CloseApp ${LANG_ENGLISH} "${PRODUCT} is running. Close it, then press Retry."
-LangString CloseApp ${LANG_VIETNAMESE} "${PRODUCT} đang chạy. Hãy đóng ứng dụng rồi nhấn Retry."
+LangString WelcomeTitle ${LANG_ENGLISH} "Welcome to ${APP}"
+LangString WelcomeTitle ${LANG_VIETNAMESE} "Chào mừng đến với ${APP}"
+LangString WelcomeText ${LANG_ENGLISH} "${APP} ${VERSION} marks club attendance by recognizing members' faces on the camera.$\r$\n$\r$\nThis wizard installs the app for your Windows account."
+LangString WelcomeText ${LANG_VIETNAMESE} "${APP} ${VERSION} điểm danh thành viên câu lạc bộ bằng cách nhận diện khuôn mặt qua camera.$\r$\n$\r$\nTrình cài đặt này cài ứng dụng cho tài khoản Windows của bạn."
+LangString RunApp ${LANG_ENGLISH} "Launch ${APP}"
+LangString RunApp ${LANG_VIETNAMESE} "Mở ${APP}"
+LangString CloseApp ${LANG_ENGLISH} "${APP} is running. Close it, then press Retry."
+LangString CloseApp ${LANG_VIETNAMESE} "${APP} đang chạy. Hãy đóng ứng dụng rồi nhấn Retry."
 
 Function .onInit
   !insertmacro MUI_LANGDLL_DISPLAY
