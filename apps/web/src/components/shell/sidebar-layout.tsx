@@ -12,25 +12,29 @@ export function useSidebar() {
   return sidebar;
 }
 
-/** The two-column shell, and the remembered choice of a full sidebar or a narrow icon rail. */
-export function SidebarLayout({ children }: { children: ReactNode }) {
+/** The remembered choice of a full sidebar or a narrow icon rail. It sits above the router outlet so the desktop title bar can toggle it. */
+export function SidebarProvider({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
   const toggle = () => {
     localStorage.setItem(COLLAPSED_KEY, collapsed ? "0" : "1");
     setCollapsed(!collapsed);
   };
+  return <SidebarContext value={{ collapsed, toggle }}>{children}</SidebarContext>;
+}
+
+/** The two-column shell. */
+export function SidebarLayout({ children }: { children: ReactNode }) {
+  const { collapsed } = useSidebar();
   return (
-    <SidebarContext value={{ collapsed, toggle }}>
-      {/* Only <main> scrolls, so the sidebar and top bar stay put and the scrollbar spans the content alone. */}
-      <div
-        className={cn(
-          "grid h-full overflow-hidden transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none",
-          collapsed ? "md:grid-cols-[3.5rem_1fr]" : "md:grid-cols-[15rem_1fr]"
-        )}
-      >
-        {children}
-      </div>
-    </SidebarContext>
+    // Only <main> scrolls, so the sidebar and top bar stay put and the scrollbar spans the content alone.
+    <div
+      className={cn(
+        "grid h-full overflow-hidden transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none",
+        collapsed ? "md:grid-cols-[3.5rem_1fr]" : "md:grid-cols-[15rem_1fr]"
+      )}
+    >
+      {children}
+    </div>
   );
 }
 
