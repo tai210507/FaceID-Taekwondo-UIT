@@ -1,8 +1,7 @@
 import { dlopen, FFIType, ptr } from "bun:ffi";
 import { join, normalize } from "node:path";
 
-import Electrobun, { BrowserWindow, PATHS, Screen, Updater, Utils } from "electrobun/main";
-import type { Display } from "electrobun/main";
+import Electrobun, { BrowserWindow, PATHS, Updater, Utils } from "electrobun/main";
 
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth.ts.
@@ -49,7 +48,10 @@ const mainWindow = new BrowserWindow({
   title: "Taekwondo UIT – Face ID",
   url: await getMainViewUrl(),
   frame: { width: 1366, height: 820, x: 120, y: 120 },
-  titleBarStyle: process.platform === "darwin" ? "default" : "hiddenInset",
+  titleBarStyle: "hiddenInset",
+  // An offset from AppKit's default (x 8, centered in a 28 pt bar). It puts the lights at x 16, centered in the web
+  // app's 40 px title bar. Ignored on Windows and Linux.
+  trafficLightOffset: { x: 8, y: 6 },
 });
 
 // Electrobun leaves the window without an icon, so the taskbar falls back to Windows' per-path icon cache,
