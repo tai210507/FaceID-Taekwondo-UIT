@@ -33,8 +33,8 @@ import { LOCALES, T, useLocale, type Locale, type MessageKey } from "@/lib/i18n"
 import { useStaff } from "@/lib/staff";
 
 const THEMES: { id: string; label: MessageKey; icon: LucideIcon }[] = [
-  { id: "light", label: "shell.theme_light", icon: MoonStar },
-  { id: "dark", label: "shell.theme_dark", icon: SunMedium },
+  { id: "light", label: "shell.theme_light", icon: SunMedium },
+  { id: "dark", label: "shell.theme_dark", icon: MoonStar },
   { id: "system", label: "shell.theme_system", icon: Monitor },
 ];
 
