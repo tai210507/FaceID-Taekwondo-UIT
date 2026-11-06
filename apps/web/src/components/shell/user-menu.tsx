@@ -16,6 +16,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import {
   EllipsisVertical,
+  Info,
   Languages,
   LogOut,
   Monitor,
@@ -26,11 +27,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { AboutDialog } from "@/components/about-dialog";
 import { authClient } from "@/lib/auth-client";
 import { LOCALES, T, useLocale, type Locale, type MessageKey } from "@/lib/i18n";
 import { useStaff } from "@/lib/staff";
+import { useUpdates } from "@/lib/updates";
 
 const THEMES: { id: string; label: MessageKey; icon: LucideIcon }[] = [
   { id: "light", label: "shell.theme_light", icon: SunMedium },
@@ -58,6 +62,9 @@ export function UserMenu({ compact }: { compact: boolean }) {
   const role = t(me.role);
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
+  // Only the desktop shell reports an installed version, so a browser has no About dialog.
+  const inApp = useUpdates() !== null;
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const avatar = (
     <span className="grid size-8 shrink-0 place-items-center bg-foreground text-xs font-semibold text-background">
@@ -80,7 +87,7 @@ export function UserMenu({ compact }: { compact: boolean }) {
             variant="ghost"
             aria-label={t("shell.account", { name: me.name, role })}
             className={cn(
-              "h-auto gap-2.5 font-normal",
+              "h-auto gap-2.5 font-normal rounded-none",
               compact ? "size-9 p-0" : "w-full p-2 data-popup-open:bg-muted"
             )}
           />
@@ -113,7 +120,7 @@ export function UserMenu({ compact }: { compact: boolean }) {
             <Moon className="hidden dark:block" />
             <T k="shell.appearance" />
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
+          <DropdownMenuSubContent className="min-w-36" alignOffset={0}>
             <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
               {THEMES.map(({ id, label, icon: Icon }) => (
                 <DropdownMenuRadioItem key={id} value={id}>
@@ -129,7 +136,7 @@ export function UserMenu({ compact }: { compact: boolean }) {
             <Languages />
             <T k="language" />
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
+          <DropdownMenuSubContent className="min-w-32" alignOffset={-32}>
             <DropdownMenuRadioGroup value={locale} onValueChange={(id) => setLocale(id as Locale)}>
               {LOCALES.map((id) => (
                 <DropdownMenuRadioItem key={id} value={id}>
@@ -139,12 +146,20 @@ export function UserMenu({ compact }: { compact: boolean }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        {inApp && (
+          <DropdownMenuItem onClick={() => setAboutOpen(true)}>
+            <Info />
+            <T k="updates.about" />
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => authClient.signOut()}>
           <LogOut />
           <T k="logout" />
         </DropdownMenuItem>
       </DropdownMenuContent>
+      {/* Not inside the popup, which unmounts when the menu closes. */}
+      {inApp && <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />}
     </DropdownMenu>
   );
 }
