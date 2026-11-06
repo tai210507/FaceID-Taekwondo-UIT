@@ -122,6 +122,8 @@ Section "Install"
   retry:
     ClearErrors
     Delete "$INSTDIR\bin\launcher.exe"
+    Delete "$INSTDIR\bin\bun.exe"
+    ; Installs from before the switch to Bun still run cottontail.exe.
     Delete "$INSTDIR\bin\cottontail.exe"
     IfErrors 0 done
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(CloseApp)" IDRETRY retry

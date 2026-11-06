@@ -20,8 +20,8 @@ export default {
     postBuild: "scripts/name-exes.ts",
   },
   build: {
-    mainProcess: "cottontail",
-    cottontail: {
+    mainProcess: "bun",
+    bun: {
       entrypoint: "src/bun/index.ts",
     },
     copy: {

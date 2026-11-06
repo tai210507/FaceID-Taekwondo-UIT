@@ -1,4 +1,4 @@
-// Electrobun ships the Windows exes with empty version info, so Task Manager shows "cottontail.exe".
+// Electrobun ships the Windows exes with empty version info, so Task Manager shows "bun.exe".
 // Runs as the postBuild hook, before Electrobun packs the build into the update tarball.
 import { rcedit } from "rcedit";
 
@@ -9,9 +9,9 @@ if (ELECTROBUN_OS === "win") {
     throw new Error("name-exes must run as Electrobun's postBuild hook");
   }
   const exes = await Array.fromAsync(
-    new Bun.Glob("*/bin/{launcher,cottontail}.exe").scan({ cwd: ELECTROBUN_BUILD_DIR, absolute: true })
+    new Bun.Glob("*/bin/{launcher,bun}.exe").scan({ cwd: ELECTROBUN_BUILD_DIR, absolute: true })
   );
-  if (exes.length !== 2) throw new Error(`Expected launcher.exe and cottontail.exe, found ${exes.length}`);
+  if (exes.length !== 2) throw new Error(`Expected launcher.exe and bun.exe, found ${exes.length}`);
   for (const exe of exes) {
     await rcedit(exe, {
       "version-string": {
