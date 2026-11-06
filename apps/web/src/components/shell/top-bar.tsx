@@ -5,7 +5,6 @@ import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { openCommandMenu } from "@/components/command-menu";
-import { LanguageSwitcher, ThemeToggle } from "@/components/preferences";
 import { useSidebar } from "@/components/shell/sidebar-layout";
 import { UserMenu } from "@/components/shell/user-menu";
 import { T } from "@/lib/i18n";
@@ -61,8 +60,6 @@ export function TopBar() {
       >
         <Search />
       </Button>
-      <LanguageSwitcher />
-      <ThemeToggle />
       <div className="md:hidden">
         <UserMenu compact />
       </div>
