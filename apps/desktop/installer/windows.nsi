@@ -1,5 +1,5 @@
 ﻿; Installs the built Electrobun app folder (bin + Resources) for the current user, in the folder Electrobun's updater expects.
-; makensis /DAPP=<display name> /DVERSION=<x.y.z> /DCHANNEL=<stable|canary> /DSRC=<app dir> /DICON=<icon.ico> /DSIDEBAR=<welcome.bmp> /DHEADER=<header.bmp> /DOUT=<exe path> windows.nsi
+; makensis /DAPP=<display name> /DVERSION=<x.y.z[-nightly.n]> /DFILE_VERSION=<a.b.c.d> /DCHANNEL=<stable|canary> /DSRC=<app dir> /DICON=<icon.ico> /DSIDEBAR=<welcome.bmp> /DHEADER=<header.bmp> /DOUT=<exe path> windows.nsi
 ; Keep this file UTF-8 with a BOM. Without the BOM, makensis reads the Vietnamese strings in the system code page.
 Unicode true
 !include "MUI2.nsh"
@@ -35,7 +35,7 @@ InstallDir "${CHANNEL_DIR}\app"
 SetCompressor lzma
 BrandingText "${APP} ${VERSION}"
 
-VIProductVersion "${VERSION}.0"
+VIProductVersion "${FILE_VERSION}"
 VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"
 VIAddVersionKey "LegalCopyright" "© ${PUBLISHER}"
