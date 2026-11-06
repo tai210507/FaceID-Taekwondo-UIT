@@ -1,25 +1,45 @@
-; Installs the built Electrobun app folder (bin + Resources) into a folder the user picks.
-; makensis /DAPP=<display name> /DVERSION=<x.y.z> /DSRC=<app dir> /DICON=<icon.ico> /DSIDEBAR=<welcome.bmp> /DHEADER=<header.bmp> /DOUT=<exe path> windows.nsi
+﻿; Installs the built Electrobun app folder (bin + Resources) for the current user, in the folder Electrobun's updater expects.
+; makensis /DAPP=<display name> /DVERSION=<x.y.z> /DCHANNEL=<stable|canary> /DSRC=<app dir> /DICON=<icon.ico> /DSIDEBAR=<welcome.bmp> /DHEADER=<header.bmp> /DOUT=<exe path> windows.nsi
+; Keep this file UTF-8 with a BOM. Without the BOM, makensis reads the Vietnamese strings in the system code page.
 Unicode true
 !include "MUI2.nsh"
 
-!define PUBLISHER "Taekwondo UIT"
-!define REGKEY "Software\vn.taekwondouit.faceid"
-!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\vn.taekwondouit.faceid"
+; On its first launch, Electrobun's launcher registers the app under these names, with a desktop and a Start menu shortcut.
+; Matching them keeps one shortcut and one Settings entry per channel.
+!if "${CHANNEL}" == "stable"
+  !define PRODUCT "${APP}"
+  !define OTHER_CHANNEL "canary"
+!else if "${CHANNEL}" == "canary"
+  !define PRODUCT "${APP} (Canary)"
+  !define OTHER_CHANNEL "stable"
+!else
+  !error "CHANNEL must be stable or canary"
+!endif
 
-Name "${APP}"
+!define PUBLISHER "Taekwondo UIT"
+!define IDENTIFIER "vn.taekwondouit.faceid"
+!define REGKEY "Software\${IDENTIFIER}\${CHANNEL}"
+!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${IDENTIFIER}.${CHANNEL}"
+!define OTHER_UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${IDENTIFIER}.${OTHER_CHANNEL}"
+; Versions up to 0.1.2 installed for all users under Program Files.
+!define LEGACY_UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${IDENTIFIER}"
+; Electrobun's updater runs the channel folder's "uninstall.exe" as its update helper, so ours needs another name.
+!define UNINSTALLER "faceid-uninstall.exe"
+!define CHANNEL_DIR "$LOCALAPPDATA\${IDENTIFIER}\${CHANNEL}"
+
+Name "${PRODUCT}"
 OutFile "${OUT}"
-; Program Files is the Windows default and needs admin. The app keeps its data in the user profile, so it runs from a read-only folder.
-RequestExecutionLevel admin
-InstallDir "$PROGRAMFILES64\${APP}"
-InstallDirRegKey HKLM "${REGKEY}" "InstallDir"
+; Electrobun's updater refuses to update an app outside %LOCALAPPDATA%\<identifier>\<channel>.
+RequestExecutionLevel user
+InstallDir "${CHANNEL_DIR}\app"
 SetCompressor lzma
-BrandingText "${APP} ${VERSION}"
+BrandingText "${PRODUCT} ${VERSION}"
 
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "${APP}"
+VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"
-VIAddVersionKey "FileDescription" "${APP} installer"
+VIAddVersionKey "LegalCopyright" "© ${PUBLISHER}"
+VIAddVersionKey "FileDescription" "${PRODUCT} installer"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 
@@ -33,21 +53,16 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "${SIDEBAR}"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "${SIDEBAR}"
 !define MUI_LANGDLL_ALLLANGUAGES
-!define MUI_LANGDLL_REGISTRY_ROOT HKLM
+!define MUI_LANGDLL_REGISTRY_ROOT HKCU
 !define MUI_LANGDLL_REGISTRY_KEY "${REGKEY}"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "Language"
 
 !define MUI_WELCOMEPAGE_TITLE "$(WelcomeTitle)"
 !define MUI_WELCOMEPAGE_TEXT "$(WelcomeText)"
 !insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\bin\launcher.exe"
-!define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
 !define MUI_FINISHPAGE_RUN_TEXT "$(RunApp)"
-!define MUI_FINISHPAGE_SHOWREADME "$INSTDIR"
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(DesktopShortcut)"
-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateDesktopShortcut
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -56,35 +71,50 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Vietnamese"
 
-LangString WelcomeTitle ${LANG_ENGLISH} "Welcome to ${APP}"
-LangString WelcomeTitle ${LANG_VIETNAMESE} "Chào mừng đến với ${APP}"
-LangString WelcomeText ${LANG_ENGLISH} "${APP} ${VERSION} marks club attendance by recognizing members' faces on the camera.$\r$\n$\r$\nThis wizard installs the app for everyone on this PC. The next page lets you choose the folder."
-LangString WelcomeText ${LANG_VIETNAMESE} "${APP} ${VERSION} điểm danh thành viên câu lạc bộ bằng cách nhận diện khuôn mặt qua camera.$\r$\n$\r$\nTrình cài đặt này cài ứng dụng cho mọi người dùng trên máy này. Trang tiếp theo cho phép bạn chọn thư mục cài đặt."
-LangString RunApp ${LANG_ENGLISH} "Launch ${APP}"
-LangString RunApp ${LANG_VIETNAMESE} "Mở ${APP}"
-LangString DesktopShortcut ${LANG_ENGLISH} "Create a desktop shortcut"
-LangString DesktopShortcut ${LANG_VIETNAMESE} "Tạo lối tắt trên màn hình nền"
-LangString CloseApp ${LANG_ENGLISH} "${APP} is running. Close it, then press Retry."
-LangString CloseApp ${LANG_VIETNAMESE} "${APP} đang chạy. Hãy đóng ứng dụng rồi nhấn Retry."
+LangString WelcomeTitle ${LANG_ENGLISH} "Welcome to ${PRODUCT}"
+LangString WelcomeTitle ${LANG_VIETNAMESE} "Chào mừng đến với ${PRODUCT}"
+LangString WelcomeText ${LANG_ENGLISH} "${PRODUCT} ${VERSION} marks club attendance by recognizing members' faces on the camera.$\r$\n$\r$\nThis wizard installs the app for your Windows account."
+LangString WelcomeText ${LANG_VIETNAMESE} "${PRODUCT} ${VERSION} điểm danh thành viên câu lạc bộ bằng cách nhận diện khuôn mặt qua camera.$\r$\n$\r$\nTrình cài đặt này cài ứng dụng cho tài khoản Windows của bạn."
+LangString RunApp ${LANG_ENGLISH} "Launch ${PRODUCT}"
+LangString RunApp ${LANG_VIETNAMESE} "Mở ${PRODUCT}"
+LangString CloseApp ${LANG_ENGLISH} "${PRODUCT} is running. Close it, then press Retry."
+LangString CloseApp ${LANG_VIETNAMESE} "${PRODUCT} đang chạy. Hãy đóng ứng dụng rồi nhấn Retry."
 
 Function .onInit
-  SetShellVarContext all
   !insertmacro MUI_LANGDLL_DISPLAY
+
+  ; Both channels serve the app on the same port, so only one stays installed.
+  ClearErrors
+  ReadRegStr $0 HKCU "${OTHER_UNINSTKEY}" "InstallLocation"
+  IfErrors other_done
+  StrCpy $0 "$LOCALAPPDATA\${IDENTIFIER}\${OTHER_CHANNEL}"
+  ; _?= runs the uninstaller in place. Without it, the uninstaller copies itself to TEMP and returns at once.
+  ExecWait '"$0\${UNINSTALLER}" /S _?=$0'
+  Delete "$0\${UNINSTALLER}"
+  RMDir "$0"
+  other_done:
+
+  ; Removing the Program Files install needs admin, so this is the only UAC prompt.
+  ClearErrors
+  ReadRegStr $0 HKLM "${LEGACY_UNINSTKEY}" "InstallLocation"
+  IfErrors legacy_done
+  ExecShellWait "runas" "$0\uninstall.exe" "/S"
+  IfErrors legacy_done
+  ; The old uninstaller returns before its TEMP copy finishes. That copy deletes the key last.
+  StrCpy $1 0
+  legacy_wait:
+    ClearErrors
+    ReadRegStr $0 HKLM "${LEGACY_UNINSTKEY}" "InstallLocation"
+    IfErrors legacy_done
+    IntOp $1 $1 + 1
+    IntCmp $1 60 legacy_done
+    Sleep 500
+    Goto legacy_wait
+  legacy_done:
 FunctionEnd
 
 Function un.onInit
-  SetShellVarContext all
   !insertmacro MUI_UNGETLANGUAGE
-FunctionEnd
-
-; Explorer starts the app as the signed-in user. Launching it directly would inherit the installer's admin token.
-Function LaunchApp
-  Exec '"$WINDIR\explorer.exe" "$INSTDIR\bin\launcher.exe"'
-FunctionEnd
-
-Function CreateDesktopShortcut
-  SetOutPath "$INSTDIR\bin"
-  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\bin\launcher.exe" "" "$INSTDIR\bin\launcher.exe"
 FunctionEnd
 
 Section "Install"
@@ -104,34 +134,39 @@ Section "Install"
 
   SetOutPath "$INSTDIR"
   File /r "${SRC}\*.*"
-  WriteUninstaller "$INSTDIR\uninstall.exe"
+  WriteUninstaller "${CHANNEL_DIR}\${UNINSTALLER}"
 
   SetOutPath "$INSTDIR\bin"
-  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\bin\launcher.exe" "" "$INSTDIR\bin\launcher.exe"
+  CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\bin\launcher.exe" "" "$INSTDIR\bin\launcher.exe"
 
-  WriteRegStr HKLM "${REGKEY}" "InstallDir" "$INSTDIR"
-  WriteRegStr HKLM "${UNINSTKEY}" "DisplayName" "${APP}"
-  WriteRegStr HKLM "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKLM "${UNINSTKEY}" "Publisher" "${PUBLISHER}"
-  WriteRegStr HKLM "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKLM "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\bin\launcher.exe"
-  WriteRegStr HKLM "${UNINSTKEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
-  WriteRegDWORD HKLM "${UNINSTKEY}" "NoModify" 1
-  WriteRegDWORD HKLM "${UNINSTKEY}" "NoRepair" 1
+  ; Drops values such as QuietUninstallString that Electrobun's registration added.
+  DeleteRegKey HKCU "${UNINSTKEY}"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${PRODUCT}"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "${PUBLISHER}"
+  WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\bin\launcher.exe"
+  WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"${CHANNEL_DIR}\${UNINSTALLER}"'
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
   SectionGetSize 0 $1
-  WriteRegDWORD HKLM "${UNINSTKEY}" "EstimatedSize" $1
+  WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" $1
 SectionEnd
 
+; The uninstaller sits in the channel folder, so $INSTDIR here is that folder.
 Section "Uninstall"
   ; The working directory is $INSTDIR, which would block removing it.
   SetOutPath "$TEMP"
-  ; Remove only what the installer put there: the user may have picked a folder that holds other files.
-  RMDir /r "$INSTDIR\bin"
-  RMDir /r "$INSTDIR\Resources"
+  RMDir /r "$INSTDIR\app"
+  Delete "$INSTDIR\${UNINSTALLER}"
+  ; Left by Electrobun's first-launch registration.
   Delete "$INSTDIR\uninstall.exe"
+  Delete "$INSTDIR\.electrobun-uninstall.json"
+  ; The channel folder also holds the app's sign-in data, which stays.
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\${APP}.lnk"
-  Delete "$DESKTOP\${APP}.lnk"
-  DeleteRegKey HKLM "${UNINSTKEY}"
-  DeleteRegKey HKLM "${REGKEY}"
+  Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+  Delete "$DESKTOP\${PRODUCT}.lnk"
+  DeleteRegKey HKCU "${UNINSTKEY}"
+  DeleteRegKey HKCU "${REGKEY}"
+  DeleteRegKey /ifempty HKCU "Software\${IDENTIFIER}"
 SectionEnd
