@@ -59,8 +59,9 @@ export function TitleBar() {
       </span>
       {/* The update channel pill goes here. */}
       {inApp && (
-        <span className="pointer-events-none flex min-w-0">
-          <Breadcrumb />
+        <span className="pointer-events-none flex min-w-0 items-center gap-3">
+          <span className="h-4 w-px shrink-0 bg-border" aria-hidden />
+          <Breadcrumb club={false} />
         </span>
       )}
       {!IS_MAC && (

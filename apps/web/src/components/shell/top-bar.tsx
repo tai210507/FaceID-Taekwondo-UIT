@@ -39,15 +39,20 @@ export function SidebarToggle() {
   );
 }
 
-export function Breadcrumb() {
+/** The desktop title bar already shows the club name beside the brand mark, so it passes `club={false}`. */
+export function Breadcrumb({ club = true }: { club?: boolean }) {
   const { pathname } = useLocation();
   const page = NAV.find((item) => item.to === pathname) ?? NAV[0];
   return (
     <p className="flex min-w-0 items-center gap-2 text-sm">
-      <span className="hidden truncate text-muted-foreground sm:inline">Taekwondo UIT</span>
-      <span className="hidden text-muted-foreground sm:inline" aria-hidden>
-        /
-      </span>
+      {club && (
+        <>
+          <span className="hidden truncate text-muted-foreground sm:inline">Taekwondo UIT</span>
+          <span className="hidden text-muted-foreground sm:inline" aria-hidden>
+            /
+          </span>
+        </>
+      )}
       <page.icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
       <span className="truncate font-medium">
         <T k={page.label} />
