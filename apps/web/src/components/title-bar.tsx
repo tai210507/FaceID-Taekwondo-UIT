@@ -73,9 +73,11 @@ export function TitleBar() {
           <Breadcrumb club={false} />
         </span>
       )}
+      {/* An empty item whose margin pushes the rest right. The margin is the header's, so double-click still maximizes. */}
+      <span className="ml-auto" aria-hidden />
       {updates && <UpdateButton update={updates.update} />}
       {!IS_MAC && (
-        <span className="ml-auto flex h-full shrink-0">
+        <span className="flex h-full shrink-0">
           <button
             type="button"
             className={CONTROL}
@@ -133,7 +135,7 @@ function UpdateButton({ update }: { update: UpdateState }) {
       variant={update.status === "error" ? "destructive" : "default"}
       disabled={!action}
       onClick={action && (() => sendUpdateAction(action))}
-      className={cn("electrobun-webkit-app-region-no-drag ml-auto tabular-nums", IS_MAC && "mr-3")}
+      className={cn("electrobun-webkit-app-region-no-drag tabular-nums", IS_MAC && "mr-3")}
     >
       <Icon
         data-icon="inline-start"
