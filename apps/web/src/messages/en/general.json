@@ -271,7 +271,6 @@
     "channel": "Channel",
     "check": "Check for updates",
     "checking": "Checking for updates...",
-    "commit": "Commit",
     "dev": "Development",
     "downloading": "Downloading {progress}%",
     "failed": "Update failed: {message}",

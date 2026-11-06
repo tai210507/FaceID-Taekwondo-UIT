@@ -271,7 +271,6 @@
     "channel": "Kênh",
     "check": "Kiểm tra cập nhật",
     "checking": "Đang kiểm tra cập nhật...",
-    "commit": "Commit",
     "dev": "Phát triển",
     "downloading": "Đang tải {progress}%",
     "failed": "Cập nhật lỗi: {message}",
