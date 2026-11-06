@@ -20,7 +20,8 @@ if (ELECTROBUN_OS === "win") {
         CompanyName: "Taekwondo UIT",
         OriginalFilename: exe.split(/[\\/]/).at(-1),
       },
-      "file-version": ELECTROBUN_APP_VERSION,
+      // A Windows file version is numeric, so a nightly keeps its counter as the fourth part: 0.1.3-nightly.2 is 0.1.3.2.
+      "file-version": ELECTROBUN_APP_VERSION.replace("-nightly.", "."),
       "product-version": ELECTROBUN_APP_VERSION,
     });
   }

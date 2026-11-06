@@ -1,14 +1,17 @@
 import type { ElectrobunConfig } from "electrobun";
-import { version } from "./package.json";
+// Hutch's config loader drops named JSON imports, so `import { version }` fell back to its default "0.1.0".
+import pkg from "./package.json";
 
 const webBuildDir = "../web/dist";
+// Set by `electrobun build --env=<dev|canary|stable>`. Without UPDATES_URL (dev, forks) the app has no update source.
+const { ELECTROBUN_BUILD_ENV, UPDATES_URL } = process.env;
 
 export default {
   app: {
     name: "Taekwondo UIT Face ID",
     description: "Face ID attendance for the Taekwondo UIT club.",
     identifier: "vn.taekwondouit.faceid",
-    version,
+    version: pkg.version,
   },
   runtime: {
     exitOnLastWindowClosed: true,
@@ -41,5 +44,9 @@ export default {
       autoGrantPermissions: ["camera"],
       icon: "assets/icon.ico",
     },
+  },
+  release: {
+    baseUrl: UPDATES_URL ? `${UPDATES_URL}/${ELECTROBUN_BUILD_ENV}` : "",
+    generatePatch: true,
   },
 } satisfies ElectrobunConfig;
