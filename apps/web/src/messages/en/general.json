@@ -254,7 +254,9 @@
     "today_loading": "Today: loading",
     "today_turnout": "Today {present} / {total} present",
     "total_present": "{total} present",
-    "unwritten": "{n, plural, one {# mark not written} other {# marks not written}}"
+    "unwritten": "{n, plural, one {# mark not written} other {# marks not written}}",
+    "version": "Version",
+    "version_full": "Version {version}, commit {build}"
   },
   "sign_in": "Sign in",
   "student_id": "Student ID",
@@ -262,6 +264,13 @@
   "time": "Time",
   "title": "Taekwondo UIT · Face ID attendance",
   "today": "Today",
+  "updates": {
+    "downloading": "Downloading {progress}%",
+    "nightly": "Nightly",
+    "restart": "Restart to update",
+    "retry": "Update failed. Retry",
+    "update_to": "Update to {version}"
+  },
   "username": "Username",
   "window": {
     "close": "Close",

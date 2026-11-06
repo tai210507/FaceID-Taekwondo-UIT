@@ -2,9 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { api } from "@workspace/backend/convex/_generated/api";
 import { Button } from "@workspace/ui/components/button";
 import { Kbd } from "@workspace/ui/components/kbd";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import { useQuery } from "convex/react";
-import { ExternalLink, FileSpreadsheet, GitCommitHorizontal, Search } from "lucide-react";
+import { ExternalLink, FileSpreadsheet, GitCommitHorizontal, Search, Tag } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
@@ -17,6 +18,7 @@ import { useTodayAttendance } from "@/lib/attendance";
 import { spreadsheetUrl } from "@/lib/external-links";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
+import { shortVersion, useUpdates } from "@/lib/updates";
 import BrandMark from "@/components/brand";
 
 const NAV_LINK =
@@ -175,25 +177,39 @@ function SheetStatus() {
 
 function BuildVersion() {
   const { collapsed } = useSidebar();
-  const label = useTranslations("general")("shell.build_version", { build: __BUILD__ });
+  const t = useTranslations("general");
+  const app = useUpdates()?.app;
+  // A browser or a dev build has no installed version, so it shows the commit instead.
+  const version = app && app.channel !== "dev" ? app.version : null;
+  const label = version
+    ? t("shell.version_full", { version, build: __BUILD__ })
+    : t("shell.build_version", { build: __BUILD__ });
+  const Icon = version ? Tag : GitCommitHorizontal;
+  const row = (
+    <p
+      tabIndex={version || collapsed ? 0 : undefined}
+      aria-label={collapsed ? label : undefined}
+      className={cn(
+        "flex h-9 shrink-0 items-center gap-2.5 border-t text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
+        collapsed ? "justify-center px-0" : "px-3"
+      )}
+    >
+      <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+      {!collapsed && (
+        <>
+          {version ? <T k="shell.version" /> : <T k="shell.build" />}
+          <span className="ml-auto font-mono text-foreground">
+            {version ? shortVersion(version) : __BUILD__}
+          </span>
+        </>
+      )}
+    </p>
+  );
+  if (!version) return <RailTooltip label={label}>{row}</RailTooltip>;
   return (
-    <RailTooltip label={label}>
-      <p
-        tabIndex={collapsed ? 0 : undefined}
-        aria-label={collapsed ? label : undefined}
-        className={cn(
-          "flex h-9 shrink-0 items-center gap-2.5 border-t text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
-          collapsed ? "justify-center px-0" : "px-3"
-        )}
-      >
-        <GitCommitHorizontal className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-        {!collapsed && (
-          <>
-            <T k="shell.build" />
-            <span className="ml-auto font-mono text-foreground">{__BUILD__}</span>
-          </>
-        )}
-      </p>
-    </RailTooltip>
+    <Tooltip>
+      <TooltipTrigger render={row} />
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
   );
 }
