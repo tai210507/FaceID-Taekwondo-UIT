@@ -5,16 +5,43 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
-import { EllipsisVertical, LogOut } from "lucide-react";
+import {
+  EllipsisVertical,
+  Languages,
+  LogOut,
+  Monitor,
+  Moon,
+  MoonStar,
+  Sun,
+  SunMedium,
+  type LucideIcon,
+} from "lucide-react";
+import { useTheme } from "next-themes";
 import { useTranslations } from "use-intl";
 
 import { authClient } from "@/lib/auth-client";
-import { T } from "@/lib/i18n";
+import { LOCALES, T, useLocale, type Locale, type MessageKey } from "@/lib/i18n";
 import { useStaff } from "@/lib/staff";
+
+const THEMES: { id: string; label: MessageKey; icon: LucideIcon }[] = [
+  { id: "light", label: "shell.theme_light", icon: SunMedium },
+  { id: "dark", label: "shell.theme_dark", icon: MoonStar },
+  { id: "system", label: "shell.theme_system", icon: Monitor },
+];
+
+const LANGUAGE_NAMES: Record<Locale, MessageKey> = {
+  en: "shell.language_en",
+  vi: "shell.language_vi",
+};
 
 const initials = (name: string) =>
   name
@@ -29,6 +56,8 @@ export function UserMenu({ compact }: { compact: boolean }) {
   const me = useStaff();
   const t = useTranslations("general");
   const role = t(me.role);
+  const { theme, setTheme } = useTheme();
+  const { locale, setLocale } = useLocale();
 
   const avatar = (
     <span className="grid size-8 shrink-0 place-items-center bg-foreground text-xs font-semibold text-background">
@@ -77,6 +106,39 @@ export function UserMenu({ compact }: { compact: boolean }) {
             {who}
           </DropdownMenuLabel>
         </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Sun className="dark:hidden" />
+            <Moon className="hidden dark:block" />
+            <T k="shell.appearance" />
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+              {THEMES.map(({ id, label, icon: Icon }) => (
+                <DropdownMenuRadioItem key={id} value={id}>
+                  <T k={label} />
+                  <Icon className="text-muted-foreground" />
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Languages />
+            <T k="language" />
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup value={locale} onValueChange={(id) => setLocale(id as Locale)}>
+              {LOCALES.map((id) => (
+                <DropdownMenuRadioItem key={id} value={id}>
+                  <T k={LANGUAGE_NAMES[id]} />
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => authClient.signOut()}>
           <LogOut />
