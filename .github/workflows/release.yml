@@ -152,6 +152,18 @@ jobs:
         env:
           UPDATES_URL: ${{ vars.UPDATES_URL }}
 
+      # Electrobun prefixes canary installers with "canary-" like the update files. Every channel names them "<platform>-…".
+      - name: Name the installers by platform
+        shell: bash
+        working-directory: apps/desktop/artifacts
+        run: |
+          for file in "$CHANNEL-${{ matrix.platform }}-"*; do
+            case "$file" in
+              *.tar.zst | *.patch | *-update.json) ;;
+              *) mv "$file" "${file#"$CHANNEL-"}" ;;
+            esac
+          done
+
       # Windows ships its own NSIS installer (per-user, shortcuts, uninstaller) instead of Electrobun's bootstrapper.
       - name: Build the Windows installer
         if: startsWith(matrix.platform, 'win-')
