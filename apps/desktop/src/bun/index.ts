@@ -3,6 +3,8 @@ import { join, normalize } from "node:path";
 
 import Electrobun, { BrowserWindow, PATHS, Updater, Utils } from "electrobun/main";
 
+import { startUpdates } from "./updates";
+
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth.ts.
 const DESKTOP_PORT = 47821;
@@ -25,7 +27,10 @@ function serveBundle(): string {
       );
       const file = Bun.file(join(root, path));
       if (!path.startsWith("..") && path !== "" && (await file.exists())) return new Response(file);
-      return new Response(Bun.file(join(root, "index.html")));
+      // Without this, WebView2 can keep showing the old index.html after an update.
+      return new Response(Bun.file(join(root, "index.html")), {
+        headers: { "Cache-Control": "no-cache" },
+      });
     },
   });
   return `http://localhost:${DESKTOP_PORT}/`;
@@ -141,14 +146,24 @@ const WINDOW_ACTIONS: Record<string, () => unknown> = {
   close: () => mainWindow.close(),
 };
 
+const ACTIONS: Record<string, Record<string, () => unknown>> = {
+  window: WINDOW_ACTIONS,
+  // apps/web/src/lib/updates.ts listens for this event.
+  update: await startUpdates((app, update) =>
+    mainWindow.webview.executeJavascript(
+      `window.dispatchEvent(new CustomEvent("faceid:updates", { detail: ${JSON.stringify({ app, update })} }))`
+    )
+  ),
+};
+
 Electrobun.events.on("host-message", (event: { data: { detail: unknown } }) => {
   const message = event.data.detail as { type?: unknown; url?: unknown; action?: unknown } | null;
-  if (
-    message?.type === "window" &&
-    typeof message.action === "string" &&
-    Object.hasOwn(WINDOW_ACTIONS, message.action)
-  )
-    WINDOW_ACTIONS[message.action]?.();
+  const actions =
+    typeof message?.type === "string" && Object.hasOwn(ACTIONS, message.type)
+      ? ACTIONS[message.type]
+      : undefined;
+  if (actions && typeof message?.action === "string" && Object.hasOwn(actions, message.action))
+    actions[message.action]?.();
   if (message?.type !== "open-external" || typeof message.url !== "string") return;
   const url = URL.parse(message.url);
   if (url?.protocol === "https:") Utils.openExternal(url.href);
