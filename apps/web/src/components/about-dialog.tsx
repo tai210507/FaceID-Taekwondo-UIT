@@ -42,7 +42,7 @@ const isChannel = (channel: string): channel is Channel =>
 
 const IS_WINDOWS = /Win/.test(navigator.platform);
 
-/** Version, channel and commit of the installed app, a manual update check, and the switch to the other channel. */
+/** Version and channel of the installed app, a manual update check, and the switch to the other channel. */
 export function AboutDialog({
   open,
   onOpenChange,
@@ -84,8 +84,6 @@ export function AboutDialog({
             <dd className="font-mono">{app.version}</dd>
             <dt className="text-muted-foreground">{t("updates.channel")}</dt>
             <dd>{channelLabel(app.channel)}</dd>
-            <dt className="text-muted-foreground">{t("updates.commit")}</dt>
-            <dd className="font-mono">{__BUILD__}</dd>
           </dl>
           <div className="grid gap-2">
             <Button
