@@ -57,10 +57,11 @@ const mainWindow = new BrowserWindow({
   trafficLightOffset: { x: 8, y: 6 },
 });
 
-// Electrobun leaves the window without an icon, so the taskbar falls back to Windows' per-path icon cache,
-// which keeps showing an old icon after a rebuild. mainWindow.ptr is the HWND on Windows.
+// mainWindow.ptr is the HWND on Windows.
 if (process.platform === "win32" && mainWindow.ptr) {
   const { symbols: user32 } = dlopen("user32.dll", {
+    GetWindowLongPtrW: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.i64 },
+    SetWindowLongPtrW: { args: [FFIType.ptr, FFIType.i32, FFIType.i64], returns: FFIType.i64 },
     LoadImageW: {
       args: [FFIType.ptr, FFIType.ptr, FFIType.u32, FFIType.i32, FFIType.i32, FFIType.u32],
       returns: FFIType.ptr,
@@ -70,6 +71,25 @@ if (process.platform === "win32" && mainWindow.ptr) {
       returns: FFIType.ptr,
     },
   });
+
+  // Electrobun's hiddenInset style omits these bits (blackboardsh/electrobun#558). Without WS_MAXIMIZEBOX Windows
+  // maximizes the window over the whole monitor instead of the work area, covering the taskbar and any docked bar.
+  // WS_MAXIMIZEBOX requires WS_SYSMENU, and WS_MINIMIZEBOX gives minimize its native animation.
+  const GWL_STYLE = -16,
+    WS_SYSMENU = 0x00080000n,
+    WS_MINIMIZEBOX = 0x00020000n,
+    WS_MAXIMIZEBOX = 0x00010000n;
+  user32.SetWindowLongPtrW(
+    mainWindow.ptr,
+    GWL_STYLE,
+    user32.GetWindowLongPtrW(mainWindow.ptr, GWL_STYLE) |
+      WS_SYSMENU |
+      WS_MINIMIZEBOX |
+      WS_MAXIMIZEBOX
+  );
+
+  // Electrobun leaves the window without an icon, so the taskbar falls back to Windows' per-path icon cache,
+  // which keeps showing an old icon after a rebuild.
   const icoPath = Buffer.from(`${join(PATHS.RESOURCES_FOLDER, "app.ico")}\0`, "utf16le");
   const IMAGE_ICON = 1,
     LR_LOADFROMFILE = 0x10,
