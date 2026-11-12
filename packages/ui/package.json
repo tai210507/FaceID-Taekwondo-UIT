@@ -30,9 +30,9 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
-    "@workspace/config": "workspace:*",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
+    "@workspace/config": "workspace:*",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   }

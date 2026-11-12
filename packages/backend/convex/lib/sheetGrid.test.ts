@@ -152,7 +152,9 @@ describe("sheet preview", () => {
   test("accepts a spreadsheet URL or a bare id", () => {
     const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
     expect(parseSpreadsheetId(`https://docs.google.com/spreadsheets/d/${id}/edit#gid=0`)).toBe(id);
-    expect(parseSpreadsheetId(`https://docs.google.com/spreadsheets/u/1/d/${id}/edit?gid=0`)).toBe(id);
+    expect(parseSpreadsheetId(`https://docs.google.com/spreadsheets/u/1/d/${id}/edit?gid=0`)).toBe(
+      id
+    );
     expect(parseSpreadsheetId(id)).toBe(id);
     expect(() => parseSpreadsheetId("https://example.com/x")).toThrow();
   });

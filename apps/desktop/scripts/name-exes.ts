@@ -21,13 +21,15 @@ function dropBunIconGroup(exe: string) {
   const group = Buffer.from("IDI_MYICON\0", "utf16le");
   const handle = kernel32.BeginUpdateResourceW(ptr(path), 0);
   // A null data pointer deletes the resource.
-  const deleted = handle && kernel32.UpdateResourceW(handle, RT_GROUP_ICON, ptr(group), LANG_EN_US, null, 0);
+  const deleted =
+    handle && kernel32.UpdateResourceW(handle, RT_GROUP_ICON, ptr(group), LANG_EN_US, null, 0);
   if (!handle || !kernel32.EndUpdateResourceW(handle, deleted ? 0 : 1) || !deleted) {
     throw new Error(`Could not remove Bun's icon group from ${exe}`);
   }
 }
 
-const { ELECTROBUN_OS, ELECTROBUN_BUILD_DIR, ELECTROBUN_APP_NAME, ELECTROBUN_APP_VERSION } = process.env;
+const { ELECTROBUN_OS, ELECTROBUN_BUILD_DIR, ELECTROBUN_APP_NAME, ELECTROBUN_APP_VERSION } =
+  process.env;
 
 if (ELECTROBUN_OS === "win") {
   if (!ELECTROBUN_BUILD_DIR || !ELECTROBUN_APP_NAME || !ELECTROBUN_APP_VERSION) {
