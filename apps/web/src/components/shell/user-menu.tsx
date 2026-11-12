@@ -30,11 +30,11 @@ import { useTheme } from "next-themes";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { signOut } from "@/services/auth/hooks";
+import { useUpdates } from "@/services/updates/hooks";
 import { AboutDialog } from "@/components/about-dialog";
-import { authClient } from "@/lib/auth-client";
 import { LOCALES, T, useLocale, type Locale, type MessageKey } from "@/lib/i18n";
-import { useStaff } from "@/lib/staff";
-import { useUpdates } from "@/lib/updates";
+import { useStaff } from "@/services/staff/hooks";
 
 const THEMES: { id: string; label: MessageKey; icon: LucideIcon }[] = [
   { id: "light", label: "shell.theme_light", icon: SunMedium },
@@ -153,7 +153,7 @@ export function UserMenu({ compact }: { compact: boolean }) {
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => authClient.signOut()}>
+        <DropdownMenuItem onClick={() => signOut()}>
           <LogOut />
           <T k="logout" />
         </DropdownMenuItem>

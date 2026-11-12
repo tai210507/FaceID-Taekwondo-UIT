@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { api } from "@workspace/backend/convex/_generated/api";
 import type { SheetTarget } from "@workspace/backend/convex/sheets";
 import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
@@ -21,19 +20,24 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 import { Slider } from "@workspace/ui/components/slider";
-import { useAction, useQuery } from "convex/react";
 import { ExternalLink, PlugZap } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import {
+  spreadsheetUrl,
+  useCheckSheet,
+  useCurrentSheet,
+  usePreviewSheet,
+  useSwitchSheet,
+} from "@/services/sheets/hooks";
 import { PageHeader } from "@/components/page-header";
 import { Panel, PanelHeader } from "@/components/panel";
 import { DEFAULT_SETTINGS, useDeviceSettings, type DeviceSettings } from "@/lib/device-settings";
 import { withErrorToast } from "@/lib/errors";
-import { spreadsheetUrl } from "@/lib/external-links";
 import { T, type MessageKey } from "@/lib/i18n";
-import { useStaff } from "@/lib/staff";
+import { useStaff } from "@/services/staff/hooks";
 
 export const Route = createFileRoute("/_app/settings")({ component: SettingsPage });
 
@@ -51,8 +55,8 @@ function SettingsPage() {
 
 function SheetCard() {
   const isManager = useStaff().role === "manager";
-  const sheet = useQuery(api.sheets.current);
-  const check = useAction(api.sheets.check);
+  const sheet = useCurrentSheet();
+  const check = useCheckSheet();
   const [checking, startChecking] = useTransition();
   const [switching, setSwitching] = useState(false);
 
@@ -125,8 +129,8 @@ function SwitchSheetDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const preview = useAction(api.sheets.preview);
-  const switchSheet = useAction(api.sheets.switchSheet);
+  const preview = usePreviewSheet();
+  const switchSheet = useSwitchSheet();
   const [link, setLink] = useState("");
   const [tab, setTab] = useState("HKI");
   const [target, setTarget] = useState<(SheetTarget & { expectedVersion: number }) | null>(null);

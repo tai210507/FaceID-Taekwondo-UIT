@@ -1,5 +1,4 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { api } from "@workspace/backend/convex/_generated/api";
 import { Button } from "@workspace/ui/components/button";
 import { Kbd } from "@workspace/ui/components/kbd";
 import {
@@ -17,21 +16,22 @@ import {
 } from "@workspace/ui/components/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
-import { useQuery } from "convex/react";
 import { ExternalLink, FileSpreadsheet, GitCommitHorizontal, Search, Tag } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { useMembers } from "@/services/members/hooks";
+import { spreadsheetUrl, useCurrentSheet } from "@/services/sheets/hooks";
+import { useUpdates } from "@/services/updates/hooks";
 import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import { Brackets } from "@/components/panel";
 import { TodayPanel, RailTurnout } from "@/components/shell/today-panel";
 import { IS_DESKTOP } from "@/components/shell/top-bar";
 import { UserMenu } from "@/components/shell/user-menu";
-import { useTodayAttendance } from "@/lib/attendance";
-import { spreadsheetUrl } from "@/lib/external-links";
+import { useTodayAttendance } from "@/services/attendance/hooks";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
-import { shortVersion, useUpdates } from "@/lib/updates";
+import { shortVersion } from "@/lib/updates";
 import BrandMark from "@/components/brand";
 
 const COLLAPSED_KEY = "tku-face-id:sidebar-collapsed";
@@ -113,8 +113,8 @@ function SearchButton() {
 
 function SidebarNav() {
   const { pathname } = useLocation();
-  const members = useQuery(api.members.list);
-  const sheet = useQuery(api.sheets.current);
+  const members = useMembers();
+  const sheet = useCurrentSheet();
   const t = useTranslations("general");
   const badges: Partial<Record<NavPath, ReactNode>> = {
     "/members": members?.length,
@@ -151,7 +151,7 @@ function SidebarNav() {
 }
 
 function SheetStatus() {
-  const sheet = useQuery(api.sheets.current);
+  const sheet = useCurrentSheet();
   const today = useTodayAttendance();
   const t = useTranslations("general");
   if (sheet === undefined) return null;

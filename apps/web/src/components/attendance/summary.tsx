@@ -1,10 +1,10 @@
-import { api } from "@workspace/backend/convex/_generated/api";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { useQuery } from "convex/react";
 import type { ReactNode } from "react";
 
+import { useEnrolledMembers } from "@/services/members/hooks";
+import { useCurrentSheet } from "@/services/sheets/hooks";
 import { Panel } from "@/components/panel";
-import { useTodayAttendance, type AttendanceRow } from "@/lib/attendance";
+import { useTodayAttendance, type AttendanceRow } from "@/services/attendance/hooks";
 import { clock } from "@/lib/club-date";
 import { T, type MessageKey } from "@/lib/i18n";
 
@@ -17,9 +17,9 @@ const LABELS = [
 
 /** Today's four headline figures: turnout, absences, Sheet writes and the latest arrival. */
 export function Summary() {
-  const enrolled = useQuery(api.members.enrolled)?.length;
+  const enrolled = useEnrolledMembers()?.length;
   const today = useTodayAttendance();
-  const sheet = useQuery(api.sheets.current);
+  const sheet = useCurrentSheet();
   const tab = sheet && sheet.tab;
 
   // The notes read all three queries, so the row waits for all of them rather than flashing a wrong note.

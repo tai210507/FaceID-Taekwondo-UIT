@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { api } from "@workspace/backend/convex/_generated/api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,24 +21,23 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
-import { useMutation, useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
 import { ScanFace, Search, Trash2 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { type Member, useMembers, useRemoveMembers } from "@/services/members/hooks";
 import { PageHeader } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { PresentAt } from "@/components/present-at";
 import { RegisterDialog } from "@/components/register-dialog";
 import { Segmented } from "@/components/segmented";
 import { SkeletonRows } from "@/components/skeleton-rows";
-import { useArrivalTimes } from "@/lib/attendance";
+import { useArrivalTimes } from "@/services/attendance/hooks";
 import { withErrorToast } from "@/lib/errors";
 import { fold } from "@/lib/fold";
 import { DATE_LOCALE, T, useLocale } from "@/lib/i18n";
-import { useStaff } from "@/lib/staff";
+import { useStaff } from "@/services/staff/hooks";
 
 export const Route = createFileRoute("/_app/members")({
   // The search box lives in the URL so the command menu can open this page filtered to one person.
@@ -48,13 +46,12 @@ export const Route = createFileRoute("/_app/members")({
   component: MembersPage,
 });
 
-type Member = FunctionReturnType<typeof api.members.list>[number];
 type Show = "all" | "present" | "absent";
 
 function MembersPage() {
   const isManager = useStaff().role === "manager";
   const t = useTranslations("general");
-  const members = useQuery(api.members.list);
+  const members = useMembers();
   const presentAt = useArrivalTimes();
   const [show, setShow] = useState<Show>("all");
   const search = Route.useSearch().q ?? "";
@@ -301,7 +298,7 @@ function DeleteMembersDialog({
   studentIds: ReadonlySet<string>;
   onDeleted: () => void;
 }) {
-  const remove = useMutation(api.members.remove);
+  const remove = useRemoveMembers();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>

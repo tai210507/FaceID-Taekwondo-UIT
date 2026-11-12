@@ -1,4 +1,3 @@
-import { api } from "@workspace/backend/convex/_generated/api";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
@@ -11,12 +10,13 @@ import {
 } from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
-import { useAction, useMutation } from "convex/react";
 import { Camera } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { useRegisterMember } from "@/services/members/hooks";
+import { useAddSheetPerson, usePlanSheetPerson } from "@/services/sheets/hooks";
 import { CameraView } from "@/components/camera-view";
 import { useFaceSession } from "@/lib/face/use-face-session";
 import { useDeviceSettings } from "@/lib/device-settings";
@@ -50,9 +50,9 @@ export function RegisterDialog({
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
   const [overwrite, setOverwrite] = useState(false);
-  const register = useMutation(api.members.register);
-  const planPerson = useAction(api.sheets.planPerson);
-  const addPerson = useAction(api.sheets.addPerson);
+  const register = useRegisterMember();
+  const planPerson = usePlanSheetPerson();
+  const addPerson = useAddSheetPerson();
   const samples = useRef<number[][]>([]);
   const captureRequested = useRef(false);
   const lastSampleAt = useRef(0);

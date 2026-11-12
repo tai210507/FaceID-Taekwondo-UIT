@@ -1,19 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import { api } from "@workspace/backend/convex/_generated/api";
 import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { useQuery } from "convex/react";
 import { CircleAlert, CircleCheck, Play, Square } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { useEnrolledMembers } from "@/services/members/hooks";
+import { useCurrentSheet } from "@/services/sheets/hooks";
 import { useAutoMark } from "@/components/attendance/use-auto-mark";
 import { CameraView } from "@/components/camera-view";
 import { Panel, PanelHeader } from "@/components/panel";
 import { FaceIndex } from "@/lib/face/match";
 import type { FaceOverlay } from "@/lib/face/types";
 import { useFaceSession } from "@/lib/face/use-face-session";
-import { useArrivalTimes } from "@/lib/attendance";
+import { useArrivalTimes } from "@/services/attendance/hooks";
 import { useDeviceSettings } from "@/lib/device-settings";
 import { T } from "@/lib/i18n";
 
@@ -22,7 +22,7 @@ export function CameraPanel() {
   const t = useTranslations("general");
   const [settings] = useDeviceSettings();
   const [active, setActive] = useState(false);
-  const enrolled = useQuery(api.members.enrolled);
+  const enrolled = useEnrolledMembers();
   const presentAt = useArrivalTimes();
   const index = useMemo(() => enrolled && new FaceIndex(enrolled), [enrolled]);
   const markSeen = useAutoMark(enrolled, settings.framesRequired);
@@ -155,7 +155,7 @@ function Readiness({
   canStart: boolean;
   onStart: () => void;
 }) {
-  const sheet = useQuery(api.sheets.current);
+  const sheet = useCurrentSheet();
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-5 p-6">
       <ul className="w-full max-w-sm space-y-2.5 text-sm">

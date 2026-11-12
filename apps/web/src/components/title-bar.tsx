@@ -1,16 +1,16 @@
-import { api } from "@workspace/backend/convex/_generated/api";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
-import { useConvexAuth, useQuery } from "convex/react";
 import { Copy, Download, LoaderCircle, Minus, RefreshCw, RotateCw, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { useMe } from "@/services/staff/hooks";
+import { sendUpdateAction, useUpdates } from "@/services/updates/hooks";
 import { Breadcrumb, IS_DESKTOP, SidebarToggle } from "@/components/shell/top-bar";
 import BrandMark from "@/components/brand";
-import { sendUpdateAction, updateButton, useUpdates, type UpdateState } from "@/lib/updates";
+import { updateButton, type UpdateState } from "@/lib/updates";
 
 /** apps/desktop/src/bun/index.ts carries these out on the window. */
 type WindowAction = "minimize" | "toggle-maximize" | "close";
@@ -30,8 +30,7 @@ const CONTROL =
 /** The desktop window's one top row: sidebar toggle, brand and breadcrumb, then the window buttons. Renders nothing in a browser. */
 export function TitleBar() {
   const t = useTranslations("general");
-  const { isAuthenticated } = useConvexAuth();
-  const me = useQuery(api.staff.me, isAuthenticated ? {} : "skip");
+  const { me } = useMe();
   const updates = useUpdates();
   const [maximized, setMaximized] = useState(isMaximized);
   useEffect(() => {

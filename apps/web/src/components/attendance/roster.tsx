@@ -1,4 +1,3 @@
-import { api } from "@workspace/backend/convex/_generated/api";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty";
@@ -11,19 +10,20 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { cn } from "@workspace/ui/lib/utils";
-import { useMutation, useQuery } from "convex/react";
 import { RotateCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { useRetrySheet } from "@/services/attendance/hooks";
+import { useEnrolledMembers } from "@/services/members/hooks";
 import { Panel, PanelHeader } from "@/components/panel";
 import { Segmented } from "@/components/segmented";
 import { SkeletonRows } from "@/components/skeleton-rows";
-import { useTodayAttendance, type AttendanceRow } from "@/lib/attendance";
+import { useTodayAttendance, type AttendanceRow } from "@/services/attendance/hooks";
 import { clock } from "@/lib/club-date";
 import { ServerText, useServerText } from "@/lib/errors";
 import { T, type MessageKey } from "@/lib/i18n";
-import { useStaff } from "@/lib/staff";
+import { useStaff } from "@/services/staff/hooks";
 
 type Absent = { studentId: string; name: string };
 
@@ -32,7 +32,7 @@ export function Roster() {
   const [view, setView] = useState<"present" | "absent">("present");
   const t = useTranslations("general");
   const today = useTodayAttendance();
-  const enrolled = useQuery(api.members.enrolled);
+  const enrolled = useEnrolledMembers();
   const absent = useMemo(() => {
     if (!today || !enrolled) return undefined;
     const present = new Set(today.map((row) => row.studentId));
@@ -141,7 +141,7 @@ function AbsentTable({ rows }: { rows: Absent[] }) {
 
 function PresentTable({ rows }: { rows: AttendanceRow[] }) {
   const { role } = useStaff();
-  const retry = useMutation(api.attendance.retrySheet);
+  const retry = useRetrySheet();
   const t = useTranslations("general");
   return (
     <Table aria-label={t("attendance_page.present_today")}>

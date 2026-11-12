@@ -5,15 +5,14 @@ import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { PasswordInput } from "@workspace/ui/components/password-input";
 import { cn } from "@workspace/ui/lib/utils";
-import { useConvexAuth } from "convex/react";
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import z from "zod";
 
+import { signInWithUsername, useConvexAuth } from "@/services/auth/hooks";
 import { Brackets } from "@/components/panel";
 import { LanguageSwitcher, ThemeToggle } from "@/components/preferences";
-import { authClient } from "@/lib/auth-client";
 import { CLUB_TIME_ZONE } from "@/lib/club-date";
 import { ServerText } from "@/lib/errors";
 import { T } from "@/lib/i18n";
@@ -38,7 +37,7 @@ function LoginPage() {
     defaultValues: { username: "", password: "" },
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
-      const { error } = await authClient.signIn.username(value);
+      const { error } = await signInWithUsername(value);
       if (error)
         toast.error(
           error.status === 401 ? (

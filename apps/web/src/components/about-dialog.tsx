@@ -20,16 +20,10 @@ import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { sendUpdateAction, switchChannel, useUpdates } from "@/services/updates/hooks";
 import { Segmented } from "@/components/segmented";
 import type { MessageKey } from "@/lib/i18n";
-import {
-  checkStatus,
-  sendUpdateAction,
-  switchChannel,
-  switchStatus,
-  useUpdates,
-  type Channel,
-} from "@/lib/updates";
+import { checkStatus, switchStatus, type Channel } from "@/lib/updates";
 
 const CHANNEL_LABELS: Record<string, MessageKey> = {
   stable: "updates.stable",

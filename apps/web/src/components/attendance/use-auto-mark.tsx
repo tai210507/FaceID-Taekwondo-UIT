@@ -1,9 +1,8 @@
-import { api } from "@workspace/backend/convex/_generated/api";
 import { clubDate } from "@workspace/backend/convex/lib/clubDate";
-import { useMutation } from "convex/react";
 import { useRef } from "react";
 import { toast } from "sonner";
 
+import { useMarkAttendance } from "@/services/attendance/hooks";
 import type { EnrolledMember } from "@/lib/face/match";
 import { initialTracker, releaseRequest, trackFrame } from "@/lib/face/tracker";
 import { serverMessage, useServerText } from "@/lib/errors";
@@ -19,7 +18,7 @@ export function useAutoMark(
   enrolled: readonly EnrolledMember[] | undefined,
   framesRequired: number
 ) {
-  const mark = useMutation(api.attendance.mark);
+  const mark = useMarkAttendance();
   const serverText = useServerText();
   const tracker = useRef(initialTracker(clubDate()));
 

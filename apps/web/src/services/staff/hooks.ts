@@ -1,3 +1,5 @@
+import { api } from "@workspace/backend/convex/_generated/api";
+import { useConvexAuth, useQuery } from "convex/react";
 import { createContext, use } from "react";
 
 export type Me = { name: string; username: string; role: "manager" | "attendance" };
@@ -9,4 +11,11 @@ export function useStaff(): Me {
   const me = use(StaffContext);
   if (!me) throw new Error("useStaff used outside the authenticated layout");
   return me;
+}
+
+/** The session and, once signed in, the account behind it. `me` is undefined while it loads. */
+export function useMe() {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const me = useQuery(api.staff.me, isAuthenticated ? {} : "skip");
+  return { isLoading, isAuthenticated, me };
 }

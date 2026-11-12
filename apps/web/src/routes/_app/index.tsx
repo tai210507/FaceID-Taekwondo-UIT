@@ -8,7 +8,7 @@ import { Roster } from "@/components/attendance/roster";
 import { Summary } from "@/components/attendance/summary";
 import { PageHeader } from "@/components/page-header";
 import { Panel, PanelHeader } from "@/components/panel";
-import { useTodayAttendance } from "@/lib/attendance";
+import { useTodayAttendance } from "@/services/attendance/hooks";
 import { clock, useClubDate, weekday } from "@/lib/club-date";
 import { DATE_LOCALE, T, useLocale } from "@/lib/i18n";
 

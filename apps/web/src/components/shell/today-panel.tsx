@@ -1,13 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { api } from "@workspace/backend/convex/_generated/api";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
-import { useQuery } from "convex/react";
 import { useTranslations } from "use-intl";
 
+import { useMembers } from "@/services/members/hooks";
 import { Brackets, Panel } from "@/components/panel";
-import { useTodayAttendance, type AttendanceRow } from "@/lib/attendance";
+import { useTodayAttendance, type AttendanceRow } from "@/services/attendance/hooks";
 import { clock } from "@/lib/club-date";
 import { T } from "@/lib/i18n";
 
@@ -17,7 +16,7 @@ const RECENT = 5;
 function useTurnout() {
   const today = useTodayAttendance();
   const present = today?.length;
-  const total = useQuery(api.members.list)?.length;
+  const total = useMembers()?.length;
   const share = present !== undefined && total ? Math.min(1, present / total) : 0;
   return { today, present, total, share };
 }

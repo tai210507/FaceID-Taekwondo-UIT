@@ -3,7 +3,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { ConvexReactClient } from "convex/react";
 import ReactDOM from "react-dom/client";
 
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "@/services/auth/client";
 import { routeExternalLinksToSystemBrowser } from "@/lib/external-links";
 
 import { Loader } from "@/components/loader";

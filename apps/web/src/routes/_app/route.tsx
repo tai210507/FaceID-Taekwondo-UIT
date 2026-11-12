@@ -1,24 +1,22 @@
 import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { api } from "@workspace/backend/convex/_generated/api";
 import { Button } from "@workspace/ui/components/button";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
-import { useConvexAuth, useQuery } from "convex/react";
 
+import { signOut } from "@/services/auth/hooks";
+import { useMe } from "@/services/staff/hooks";
 import { CommandMenu } from "@/components/command-menu";
 import { Loader } from "@/components/loader";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { AppSidebar } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/top-bar";
-import { authClient } from "@/lib/auth-client";
 import { T } from "@/lib/i18n";
-import { StaffContext } from "@/lib/staff";
+import { StaffContext } from "@/services/staff/hooks";
 import BrandMark from "@/components/brand";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
 function AppLayout() {
-  const { isLoading, isAuthenticated } = useConvexAuth();
-  const me = useQuery(api.staff.me, isAuthenticated ? {} : "skip");
+  const { isLoading, isAuthenticated, me } = useMe();
   if (isLoading || (isAuthenticated && me === undefined)) return <Loader />;
   if (!isAuthenticated || !me) return <Navigate to="/login" />;
   if (!me.role) return <NoAccess username={me.username} />;
@@ -56,7 +54,7 @@ function NoAccess({ username }: { username: string }) {
       <p className="max-w-md text-sm text-muted-foreground">
         <T k="shell.no_access_description" values={{ username }} />
       </p>
-      <Button variant="outline" onClick={() => authClient.signOut()}>
+      <Button variant="outline" onClick={() => signOut()}>
         <T k="logout" />
       </Button>
     </main>

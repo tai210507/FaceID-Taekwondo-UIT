@@ -1,5 +1,5 @@
 import { api } from "@workspace/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useMemo } from "react";
 
@@ -17,3 +17,7 @@ export function useArrivalTimes() {
   const today = useTodayAttendance();
   return useMemo(() => new Map(today?.map((row) => [row.studentId, row.markedAt])), [today]);
 }
+
+export const useMarkAttendance = () => useMutation(api.attendance.mark);
+
+export const useRetrySheet = () => useMutation(api.attendance.retrySheet);
