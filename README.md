@@ -7,12 +7,12 @@
 
 <div align="center">
 
+[![Electrobun](https://assets.giabao.dev/badges/electrobun-badge.svg?t=1793589789)](https://electrobun.dev)
 [![React](https://shieldcn.dev/badge/React-087EA4.svg?size=xs&logo=react&logoColor=white&variant=branded)](https://react.dev)
-[![TanStack Router](https://shieldcn.dev/badge/TanStack_Router-0092B8.svg?size=xs&logo=tanstack&logoColor=white&variant=branded)](https://tanstack.com/router)
 [![Tailwind CSS](https://shieldcn.dev/badge/Tailwind_CSS-38BDF8.svg?size=xs&logo=tailwindcss&logoColor=white&variant=branded)](https://tailwindcss.com)
 [![shadcn/ui](https://shieldcn.dev/badge/shadcn%2Fui-000000.svg?size=xs&logo=shadcnui&logoColor=white&variant=branded)](https://ui.shadcn.com)
 [![Convex](https://shieldcn.dev/badge/Convex-EE342F.svg?size=xs&logo=convex&logoColor=white&variant=branded)](https://convex.dev)
-[![Electrobun](https://assets.giabao.dev/badges/electrobun-badge.svg?t=1793589789)](https://electrobun.dev)
+[![badge](https://shieldcn.dev/badge/Vite+.svg?size=xs&logo=vite&variant=branded)](https://viteplus.dev)
 
 </div>
 
