@@ -13,4 +13,9 @@ export const MOVES: readonly Move[] = [
   ["src/components/register-dialog.tsx", "src/features/members/components/register-dialog.tsx"],
   ["src/components/about-dialog.tsx", "src/features/updates/components/about-dialog.tsx"],
   ["src/components/shell/user-menu.tsx", "src/features/staff/components/staff-menu.tsx"],
+  ["src/components/shell/sidebar.tsx", "src/components/app-shell/app-sidebar.tsx"],
+  ["src/components/shell/top-bar.tsx", "src/components/app-shell/top-bar.tsx"],
+  ["src/components/shell/bottom-nav.tsx", "src/components/app-shell/bottom-nav.tsx"],
+  ["src/components/title-bar.tsx", "src/components/app-shell/title-bar.tsx"],
+  ["src/components/shell/today-panel.tsx", "src/features/attendance/components/today-panel.tsx"],
 ];

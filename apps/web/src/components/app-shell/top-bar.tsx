@@ -3,16 +3,14 @@ import { Button } from "@workspace/ui/components/button";
 import { useSidebar } from "@workspace/ui/components/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { openCommandMenu } from "@/components/command-menu";
-import { StaffMenu } from "@/features/staff/components/staff-menu";
+import { IS_DESKTOP } from "@/lib/desktop";
 import { T } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
 import BrandMark from "@/components/brand";
-
-/** Inside the Electrobun shell, where the window's TitleBar carries the toggle and breadcrumb instead of this bar. */
-export const IS_DESKTOP = !!window.__electrobunSendToHost;
 
 export function SidebarToggle() {
   const { open, toggleSidebar } = useSidebar();
@@ -62,7 +60,8 @@ export function Breadcrumb({ club = true }: { club?: boolean }) {
   );
 }
 
-export function TopBar() {
+/** The page's top row. `children` is the account menu, shown here below md where the sidebar is hidden. */
+export function TopBar({ children }: { children: ReactNode }) {
   const t = useTranslations("general");
   const tools = (
     <>
@@ -75,9 +74,7 @@ export function TopBar() {
       >
         <Search />
       </Button>
-      <div className="md:hidden">
-        <StaffMenu compact />
-      </div>
+      <div className="md:hidden">{children}</div>
     </>
   );
 

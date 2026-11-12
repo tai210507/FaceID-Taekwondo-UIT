@@ -2,8 +2,9 @@ import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react
 import { Toaster } from "@workspace/ui/components/sonner";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
 
-import { AppSidebarProvider } from "@/components/shell/sidebar";
-import { TitleBar } from "@/components/title-bar";
+import { AppSidebarProvider } from "@/components/app-shell/app-sidebar";
+import { TitleBar } from "@/components/app-shell/title-bar";
+import { UpdateButton } from "@/features/updates/components/update-button";
 import { ThemeProvider } from "next-themes";
 import { useTranslations } from "use-intl";
 
@@ -45,7 +46,9 @@ function RootComponent() {
         >
           <TooltipProvider>
             <AppSidebarProvider>
-              <TitleBar />
+              <TitleBar>
+                <UpdateButton />
+              </TitleBar>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <Outlet />
               </div>

@@ -1,24 +1,19 @@
 import { Badge } from "@workspace/ui/components/badge";
-import { Button } from "@workspace/ui/components/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
-import { Copy, Download, LoaderCircle, Minus, RefreshCw, RotateCw, Square, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Copy, Minus, Square, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { useMe } from "@/services/staff/hooks";
-import { sendUpdateAction, useUpdates } from "@/services/updates/hooks";
-import { Breadcrumb, IS_DESKTOP, SidebarToggle } from "@/components/shell/top-bar";
+import { useUpdates } from "@/services/updates/hooks";
+import { Breadcrumb, SidebarToggle } from "@/components/app-shell/top-bar";
+import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
 import BrandMark from "@/components/brand";
-import { updateButton, type UpdateState } from "@/lib/updates";
 
 /** apps/desktop/src/bun/index.ts carries these out on the window. */
 type WindowAction = "minimize" | "toggle-maximize" | "close";
 
 const send = (action: WindowAction) => window.__electrobunSendToHost?.({ type: "window", action });
-
-// macOS draws its own traffic lights inside the bar, so it gets no buttons of ours.
-const IS_MAC = /Mac/.test(navigator.platform);
 
 // The host does not report maximize state. Without a native title bar a maximized page fills the work area.
 const isMaximized = () =>
@@ -28,7 +23,7 @@ const CONTROL =
   "electrobun-webkit-app-region-no-drag grid h-full w-11 place-items-center text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground";
 
 /** The desktop window's one top row: sidebar toggle, brand and breadcrumb, then the window buttons. Renders nothing in a browser. */
-export function TitleBar() {
+export function TitleBar({ children }: { children?: ReactNode }) {
   const t = useTranslations("general");
   const { me } = useMe();
   const updates = useUpdates();
@@ -74,7 +69,7 @@ export function TitleBar() {
       )}
       {/* An empty item whose margin pushes the rest right. The margin is the header's, so double-click still maximizes. */}
       <span className="ml-auto" aria-hidden />
-      {updates && <UpdateButton update={updates.update} />}
+      {children}
       {!IS_MAC && (
         <span className="flex h-full shrink-0">
           <button
@@ -111,43 +106,5 @@ export function TitleBar() {
         </span>
       )}
     </header>
-  );
-}
-
-const UPDATE_ICONS: Partial<Record<UpdateState["status"], typeof Download>> = {
-  available: Download,
-  downloading: LoaderCircle,
-  ready: RotateCw,
-  error: RefreshCw,
-};
-
-/** Offers the update the host found. Nothing downloads or restarts until staff click. */
-function UpdateButton({ update }: { update: UpdateState }) {
-  const t = useTranslations("general");
-  const button = updateButton(update);
-  if (!button) return null;
-  const { key, values, action } = button;
-  const Icon = UPDATE_ICONS[update.status] ?? Download;
-  const control = (
-    <Button
-      size="xs"
-      variant={update.status === "error" ? "destructive" : "default"}
-      disabled={!action}
-      onClick={action && (() => sendUpdateAction(action))}
-      className={cn("electrobun-webkit-app-region-no-drag tabular-nums", IS_MAC && "mr-3")}
-    >
-      <Icon
-        data-icon="inline-start"
-        className={cn(update.status === "downloading" && "animate-spin")}
-      />
-      {t(key, values)}
-    </Button>
-  );
-  if (update.status !== "error") return control;
-  return (
-    <Tooltip>
-      <TooltipTrigger render={control} />
-      <TooltipContent side="bottom">{update.message}</TooltipContent>
-    </Tooltip>
   );
 }

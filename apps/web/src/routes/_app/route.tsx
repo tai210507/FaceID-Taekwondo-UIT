@@ -1,23 +1,55 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { SidebarContent, useSidebar } from "@workspace/ui/components/sidebar";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
 
 import { CommandMenu } from "@/components/command-menu";
-import { BottomNav } from "@/components/shell/bottom-nav";
-import { AppSidebar } from "@/components/shell/sidebar";
-import { TopBar } from "@/components/shell/top-bar";
+import { BottomNav } from "@/components/app-shell/bottom-nav";
+import {
+  AppSidebar,
+  AppSidebarAccount,
+  AppSidebarFooter,
+  AppSidebarHeader,
+  AppSidebarNav,
+  AppSidebarSearch,
+} from "@/components/app-shell/app-sidebar";
+import { TopBar } from "@/components/app-shell/top-bar";
+import { TodayPanel, TodayRail } from "@/features/attendance/components/today-panel";
+import { MembersCount } from "@/features/members/components/members-count";
+import { SheetMissingDot, SheetStatus } from "@/features/sheets/components/sheet-status";
 import { StaffGate } from "@/features/staff/components/staff-gate";
+import { StaffMenu } from "@/features/staff/components/staff-menu";
+import { VersionRow } from "@/features/updates/components/version-row";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
 function AppLayout() {
+  const collapsed = useSidebar().state === "collapsed";
   return (
     <StaffGate>
       <TooltipProvider>
         {/* Only <main> scrolls, so the sidebar and top bar stay put and the scrollbar spans the content alone. */}
         <div className="flex h-full overflow-hidden">
-          <AppSidebar />
+          <AppSidebar>
+            <AppSidebarHeader />
+            <SidebarContent>
+              <AppSidebarSearch />
+              <AppSidebarNav
+                badges={{ "/members": <MembersCount />, "/settings": <SheetMissingDot /> }}
+              />
+              {collapsed ? <TodayRail /> : <TodayPanel />}
+            </SidebarContent>
+            <AppSidebarFooter>
+              {!collapsed && <SheetStatus />}
+              <VersionRow />
+              <AppSidebarAccount>
+                <StaffMenu compact={collapsed} />
+              </AppSidebarAccount>
+            </AppSidebarFooter>
+          </AppSidebar>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <TopBar />
+            <TopBar>
+              <StaffMenu compact />
+            </TopBar>
             <main
               id="main"
               className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 pb-24 md:p-6 lg:p-8"

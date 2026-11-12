@@ -55,6 +55,18 @@ function webBoundaries() {
       ]
     ),
     restrict(
+      [`${WEB}/components/**`],
+      [
+        CONVEX,
+        AUTH_CLIENT,
+        {
+          group: scope("@/features"),
+          message:
+            "components/ sits below features/. Take the feature's piece as children, and let the route compose it.",
+        },
+      ]
+    ),
+    restrict(
       [`${WEB}/routes/**`],
       [
         CONVEX,

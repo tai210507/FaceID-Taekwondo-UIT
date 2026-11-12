@@ -108,7 +108,7 @@ function arrivalDot(row: AttendanceRow, newest: boolean) {
   return "bg-foreground/25";
 }
 
-export function RailTurnout() {
+export function TodayRail() {
   const { present, total, share } = useTurnout();
   const t = useTranslations("general");
   const label =
