@@ -111,6 +111,19 @@ describe("Sheet write through the workpool", () => {
     expect(writes).toHaveLength(1);
   });
 
+  test("gives every Google call a deadline and retries one that times out", async () => {
+    let timeouts = 1;
+    const { fetch, writes } = fakeGoogle({
+      batchGet: () => {
+        if (timeouts-- > 0) throw new DOMException("The operation timed out.", "TimeoutError");
+        return undefined;
+      },
+    });
+    expect(await markToday()).toEqual({ status: "written", cell: "C6" });
+    expect(writes).toHaveLength(1);
+    expect(fetch.mock.calls.every(([, init]) => init?.signal instanceof AbortSignal)).toBe(true);
+  });
+
   test("fails the row after the retries run out", async () => {
     fakeGoogle({ batchGet: () => ({ status: 503, body: "unavailable" }) });
     expect(await markToday()).toEqual({

@@ -3,8 +3,12 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation, type ActionCtx } from "../_generated/server";
 import { RetryableError } from "../shared/errors";
+import { GOOGLE_TIMEOUT_MS } from "./google/client";
 
-const LOCK_MS = 70_000;
+// The longest job under the lease is an attendance write: a token fetch plus 8 Sheets calls.
+// The lease outlasts all of them timing out, so a slow writer cannot lose it mid-write.
+const MOST_GOOGLE_CALLS_UNDER_LEASE = 9;
+export const LOCK_MS = MOST_GOOGLE_CALLS_UNDER_LEASE * GOOGLE_TIMEOUT_MS + 30_000;
 
 export const takeLock = internalMutation({
   args: { owner: v.string() },

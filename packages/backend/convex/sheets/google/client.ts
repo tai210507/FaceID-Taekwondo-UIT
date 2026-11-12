@@ -9,6 +9,19 @@ const b64url = (bytes: Uint8Array) =>
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 
+/** Every Google call gets this deadline, so a hung request cannot outlive the Sheet lease. */
+export const GOOGLE_TIMEOUT_MS = 10_000;
+
+async function googleFetch(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS) });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError")
+      throw new RetryableError("errors.sheet.timeout");
+    throw error;
+  }
+}
+
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
 async function googleToken(): Promise<string> {
@@ -46,7 +59,7 @@ async function googleToken(): Promise<string> {
   const signature = new Uint8Array(
     await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned))
   );
-  const response = await fetch("https://oauth2.googleapis.com/token", {
+  const response = await googleFetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -66,7 +79,7 @@ async function googleToken(): Promise<string> {
 
 /** One Sheets API call. 429 and 5xx are retryable; any other failure is a rule the Sheet broke. */
 export async function sheetsApi<T = any>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, {
+  const response = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, {
     method,
     headers: {
       authorization: `Bearer ${await googleToken()}`,

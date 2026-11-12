@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 
 import { backend } from "../../test/backend";
 import { internal } from "../_generated/api";
+import { LOCK_MS } from "./lease";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -31,7 +32,7 @@ describe("sheet lock", () => {
   test("another owner can take it after the lease expires", async () => {
     const t = backend();
     await t.mutation(internal.sheets.lease.takeLock, { owner: "a" });
-    vi.advanceTimersByTime(69_000);
+    vi.advanceTimersByTime(LOCK_MS - 1_000);
     expect(await t.mutation(internal.sheets.lease.takeLock, { owner: "b" })).toBe(false);
     vi.advanceTimersByTime(2_000);
     expect(await t.mutation(internal.sheets.lease.takeLock, { owner: "b" })).toBe(true);
