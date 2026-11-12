@@ -30,6 +30,8 @@
     "format": "vp fmt",
     "staged": "vp staged",
     "hooks:setup": "vp config",
+    "release:nightly": "gh workflow run release.yml --ref canary -f channel=nightly",
+    "release:stable": "gh workflow run release.yml --ref canary -f channel=stable",
     "dev:web": "vp run --filter web dev",
     "dev:desktop": "vp run --filter faceid dev:hmr",
     "build:desktop": "vp run --filter faceid build:stable",
