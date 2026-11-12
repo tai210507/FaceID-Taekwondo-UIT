@@ -17,7 +17,7 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/tai210507/FaceID-Taekwondo-UIT/releases"><strong>Download</strong></a>
+  <a href="#quick-start"><strong>Quick start</strong></a>
   &nbsp;•&nbsp;
   <a href="./DEVELOPMENT.md"><strong>Local setup</strong></a>
 </p>
@@ -35,6 +35,27 @@ Face ID attendance for Taekwondo UIT club. A manager registers each member's fac
 - Managers register faces and manage members. Attendance staff only take attendance.
 - Face IDs from the legacy app carry over without re-registering anyone.
 - The interface is available in Vietnamese and English.
+
+## Quick start
+
+The app is available on Windows, macOS and Linux.
+
+On macOS or Linux, run this in a terminal:
+
+```bash
+curl -fsSL https://faceid.tku.io.vn/install.sh | sh
+```
+
+On Windows, run this in PowerShell:
+
+```powershell
+irm https://faceid.tku.io.vn/install.ps1 | iex
+```
+
+The app updates itself after that. To install the nightly build instead, set `FACEID_CHANNEL=nightly` first.
+
+- On macOS or Linux, that is `curl -fsSL https://faceid.tku.io.vn/install.sh | FACEID_CHANNEL=nightly sh`.
+- In PowerShell, run `$env:FACEID_CHANNEL = 'nightly'` before the install command.
 
 ## Development
 

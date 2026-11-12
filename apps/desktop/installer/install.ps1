@@ -1,0 +1,33 @@
+# Installs the Taekwondo UIT Face ID desktop app on Windows.
+#
+#   irm https://faceid.tku.io.vn/install.ps1 | iex
+#
+# Environment:
+#   FACEID_CHANNEL  stable (default) or nightly
+
+& {
+  $ErrorActionPreference = 'Stop'
+  $ProgressPreference = 'SilentlyContinue'
+
+  $channel = if ($env:FACEID_CHANNEL) { $env:FACEID_CHANNEL } else { 'stable' }
+  $folder = switch ($channel) {
+    'stable' { 'stable' }
+    'nightly' { 'canary' }
+    default { throw "FACEID_CHANNEL must be stable or nightly, not `"$channel`"" }
+  }
+
+  # An x64 PowerShell on an ARM64 machine sees AMD64 here and the real CPU in PROCESSOR_ARCHITEW6432.
+  $cpu = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+  $arch = if ($cpu -eq 'ARM64') { 'arm64' } else { 'x64' }
+
+  $file = "win-$arch-Taekwondo-UIT-Face-ID-Setup.exe"
+  $out = Join-Path ([IO.Path]::GetTempPath()) $file
+
+  Write-Host "Downloading $file"
+  Invoke-WebRequest "https://faceid.tku.io.vn/$folder/$file" -OutFile $out -UseBasicParsing
+  try {
+    Start-Process $out -Wait
+  } finally {
+    Remove-Item $out -ErrorAction SilentlyContinue
+  }
+}
