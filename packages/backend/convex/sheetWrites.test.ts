@@ -16,12 +16,12 @@ beforeAll(async () => {
       hash: "SHA-256",
     },
     true,
-    ["sign"],
+    ["sign"]
   );
   const der = new Uint8Array(await crypto.subtle.exportKey("pkcs8", privateKey));
   const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----\n`;
   process.env.GOOGLE_SERVICE_ACCOUNT_JSON_B64 = btoa(
-    JSON.stringify({ client_email: "test@example.iam.gserviceaccount.com", private_key: pem }),
+    JSON.stringify({ client_email: "test@example.iam.gserviceaccount.com", private_key: pem })
   );
 });
 

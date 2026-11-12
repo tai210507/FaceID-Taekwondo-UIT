@@ -100,6 +100,15 @@ if (import.meta.main) {
     if (exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${stderr}`);
     return stdout.toString().trim();
   };
+  const changesetVersion = () => {
+    const { exitCode } = Bun.spawnSync(["bunx", "changeset", "version"], {
+      stdio: ["inherit", "inherit", "inherit"],
+    });
+    if (exitCode !== 0) throw new Error("changeset version failed");
+  };
+
+  // Pending changesets decide the next nightly's base version. Stable versions at the nightly's commit below.
+  if (channel === "nightly") changesetVersion();
   const plan = planRelease({
     channel,
     packageVersion: JSON.parse(readFileSync("apps/desktop/package.json", "utf8")).version,
@@ -115,6 +124,8 @@ if (import.meta.main) {
   };
   if (plan.nightlyTag) {
     outputs.nightly_tag = plan.nightlyTag;
+    git("checkout", "--detach", plan.sha);
+    changesetVersion();
     const notes = changelogSection(readFileSync("apps/desktop/CHANGELOG.md", "utf8"), plan.version);
     if (notes) {
       outputs.notes_file = join(process.env.RUNNER_TEMP ?? ".", "release-notes.md");

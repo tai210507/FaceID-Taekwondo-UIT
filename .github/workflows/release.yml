@@ -1,9 +1,7 @@
+# A release stays a draft, with its files staged in R2, until every platform built and the checks passed.
 name: Release
 
 on:
-  push:
-    branches:
-      - canary
   # 03:00 in Vietnam (UTC+7); GitHub cron is UTC.
   schedule:
     - cron: "0 20 * * *"
@@ -17,42 +15,24 @@ on:
           - stable
         default: nightly
 
-# A pending run is replaced by the next queued one, so a push must not queue behind a release and cancel it.
 concurrency:
-  group: ${{ github.event_name == 'push' && 'version-pr' || 'release' }}
+  group: release
   cancel-in-progress: false
 
+env:
+  PLATFORMS: |
+    [
+      {"platform":"win-x64","runner":"windows-latest"},
+      {"platform":"win-arm64","runner":"windows-11-arm"},
+      {"platform":"macos-arm64","runner":"macos-latest"},
+      {"platform":"macos-x64","runner":"macos-15-intel"},
+      {"platform":"linux-x64","runner":"ubuntu-latest"},
+      {"platform":"linux-arm64","runner":"ubuntu-24.04-arm"}
+    ]
+
 jobs:
-  version-pr:
-    name: Create or update the version PR
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - run: bun install --frozen-lockfile --ignore-scripts
-
-      - name: Create or update the version PR
-        uses: changesets/action@v2
-        with:
-          commit-message: "chore(release): version packages"
-          pr-title: "chore(release): version packages"
-          version-script: bunx changeset version
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   plan:
     name: Plan the ${{ inputs.channel || 'nightly' }} release
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -62,7 +42,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       sha: ${{ steps.version.outputs.sha }}
       file_version: ${{ steps.version.outputs.file_version }}
-      matrix: ${{ steps.missing.outputs.matrix }}
+      matrix: ${{ steps.release.outputs.matrix }}
+      publish: ${{ steps.release.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,6 +52,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+
+      # Resolves the repo's @changesets/cli for the version step.
+      - run: bun install --frozen-lockfile --ignore-scripts
 
       - run: bun test ./.github/scripts
 
@@ -87,10 +71,12 @@ jobs:
 
       - name: Compute the version
         id: version
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun .github/scripts/release-version.mjs "${{ inputs.channel || 'nightly' }}"
 
-      - name: Create the release and find platforms missing an installer
-        id: missing
+      - name: Draft the release and find platforms missing an installer
+        id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
@@ -99,39 +85,77 @@ jobs:
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
           NIGHTLY_TAG: ${{ steps.version.outputs.nightly_tag }}
           NOTES_FILE: ${{ steps.version.outputs.notes_file }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
-          registry='[
-            {"platform":"win-x64","runner":"windows-latest"},
-            {"platform":"win-arm64","runner":"windows-11-arm"},
-            {"platform":"macos-arm64","runner":"macos-latest"},
-            {"platform":"macos-x64","runner":"macos-15-intel"},
-            {"platform":"linux-x64","runner":"ubuntu-latest"},
-            {"platform":"linux-arm64","runner":"ubuntu-24.04-arm"}
-          ]'
-          # An installer job uploads its "<platform>-" installer last, so a platform without one is not fully published.
+          # An installer job uploads its "<platform>-" installer last, so a platform without one is not fully built.
           missing() {
             jq -c --argjson assets "$(gh release view "$1" --json assets --jq '[.assets[].name]')" \
-              'map(select(.platform as $p | any($assets[]; startswith($p + "-")) | not))' <<< "$registry"
+              'map(select(.platform as $p | any($assets[]; startswith($p + "-")) | not))' <<< "$PLATFORMS"
           }
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
+          if release=$(gh release view "$TAG" --json isDraft,targetCommitish 2>&1); then
+            if [ "$(jq -r .isDraft <<< "$release")" = false ]; then
+              echo "$TAG is already published"
+              printf 'matrix=[]\npublish=false\n' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # A newer commit superseded a draft that never finished.
+            if [ "$(jq -r .targetCommitish <<< "$release")" != "$SHA" ]; then
+              gh release delete "$TAG" --yes
+              aws s3 rm "s3://$R2_BUCKET/staging/$TAG/" --endpoint-url "$ENDPOINT" --recursive
+              release=
+            fi
+          else
+            grep -q "release not found" <<< "$release" || { echo "$release"; exit 1; }
+            release=
+          fi
+          if [ -z "$release" ]; then
             if [ "$PRERELEASE" = true ]; then
-              gh release create "$TAG" --target "$SHA" --prerelease --title "Nightly $VERSION (${SHA::7})" --generate-notes
+              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "Nightly $VERSION (${SHA::7})" --generate-notes
             else
-              git merge-base --is-ancestor "$SHA" HEAD || { echo "::error::$NIGHTLY_TAG is not on $GITHUB_REF_NAME"; exit 1; }
+              # The version step left HEAD on the nightly's commit, so compare against the branch.
+              git merge-base --is-ancestor "$SHA" "origin/$GITHUB_REF_NAME" || { echo "::error::$NIGHTLY_TAG is not on $GITHUB_REF_NAME"; exit 1; }
               [ "$(missing "$NIGHTLY_TAG")" = '[]' ] || { echo "::error::$NIGHTLY_TAG is not published on every platform"; exit 1; }
               notes=(--generate-notes)
               if [ -n "$NOTES_FILE" ]; then notes=(--notes-file "$NOTES_FILE"); fi
-              gh release create "$TAG" --target "$SHA" --latest --title "$TAG" "${notes[@]}"
+              gh release create "$TAG" --draft --target "$SHA" --title "$TAG" "${notes[@]}"
             fi
           fi
-          matrix=$(missing "$TAG")
-          if [ "$matrix" = '[]' ]; then echo "No changes since $TAG"; fi
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          printf 'matrix=%s\npublish=true\n' "$(missing "$TAG")" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Lint, format and typecheck
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VITE_CONVEX_URL: https://uncommon-warbler-636.ap-southeast-2.convex.cloud
+      VITE_CONVEX_SITE_URL: https://uncommon-warbler-636.ap-southeast-2.convex.site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      # Scripts must run: the root postinstall generates the gitignored apps/web/src/env.ts.
+      - run: bun install --frozen-lockfile
+
+      - run: bunx oxlint
+
+      - run: bunx vp fmt --check
+
+      - run: bun run check-types
 
   installers:
     name: Installer (${{ matrix.platform }})
     needs: plan
-    if: needs.plan.outputs.matrix != '[]'
+    if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.matrix != '[]'
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: write
@@ -205,8 +229,7 @@ jobs:
           & $makensis /V2 "/DAPP=$app" "/DVERSION=$env:VERSION" "/DFILE_VERSION=$env:FILE_VERSION" "/DCHANNEL=$env:CHANNEL" "/DSRC=$src" "/DICON=$PWD\assets\icon.ico" "/DSIDEBAR=$PWD\installer\welcome.bmp" "/DHEADER=$PWD\installer\header.bmp" "/DOUT=$out" installer\windows.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-      # update.json goes last, so a client never reads a manifest that names a file not uploaded yet.
-      - name: Publish to ${{ vars.UPDATES_URL }}/${{ env.CHANNEL }}
+      - name: Stage to R2
         shell: bash
         working-directory: apps/desktop/artifacts
         env:
@@ -214,14 +237,92 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-          DEST: s3://${{ vars.R2_BUCKET }}/${{ env.CHANNEL }}/
-        run: |
-          aws s3 cp . "$DEST" --endpoint-url "$ENDPOINT" --recursive --cache-control no-cache --exclude "*-update.json"
-          aws s3 cp . "$DEST" --endpoint-url "$ENDPOINT" --recursive --cache-control no-cache --exclude "*" --include "*-update.json"
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+        run: aws s3 cp . "s3://$R2_BUCKET/staging/$TAG/" --endpoint-url "$ENDPOINT" --recursive --cache-control no-cache
 
-      # Last, because the plan job counts a platform with its installer on the release as done.
+      # Last, because the plan and publish jobs count a platform with its installer on the release as done.
       - name: Upload installer to the release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$TAG" apps/desktop/artifacts/${{ matrix.platform }}-* --clobber
+
+  publish:
+    name: Publish the release
+    needs: [plan, check, installers]
+    if: ${{ always() && needs.plan.outputs.publish == 'true' && needs.check.result == 'success' && (needs.installers.result == 'success' || needs.installers.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CHANNEL: ${{ needs.plan.outputs.channel }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      SHA: ${{ needs.plan.outputs.sha }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+    steps:
+      - name: Verify every platform has an installer
+        run: |
+          missing=$(jq -c --argjson assets "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]')" \
+            'map(select(.platform as $p | any($assets[]; startswith($p + "-")) | not))' <<< "$PLATFORMS")
+          [ "$missing" = '[]' ] || { echo "::error::$TAG is missing installers: $missing"; exit 1; }
+
+      # Manifests go last, so a client never reads a manifest that names a file not copied yet.
+      - name: Copy the staged files to the ${{ needs.plan.outputs.channel }} channel
+        run: |
+          src="s3://$R2_BUCKET/staging/$TAG/"
+          dest="s3://$R2_BUCKET/$CHANNEL/"
+          aws s3 cp "$src" "$dest" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --exclude "*-update.json"
+          aws s3 cp "$src" "$dest" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --content-type application/json --exclude "*" --include "*-update.json"
+
+      - name: Publish the GitHub release
+        run: |
+          if [ "$CHANNEL" = stable ]; then latest=--latest; else latest=--latest=false; fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false "$latest"
+
+      - name: Delete the staged files
+        run: aws s3 rm "s3://$R2_BUCKET/staging/$TAG/" --endpoint-url "$ENDPOINT" --recursive
+
+      - uses: actions/checkout@v4
+        if: needs.plan.outputs.channel == 'stable'
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        if: needs.plan.outputs.channel == 'stable'
+        with:
+          bun-version-file: package.json
+
+      - run: bun install --frozen-lockfile --ignore-scripts
+        if: needs.plan.outputs.channel == 'stable'
+
+      # A bump already on canary is skipped, so a rerun after a push race or a partial failure converges.
+      - name: Commit the version bump and changelog to canary
+        if: needs.plan.outputs.channel == 'stable'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898828+github-actions[bot]@users.noreply.github.com"
+          git checkout --detach "$SHA"
+          bunx changeset version
+          (cd apps/desktop && bun pm pkg set "version=$VERSION")
+          git add -A
+          git diff --cached --binary > "$RUNNER_TEMP/bump.patch"
+          for _ in 1 2 3; do
+            git fetch origin canary
+            git checkout -f --detach origin/canary
+            if [ "$(jq -r .version apps/desktop/package.json)" = "$VERSION" ]; then
+              echo "canary already has $VERSION"
+              exit 0
+            fi
+            git apply --3way "$RUNNER_TEMP/bump.patch"
+            git commit -m "chore(release): faceid@$VERSION"
+            git push origin HEAD:canary && exit 0
+          done
+          exit 1

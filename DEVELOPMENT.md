@@ -150,9 +150,14 @@ The legacy embeddings work as they are. The TypeScript pipeline matches OpenCV's
 
 [Changesets](https://github.com/changesets/changesets) versions the desktop app, `faceid` in `apps/desktop`. No other package gets a version.
 
-1. In your PR, run `bunx changeset`. Pick `faceid` and a bump, and describe the change for users.
-2. Merge the PR to `canary`. The release workflow opens a "chore(release): version packages" PR that bumps the version and updates `apps/desktop/CHANGELOG.md`.
-3. Merge that PR. The workflow tags `faceid@<version>` and creates the GitHub release from the changelog entry.
+In your PR, run `bunx changeset`. Pick `faceid` and a bump, and describe the change for users.
+
+A release is a GitHub draft plus its files staged in R2. It goes public only after every platform built and lint, format and typecheck passed. The `release.yml` workflow runs both channels.
+
+- **Nightly.** Publishes at 03:00 UTC+7 when `canary` has a new commit. Pending changesets set the version, so a minor changeset after `0.1.3` makes the next nightly `0.2.0-nightly.1`. To force one, run `bun run release:nightly`.
+- **Stable.** Run `bun run release:stable`. It promotes the latest nightly's commit and its changelog entry. The workflow then commits the version bump and `apps/desktop/CHANGELOG.md` to `canary`. There is no version PR.
+
+A failed run leaves a draft. Rerun the same workflow to resume it, and platforms that already have an installer are skipped.
 
 `apps/desktop/electrobun.config.ts` reads the app version from `apps/desktop/package.json`, so the desktop build always matches the release.
 
