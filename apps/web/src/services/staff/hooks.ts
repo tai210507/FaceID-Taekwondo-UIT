@@ -1,5 +1,6 @@
 import { api } from "@workspace/backend/convex/_generated/api";
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth } from "convex/react";
+import { useQuery } from "convex-helpers/react/cache";
 import { createContext, use } from "react";
 
 export type Me = { name: string; username: string; role: "manager" | "attendance" };

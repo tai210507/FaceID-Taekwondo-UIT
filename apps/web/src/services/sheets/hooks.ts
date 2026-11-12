@@ -1,5 +1,6 @@
 import { api } from "@workspace/backend/convex/_generated/api";
-import { useAction, useQuery } from "convex/react";
+import { useAction } from "convex/react";
+import { useQuery } from "convex-helpers/react/cache";
 import type { FunctionReturnType } from "convex/server";
 
 /** The connected Google Sheet, null when none is connected, undefined until the query answers. */

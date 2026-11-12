@@ -1,5 +1,6 @@
 import { api } from "@workspace/backend/convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useQuery } from "convex-helpers/react/cache";
 import type { FunctionReturnType } from "convex/server";
 
 export type Member = FunctionReturnType<typeof api.members.queries.list>[number];
