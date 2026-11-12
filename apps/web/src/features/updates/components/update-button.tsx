@@ -23,6 +23,7 @@ export function UpdateButton() {
   if (!update || !button) return null;
   const { key, values, action } = button;
   const Icon = UPDATE_ICONS[update.status] ?? Download;
+
   const control = (
     <Button
       size="xs"
@@ -38,7 +39,9 @@ export function UpdateButton() {
       {t(key, values)}
     </Button>
   );
+
   if (update.status !== "error") return control;
+
   return (
     <Tooltip>
       <TooltipTrigger render={control} />

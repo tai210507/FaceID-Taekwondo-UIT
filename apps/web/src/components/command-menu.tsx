@@ -180,6 +180,7 @@ export function CommandMenu() {
  */
 function CommandFrame({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState("");
+
   return (
     <Command
       filter={filter}

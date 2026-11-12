@@ -26,6 +26,7 @@ export function DeleteMembersDialog({
   onDeleted: () => void;
 }) {
   const remove = useRemoveMembers();
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>

@@ -46,6 +46,7 @@ export function MemberTable({
 }) {
   const t = useTranslations("general");
   const { locale } = useLocale();
+
   return (
     <div className="px-3 pb-2">
       <Table aria-label={t("members_page.list")}>
@@ -65,6 +66,7 @@ export function MemberTable({
                 />
               </TableHead>
             )}
+
             <TableHead>
               <T k="name" />
             </TableHead>
@@ -79,6 +81,7 @@ export function MemberTable({
             </TableHead>
           </TableRow>
         </TableHeader>
+
         <TableBody>
           {members.map((m) => (
             <TableRow key={m.studentId} data-state={selected?.has(m.studentId) && "selected"}>

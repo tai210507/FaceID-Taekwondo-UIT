@@ -18,12 +18,13 @@ import { MembersCount } from "@/features/members/components/members-count";
 import { SheetMissingDot, SheetStatus } from "@/features/sheets/components/sheet-status";
 import { StaffGate } from "@/features/staff/components/staff-gate";
 import { StaffMenu } from "@/features/staff/components/staff-menu";
-import { VersionRow } from "@/features/updates/components/version-row";
+import { BuildVersion } from "@/features/updates/components/build-version";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
 function AppLayout() {
   const collapsed = useSidebar().state === "collapsed";
+
   return (
     <StaffGate>
       <TooltipProvider>
@@ -40,7 +41,7 @@ function AppLayout() {
             </SidebarContent>
             <AppSidebarFooter>
               {!collapsed && <SheetStatus />}
-              <VersionRow />
+              <BuildVersion />
               <AppSidebarAccount>
                 <StaffMenu compact={collapsed} />
               </AppSidebarAccount>

@@ -75,6 +75,7 @@ export function Roster() {
 
 function PresentList({ rows }: { rows: AttendanceRow[] | undefined }) {
   if (!rows) return <SkeletonRows className="pt-2" />;
+
   if (!rows.length)
     return (
       <EmptyState
@@ -82,11 +83,13 @@ function PresentList({ rows }: { rows: AttendanceRow[] | undefined }) {
         description="attendance_page.empty_present_description"
       />
     );
+
   return <PresentTable rows={rows} />;
 }
 
 function AbsentList({ rows }: { rows: Absent[] | undefined }) {
   if (!rows) return <SkeletonRows className="pt-2" />;
+
   if (!rows.length)
     return (
       <EmptyState
@@ -94,6 +97,7 @@ function AbsentList({ rows }: { rows: Absent[] | undefined }) {
         description="attendance_page.all_here_description"
       />
     );
+
   return <AbsentTable rows={rows} />;
 }
 
@@ -143,6 +147,7 @@ function PresentTable({ rows }: { rows: AttendanceRow[] }) {
   const { role } = useStaff();
   const retry = useRetrySheet();
   const t = useTranslations("general");
+
   return (
     <Table aria-label={t("attendance_page.present_today")}>
       <TableHeader>

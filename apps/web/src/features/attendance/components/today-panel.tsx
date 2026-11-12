@@ -116,6 +116,7 @@ export function TodayRail() {
     present === undefined || total === undefined
       ? t("shell.today_loading")
       : t("shell.today_turnout", { present, total });
+
   return (
     <Tooltip>
       <TooltipTrigger
@@ -123,7 +124,7 @@ export function TodayRail() {
           <Link
             to="/"
             aria-label={label}
-            className="relative mx-2 mt-2 flex flex-col items-center gap-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-ring"
+            className="relative mx-2 mt-2 flex w-8 flex-col items-center gap-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-ring"
           />
         }
       >

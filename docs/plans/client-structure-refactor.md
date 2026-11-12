@@ -410,7 +410,7 @@ Each commit's **Verify, live** block runs these ten lanes at its SHA. They are d
 
 - [ ] Run the codemod for the moves.
 - [ ] Split `AppSidebar` into parts that take `children`. They are `AppSidebar`, `AppSidebarHeader`, `AppSidebarContent`, `AppSidebarSearch`, `AppSidebarNav` and `AppSidebarFooter`. `AppSidebarNav` takes a `badges` map of nodes keyed by `NavPath`.
-- [ ] Cut `SheetStatus` out of the sidebar into `features/sheets`, `BuildVersion` into `features/updates` as `VersionRow`, and `UpdateButton` out of `title-bar.tsx` into `features/updates`.
+- [ ] Cut `SheetStatus` out of the sidebar into `features/sheets`, `BuildVersion` into `features/updates` as `BuildVersion`, and `UpdateButton` out of `title-bar.tsx` into `features/updates`.
 - [ ] Rename `RailTurnout` to `TodayRail`.
 - [ ] Move `IS_DESKTOP` from `top-bar.tsx` to `lib/desktop.ts`.
 - [ ] `_app/route.tsx` assembles the sidebar as below. `__root.tsx` passes `<UpdateButton />` into `TitleBar` as a child.
@@ -425,7 +425,7 @@ Each commit's **Verify, live** block runs these ten lanes at its SHA. They are d
     </AppSidebarContent>
     <AppSidebarFooter>
       <SheetStatus />
-      <VersionRow />
+      <BuildVersion />
       <StaffMenu />
     </AppSidebarFooter>
   </AppSidebar>
@@ -591,19 +591,19 @@ C4 and C5 get `pstack/skills/how/SKILL.md` before they build, because they decid
 
 These are the 14 Convex functions the client calls today, with the hook each becomes in C2.
 
-| Function                 | Called from                                            | Hook                  |
-| ------------------------ | ------------------------------------------------------ | --------------------- |
-| `attendance.byDate`      | `lib/attendance.ts`                                    | `useTodayAttendance`  |
-| `attendance.mark`        | `components/attendance/use-auto-mark.tsx`              | `useMarkAttendance`   |
-| `attendance.retrySheet`  | `components/attendance/roster.tsx`                     | `useRetrySheet`       |
-| `members.list`           | command menu, sidebar, today panel, members route      | `useMembers`          |
-| `members.enrolled`       | camera panel, roster, summary                          | `useEnrolledMembers`  |
-| `members.register`       | `components/register-dialog.tsx`                       | `useRegisterMember`   |
-| `members.remove`         | `routes/_app/members.tsx`                              | `useRemoveMembers`    |
-| `sheets.current`         | camera panel, summary, command menu, sidebar, settings | `useCurrentSheet`     |
-| `sheets.check`           | `routes/_app/settings.tsx`                             | `useCheckSheet`       |
-| `sheets.preview`         | `routes/_app/settings.tsx`                             | `usePreviewSheet`     |
-| `sheets.switchSheet`     | `routes/_app/settings.tsx`                             | `useSwitchSheet`      |
-| `sheets.planPerson`      | `components/register-dialog.tsx`                       | `usePlanSheetPerson`  |
-| `sheets.addPerson`       | `components/register-dialog.tsx`                       | `useAddSheetPerson`   |
-| `staff.me`               | `routes/_app/route.tsx`, `components/title-bar.tsx`    | `useMe`               |
+| Function                | Called from                                            | Hook                 |
+| ----------------------- | ------------------------------------------------------ | -------------------- |
+| `attendance.byDate`     | `lib/attendance.ts`                                    | `useTodayAttendance` |
+| `attendance.mark`       | `components/attendance/use-auto-mark.tsx`              | `useMarkAttendance`  |
+| `attendance.retrySheet` | `components/attendance/roster.tsx`                     | `useRetrySheet`      |
+| `members.list`          | command menu, sidebar, today panel, members route      | `useMembers`         |
+| `members.enrolled`      | camera panel, roster, summary                          | `useEnrolledMembers` |
+| `members.register`      | `components/register-dialog.tsx`                       | `useRegisterMember`  |
+| `members.remove`        | `routes/_app/members.tsx`                              | `useRemoveMembers`   |
+| `sheets.current`        | camera panel, summary, command menu, sidebar, settings | `useCurrentSheet`    |
+| `sheets.check`          | `routes/_app/settings.tsx`                             | `useCheckSheet`      |
+| `sheets.preview`        | `routes/_app/settings.tsx`                             | `usePreviewSheet`    |
+| `sheets.switchSheet`    | `routes/_app/settings.tsx`                             | `useSwitchSheet`     |
+| `sheets.planPerson`     | `components/register-dialog.tsx`                       | `usePlanSheetPerson` |
+| `sheets.addPerson`      | `components/register-dialog.tsx`                       | `useAddSheetPerson`  |
+| `staff.me`              | `routes/_app/route.tsx`, `components/title-bar.tsx`    | `useMe`              |

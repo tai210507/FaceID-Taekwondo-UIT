@@ -10,6 +10,7 @@ export function ThemeToggle() {
   const label = useTranslations("general")(
     resolvedTheme === "dark" ? "shell.toggle_light" : "shell.toggle_dark"
   );
+
   return (
     <Tooltip>
       <TooltipTrigger

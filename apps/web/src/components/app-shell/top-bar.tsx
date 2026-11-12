@@ -17,6 +17,7 @@ export function TopBarToggle() {
   const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
   const t = useTranslations("general");
   const toggleLabel = t(open ? "shell.collapse_sidebar" : "shell.expand_sidebar");
+
   return (
     <Tooltip>
       <TooltipTrigger

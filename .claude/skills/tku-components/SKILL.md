@@ -33,7 +33,7 @@ The route assembles the shell and passes each feature's piece in:
   </SidebarContent>
   <AppSidebarFooter>
     {!collapsed && <SheetStatus />}
-    <VersionRow />
+    <BuildVersion />
     <AppSidebarAccount>
       <StaffMenu compact={collapsed} />
     </AppSidebarAccount>
@@ -43,7 +43,7 @@ The route assembles the shell and passes each feature's piece in:
 
 - **A state is a composition.** The collapsed rail swaps `TodayRail` in where `TodayPanel` goes, and the shell stays the same.
 - **Content is children.** A part takes `children` where its caller decides what goes inside, as `TopBar` takes the account menu and `TitleBar` the update button.
-- **Siblings stay independent.** `SheetStatus` and `VersionRow` each fetch their own data, and the route places them.
+- **Siblings stay independent.** `SheetStatus` and `BuildVersion` each fetch their own data, and the route places them.
 - Split a component into a family once three or more variants render the same layout. A component with one layout stays one component.
 
 ## Build on `@workspace/ui`

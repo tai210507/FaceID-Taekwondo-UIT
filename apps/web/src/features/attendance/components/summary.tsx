@@ -38,6 +38,7 @@ export function Summary() {
   const failed = count("failed");
   const pending = count("pending");
   const latest = today[0];
+
   return (
     <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
       <Stat
@@ -123,6 +124,7 @@ function SheetNote({
   pending: number;
 }) {
   if (tab === null) return <T k="attendance_page.sheet_not_set_up" />;
+
   if (failed)
     return (
       <span className="text-destructive">
@@ -130,6 +132,8 @@ function SheetNote({
         {pending > 0 && <T k="attendance_page.writing_suffix" values={{ n: pending }} />}
       </span>
     );
+
   if (pending) return <T k="attendance_page.writing_to_tab" values={{ n: pending, tab }} />;
+
   return `Tab ${tab}`;
 }

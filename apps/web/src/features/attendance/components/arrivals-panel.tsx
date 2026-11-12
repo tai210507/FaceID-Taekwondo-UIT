@@ -9,6 +9,7 @@ import { useTodayAttendance } from "@/services/attendance/hooks";
 export function ArrivalsPanel() {
   const today = useTodayAttendance();
   const times = today?.map((row) => row.markedAt) ?? [];
+
   return (
     <Panel>
       <PanelHeader

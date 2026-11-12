@@ -5,6 +5,7 @@ import { LOCALES, useLocale } from "@/lib/i18n";
 
 export function LanguageSwitcher() {
   const { locale, setLocale } = useLocale();
+
   return (
     <div className="md:ml-auto">
       <Segmented

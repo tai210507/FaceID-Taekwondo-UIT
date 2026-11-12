@@ -56,6 +56,7 @@ export function CameraPanel() {
       return overlays;
     },
   });
+
   const live = session.status.state === "live";
 
   return (
@@ -89,6 +90,7 @@ export function CameraPanel() {
           )
         }
       />
+
       <div className="p-4">
         <CameraView
           session={session}
@@ -113,12 +115,14 @@ type Check = { state: "loading" } | { state: "ok" | "attention"; label: ReactNod
 
 function membersCheck(enrolled: number | undefined): Check {
   if (enrolled === undefined) return { state: "loading" };
+
   if (enrolled === 0)
     return {
       state: "attention",
       label: <T k="no_face_ids" />,
       fix: { to: "/members", text: <T k="attendance_page.register" /> },
     };
+
   return { state: "ok", label: <T k="attendance_page.faces_ready" values={{ n: enrolled }} /> };
 }
 
@@ -134,12 +138,14 @@ function cameraCheck(cameraChosen: boolean): Check {
 
 function sheetCheck(tab: string | null | undefined): Check {
   if (tab === undefined) return { state: "loading" };
+
   if (!tab)
     return {
       state: "attention",
       label: <T k="attendance_page.no_sheet" />,
       fix: { to: "/settings", text: <T k="attendance_page.set_up" /> },
     };
+
   return { state: "ok", label: <T k="attendance_page.sheet_target" values={{ tab }} /> };
 }
 
@@ -156,6 +162,7 @@ function Readiness({
   onStart: () => void;
 }) {
   const sheet = useCurrentSheet();
+
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-5 p-6">
       <ul className="w-full max-w-sm space-y-2.5 text-sm">
@@ -173,6 +180,7 @@ function Readiness({
 
 function CheckRow({ check }: { check: Check }) {
   const t = useTranslations("general");
+
   if (check.state === "loading")
     return (
       <li className="flex h-5 items-center gap-2.5">
@@ -183,6 +191,7 @@ function CheckRow({ check }: { check: Check }) {
         </span>
       </li>
     );
+
   return (
     <li className="flex h-5 items-center gap-2.5">
       {check.state === "ok" ? (

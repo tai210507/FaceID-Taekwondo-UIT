@@ -52,24 +52,30 @@ export function TitleBar({ children }: { children?: ReactNode }) {
           <TopBarToggle />
         </span>
       )}
+
       <span className="pointer-events-none flex shrink-0 items-center gap-2">
         <BrandMark className="size-5" />
         <span className="font-medium">Taekwondo UIT</span>
       </span>
+
       {updates?.app.channel === "canary" && (
         <Badge variant="secondary" className="pointer-events-none">
           {t("updates.nightly")}
         </Badge>
       )}
+
       {inApp && (
         <span className="pointer-events-none flex min-w-0 items-center gap-3">
           <span className="h-4 w-px shrink-0 bg-border" aria-hidden />
           <TopBarBreadcrumb club={false} />
         </span>
       )}
+
       {/* An empty item whose margin pushes the rest right. The margin is the header's, so double-click still maximizes. */}
       <span className="ml-auto" aria-hidden />
+
       {children}
+
       {!IS_MAC && (
         <span className="flex h-full shrink-0">
           <button

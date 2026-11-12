@@ -9,7 +9,7 @@ import { shortVersion } from "@/lib/updates";
 import { useUpdates } from "@/services/updates/hooks";
 
 /** The installed version, or the commit for a browser or dev build, at the foot of the sidebar. */
-export function VersionRow() {
+export function BuildVersion() {
   const collapsed = useSidebar().state === "collapsed";
   const t = useTranslations("general");
   const app = useUpdates()?.app;
@@ -19,6 +19,7 @@ export function VersionRow() {
     ? t("shell.version_full", { version, build: __BUILD__ })
     : t("shell.build_version", { build: __BUILD__ });
   const Icon = version ? Tag : GitCommitHorizontal;
+
   return (
     <Tooltip>
       <TooltipTrigger
@@ -28,7 +29,8 @@ export function VersionRow() {
             aria-label={collapsed ? label : undefined}
             className={cn(
               "flex h-9 shrink-0 items-center gap-2.5 border-t text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
-              collapsed ? "justify-center px-0" : "px-3"
+              // A fixed inset, not centering, so the icon stays put while the sidebar animates its width.
+              collapsed ? "px-4" : "px-3"
             )}
           />
         }

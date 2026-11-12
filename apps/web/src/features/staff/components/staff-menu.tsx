@@ -87,7 +87,7 @@ export function StaffMenu({ compact }: { compact: boolean }) {
             variant="ghost"
             aria-label={t("shell.account", { name: me.name, role })}
             className={cn(
-              "h-auto gap-2.5 font-normal rounded-none",
+              "h-auto gap-2.5 font-normal rounded-none transition-colors",
               compact ? "size-9 p-0" : "w-full p-2 data-popup-open:bg-muted"
             )}
           />

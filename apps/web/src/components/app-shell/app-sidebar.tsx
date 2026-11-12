@@ -29,6 +29,7 @@ const COLLAPSED_KEY = "tku-face-id:sidebar-collapsed";
 /** The remembered choice of a full sidebar or a narrow icon rail. It sits above the router outlet so the desktop title bar can toggle it. */
 export function AppSidebarProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(() => localStorage.getItem(COLLAPSED_KEY) !== "1");
+
   return (
     <SidebarProvider
       open={open}
@@ -47,7 +48,6 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
 /** The app's sidebar, a rail when collapsed. The route fills it with the parts below and the features' rows. */
 export function AppSidebar({ children }: { children: ReactNode }) {
   return (
-    // The desktop shell's 2.5rem title bar sits above the fixed sidebar.
     <Sidebar collapsible="icon" className={cn(IS_DESKTOP && "top-10 h-[calc(100svh-2.5rem)]!")}>
       {children}
     </Sidebar>
@@ -74,6 +74,7 @@ export function AppSidebarHeader() {
 /** Opens the command menu. */
 export function AppSidebarSearch() {
   const t = useTranslations("general");
+
   return (
     <SidebarGroup className="pb-0">
       <SidebarMenu>
@@ -86,7 +87,7 @@ export function AppSidebarSearch() {
           >
             <Brackets className="transition-colors group-hover/menu-button:border-foreground/80" />
             <Search />
-            <span>
+            <span className="truncate">
               <T k="search" />
             </span>
             <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">{SHORTCUT}</Kbd>
@@ -101,6 +102,7 @@ export function AppSidebarSearch() {
 export function AppSidebarNav({ badges }: { badges: Partial<Record<NavPath, ReactNode>> }) {
   const { pathname } = useLocation();
   const t = useTranslations("general");
+
   return (
     <nav aria-label={t("shell.main_nav")}>
       <SidebarGroup>
@@ -134,8 +136,9 @@ export function AppSidebarFooter({ children }: { children: ReactNode }) {
   return <SidebarFooter className="gap-0 p-0">{children}</SidebarFooter>;
 }
 
-/** The last footer row, which holds the account menu and centers it in the rail. */
+/** The last footer row, which holds the account menu. In the rail, a fixed inset centers the 2.25rem button and keeps it still while the width animates. */
 export function AppSidebarAccount({ children }: { children: ReactNode }) {
   const collapsed = useSidebar().state === "collapsed";
-  return <div className={cn("border-t p-2", collapsed && "flex justify-center")}>{children}</div>;
+
+  return <div className={cn("border-t p-2", collapsed && "px-1.5")}>{children}</div>;
 }

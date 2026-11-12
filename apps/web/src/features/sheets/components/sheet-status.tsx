@@ -13,8 +13,11 @@ export function SheetStatus() {
   const sheet = useCurrentSheet();
   const today = useTodayAttendance();
   const t = useTranslations("general");
+
   if (sheet === undefined) return null;
+
   const failed = today?.filter((row) => row.sheet.status === "failed").length ?? 0;
+
   return (
     <div className="flex items-center gap-2.5 border-t px-3 py-2.5 text-xs whitespace-nowrap">
       <FileSpreadsheet className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />

@@ -141,6 +141,7 @@ function DeviceSlider({
   onChange: (value: number) => void;
 }) {
   const decimals = step < 1 ? 2 : 0;
+
   return (
     <div className="space-y-2.5">
       <div className="flex items-baseline justify-between gap-3">
