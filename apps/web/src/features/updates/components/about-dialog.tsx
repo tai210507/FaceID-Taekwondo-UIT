@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
+import { cn } from "@workspace/ui/lib/utils";
 import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
@@ -73,16 +74,18 @@ export function AboutDialog({
             <DialogTitle className="text-sm font-medium">{t("updates.about")}</DialogTitle>
             <DialogDescription>{t("updates.about_description")}</DialogDescription>
           </DialogHeader>
+
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
             <dt className="text-muted-foreground">{t("updates.version")}</dt>
             <dd className="font-mono">{app.version}</dd>
             <dt className="text-muted-foreground">{t("updates.channel")}</dt>
             <dd>{channelLabel(app.channel)}</dd>
           </dl>
-          <div className="grid gap-2">
+
+          {/* The status sits beside the button, so an empty one costs no blank row. */}
+          <div className="flex items-center gap-3">
             <Button
               variant="outline"
-              className="justify-self-start"
               disabled={checking}
               onClick={() => {
                 setAsked(true);
@@ -94,10 +97,11 @@ export function AboutDialog({
               )}
               {t("updates.check")}
             </Button>
-            <p role="status" className="min-h-4 text-muted-foreground">
+            <p role="status" className="min-w-0 flex-1 text-muted-foreground">
               {check && t(check.key, check.values)}
             </p>
           </div>
+
           {isChannel(app.channel) && (
             <div className="grid gap-2 border-t pt-4">
               <p className="font-medium">{t("updates.switch_label")}</p>
@@ -114,19 +118,24 @@ export function AboutDialog({
                   setAsking(true);
                 }}
               />
-              <p className="text-muted-foreground">{t("updates.switch_hint")}</p>
-              <p
-                role={switching.status === "error" ? "alert" : "status"}
-                className={
-                  switching.status === "error" ? "min-h-4 text-destructive" : "min-h-4 tabular-nums"
-                }
-              >
-                {switched && t(switched.key, switched.values)}
-              </p>
+              {/* One block, so the grid gap doesn't add a blank row under an empty status. */}
+              <div>
+                <p className="text-muted-foreground">{t("updates.switch_hint")}</p>
+                <p
+                  role={switching.status === "error" ? "alert" : "status"}
+                  className={cn(
+                    "not-empty:mt-2",
+                    switching.status === "error" ? "text-destructive" : "tabular-nums"
+                  )}
+                >
+                  {switched && t(switched.key, switched.values)}
+                </p>
+              </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>
           <AlertDialogHeader>
