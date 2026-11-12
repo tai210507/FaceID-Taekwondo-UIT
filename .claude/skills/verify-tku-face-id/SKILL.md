@@ -13,6 +13,7 @@ One helper does everything. Run it from the repo root with Node 23+ (it is TypeS
 node .claude/skills/verify-tku-face-id/scripts/verify.ts launch --fresh > .verify/launch.out 2>&1 < /dev/null; cat .verify/launch.out
 node .claude/skills/verify-tku-face-id/scripts/verify.ts doctor
 node .claude/skills/verify-tku-face-id/scripts/verify.ts drive auth
+node .claude/skills/verify-tku-face-id/scripts/verify.ts compare <before-dir> <after-dir>
 node .claude/skills/verify-tku-face-id/scripts/verify.ts cleanup
 ```
 
@@ -43,13 +44,14 @@ Port 3101 is deliberately not the repo's usual 3001, so the user's own `bun run 
 
 `drive <journey>` runs a scripted Playwright journey headlessly against `http://localhost:3101`. It uses installed Google Chrome and falls back to Playwright's bundled Chromium. Set `HEADED=1` to watch it. Journeys live in the `JOURNEYS` table in `scripts/verify.ts`. The feature map in `features/` lists every user path and which journey covers it.
 
-| Journey    | Covers                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth`     | Seeds a manager and an attendance account, proves an HTTP sign-up gets 403 and creates no user row, checks the signed-out redirect to `/login`, a wrong password, manager sign-in and sign-out, and that the attendance role sees the members list read-only.                                                                                                                                              |
-| `settings` | Signs in a manager on `Cài đặt`. Moves the `Số khung hình liên tiếp` slider to 15 and requires it to survive a reload, writes out-of-range values to storage and requires them clamped, resets to defaults, runs a Sheet check without a service account and requires the error toast with `Xác nhận đổi` still disabled, switches the UI to English and back, and requires `sheetSettings` to stay empty. |
-| `face`     | With Chrome's fake camera showing fixture person A, a manager registers MSSV `VERIFY-A` (5 samples, overwriting a previous run), starts attendance, sees `VERIFY-A` recognized and marked, and still exactly one row for today 10 s later. Then fixture person B is shown and must stay `Không rõ` with no new attendance row. Checks the member row holds 5x128 embeddings.                               |
+| Journey    | Covers                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`     | Seeds a manager and an attendance account, proves an HTTP sign-up gets 403 and creates no user row, checks the signed-out redirect to `/login`, a wrong password, manager sign-in and sign-out, and that the attendance role sees the members list read-only.                                                                                                                                                         |
+| `settings` | Signs in a manager on `Cài đặt`. Moves the `Số khung hình liên tiếp` slider to 15 and requires it to survive a reload, writes out-of-range values to storage and requires them clamped, resets to defaults, runs a Sheet check without a service account and requires the error toast with `Xác nhận đổi` still disabled, switches the UI to English and back, and requires `sheetSettings` to stay empty.            |
+| `face`     | With Chrome's fake camera showing fixture person A, a manager registers MSSV `VERIFY-A` (5 samples, overwriting a previous run), starts attendance, sees `VERIFY-A` recognized and marked, and still exactly one row for today 10 s later. Then fixture person B is shown and must stay `Không rõ` with no new attendance row. Checks the member row holds 5x128 embeddings.                                          |
+| `parity`   | Signs in a fresh manager with the clock frozen at 2026-11-12 12:00 +07:00 and saves one screenshot per screen, at 1280x800 and 390x800: login, attendance, members, settings, plus the command menu and the collapsed sidebar on desktop. Compare two runs with `verify.ts compare <dir> <dir>`, which prints the differing pixel count per screen and fails on any difference. Two runs of one commit match exactly. |
 
-Seed accounts the way the club does, through the CLI, because public sign-up is closed: from `packages/backend`, `CONVEX_AGENT_MODE=anonymous CONVEX_DEPLOYMENT=anonymous:anonymous-agent node node_modules/convex/bin/main.js run staff:createAccount '{"username":"m","password":"m-pass-1234","name":"M","role":"manager"}'`. Journeys do this themselves with unique usernames.
+Seed accounts the way the club does, through the CLI, because public sign-up is closed: from `packages/backend`, `CONVEX_AGENT_MODE=anonymous CONVEX_DEPLOYMENT=anonymous:anonymous-agent node node_modules/convex/bin/main.js run staff/admin:createAccount '{"username":"m","password":"m-pass-1234","name":"M","role":"manager"}'`. Journeys do this themselves with unique usernames.
 
 The `face` journey needs two fake-camera clips, `.verify/fixtures/person-a.y4m` and `person-b.y4m` (override with `FACE_FIXTURE_A` and `FACE_FIXTURE_B`). Make each from a photo of one consenting person, or of a synthetic face, with `uv run --no-project --with "opencv-python<5" python .claude/skills/verify-tku-face-id/scripts/make_fake_camera.py <photo> .verify/fixtures/person-a.y4m`. The faces must be at least about 30 px wide in a 640x480 frame for YuNet to score them above 0.9. Fixtures are biometric data and stay out of git.
 
@@ -70,7 +72,7 @@ Proof standards:
 - Drive the real user path through the UI. Do not call internal mutations, set state from the console, or add test-only endpoints to make a journey pass.
 - Capture the action and the resulting state at every step, not only the final screen.
 - Verify the side effect in storage alongside the UI. Examples are a `betterAuth` user row, a member's embeddings row, or an attendance row with its sheet write status. Stored errors are message keys (`{ key, values }`); the UI shows their Vietnamese text.
-- Google Sheets is the only external system. Mock it only at `fetch`, as `packages/backend/convex/sheetWrites.test.ts` does, and say so in the report. A dry run that skips the write proves nothing about the write. Confirm what it skipped by reading the attendance row's status and the backend log.
+- Google Sheets is the only external system. Mock it only at `fetch`, as `packages/backend/convex/sheets/sync.test.ts` does, and say so in the report. A dry run that skips the write proves nothing about the write. Confirm what it skipped by reading the attendance row's status and the backend log.
 - If a journey needs a precondition the seed lacks, the journey fails. Record the reason in that feature's `Gotchas`. Never weaken the journey to make it pass.
 
 ## Cleanup
@@ -84,11 +86,11 @@ Cleanup kills only the two PIDs recorded in `.verify/state.json`, each with its 
 
 ## Helpers
 
-`scripts/make_fake_camera.py` turns a photo into a looping 640x480 Y4M clip for the fake camera (invocation above). `scripts/verify.ts` runs everything else. Its subcommands are `launch [--fresh]`, `doctor`, `drive <journey>`, and `cleanup [--wipe-db]`. It needs `bun install` at the repo root first, which provides `playwright` as a root devDependency. If neither Chrome nor Playwright's Chromium is present, run `npx playwright install chromium`.
+`scripts/make_fake_camera.py` turns a photo into a looping 640x480 Y4M clip for the fake camera (invocation above). `scripts/verify.ts` runs everything else. Its subcommands are `launch [--fresh]`, `doctor`, `drive <journey>`, `compare <dir> <dir>`, and `cleanup [--wipe-db]`. It needs `bun install` at the repo root first, which provides `playwright` as a root devDependency. If neither Chrome nor Playwright's Chromium is present, run `npx playwright install chromium`.
 
 ## Desktop surface
 
-The Electrobun app loads the same web bundle. In the dev channel, `apps/desktop/src/bun/index.ts` uses `http://localhost:3001` when a web dev server answers there. Otherwise it serves `apps/desktop/build/.../views/mainview` itself on `http://localhost:47821`, the desktop origin that `packages/backend/convex/auth.ts` trusts. Do not go back to `views://`. CEF gives it a `null` origin, so Better Auth refuses sign-in with `MISSING_OR_NULL_ORIGIN`, and it serves `.wasm` as JavaScript.
+The Electrobun app loads the same web bundle. In the dev channel, `apps/desktop/src/bun/index.ts` uses `http://localhost:3001` when a web dev server answers there. Otherwise it serves `apps/desktop/build/.../views/mainview` itself on `http://localhost:47821`, the desktop origin that `packages/backend/convex/auth/betterAuth.ts` trusts. Do not go back to `views://`. CEF gives it a `null` origin, so Better Auth refuses sign-in with `MISSING_OR_NULL_ORIGIN`, and it serves `.wasm` as JavaScript.
 
 To drive it:
 

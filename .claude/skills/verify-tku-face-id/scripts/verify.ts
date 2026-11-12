@@ -291,7 +291,7 @@ function seedAccount(role: Role, label: string): Account {
     name: label,
     role,
   };
-  convex(["run", "staff:createAccount", JSON.stringify(account)]);
+  convex(["run", "staff/admin:createAccount", JSON.stringify(account)]);
   return account;
 }
 
@@ -546,12 +546,23 @@ async function driveSettings(dir: string) {
     await shot(page, "sheet-check-without-service-account");
     await page.keyboard.press("Escape");
 
-    await page.getByRole("group", { name: "Ngôn ngữ" }).getByRole("button", { name: "EN" }).click();
+    await page.getByRole("button", { name: /^Tài khoản: / }).click();
+    // The submenu trigger re-renders under the pointer, so it is opened from the keyboard.
+    await page.getByRole("menuitem", { name: "Ngôn ngữ" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("menuitemradio", { name: "English" }).click();
     await page.getByRole("button", { name: "Restore defaults" }).waitFor();
     if ((await page.evaluate(() => document.documentElement.lang)) !== "en")
       throw new Error("switching to EN must set <html lang=en>");
     await shot(page, "english-locale");
-    await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "VI" }).click();
+    // Picking a language keeps the menu open; one Escape closes the submenu, the next the menu.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("[role=menu]"));
+    await page.getByRole("button", { name: /^Account: / }).click();
+    await page.getByRole("menuitem", { name: "Language" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("menuitemradio", { name: "Tiếng Việt" }).click();
     await page.getByRole("button", { name: "Khôi phục mặc định" }).waitFor();
   } finally {
     await browser.close();
@@ -563,7 +574,127 @@ async function driveSettings(dir: string) {
   return { sheetSettingsRows: sheetSettings.length, steps };
 }
 
+// Frozen so the login clock and the club date render the same on every run.
+const PARITY_TIME = new Date("2026-11-12T12:00:00+07:00");
+const PARITY_VIEWPORTS = [
+  { name: "desktop", width: 1280, height: 800 },
+  { name: "phone", width: 390, height: 800 },
+];
+const PAGES = [
+  { path: "/", heading: "Điểm danh" },
+  { path: "/members", heading: "Người tập" },
+  { path: "/settings", heading: "Cài đặt" },
+];
+
+/** Screenshots of every screen, for `compare` against the same journey on another commit. */
+async function driveParity(dir: string) {
+  const { chromium } = await import("playwright");
+  const { steps } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  const browser = await launchBrowser(chromium);
+  const settle = (page: Page) => page.waitForTimeout(1500);
+  const shot = async (page: Page, name: string) => {
+    const file = join(dir, `${name}.png`);
+    await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
+    steps.push({ step: name, url: page.url(), screenshot: file });
+  };
+  try {
+    for (const viewport of PARITY_VIEWPORTS) {
+      const context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+      await page.clock.setFixedTime(PARITY_TIME);
+      await page.goto(`${WEB_URL}/login`);
+      await page.getByRole("heading", { name: "Đăng nhập" }).waitFor({ timeout: 20_000 });
+      await settle(page);
+      await shot(page, `${viewport.name}-login`);
+      await signIn(page, manager);
+      for (const { path, heading } of PAGES) {
+        await page.goto(`${WEB_URL}${path}`);
+        await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+        await settle(page);
+        await shot(page, `${viewport.name}-${path === "/" ? "attendance" : path.slice(1)}`);
+      }
+      if (viewport.name === "desktop") {
+        await page.goto(WEB_URL);
+        await page.getByRole("heading", { name: "Điểm danh", exact: true }).waitFor();
+        await page.keyboard.press("Control+k");
+        await page.getByRole("dialog").waitFor();
+        await settle(page);
+        await shot(page, "desktop-command-menu");
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Thu gọn thanh bên" }).click();
+        await settle(page);
+        await shot(page, "desktop-sidebar-collapsed");
+      }
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  return { screens: steps.length, steps };
+}
+
+/** Counts differing pixels between same-named screenshots in two parity runs. */
+async function compare(before: string, after: string) {
+  const { chromium } = await import("playwright");
+  const names = readdirSync(before).filter((f) => f.endsWith(".png"));
+  if (!names.length) throw new Error(`no screenshots in ${before}`);
+  const browser = await launchBrowser(chromium);
+  const page = await browser.newPage();
+  let failed = 0;
+  try {
+    for (const name of names) {
+      const target = join(after, name);
+      if (!existsSync(target)) {
+        console.log(`MISSING ${name}`);
+        failed++;
+        continue;
+      }
+      const a = readFileSync(join(before, name));
+      const b = readFileSync(target);
+      const diff = a.equals(b)
+        ? 0
+        : await page.evaluate(
+            async ([a, b]) => {
+              const load = async (src: string) => {
+                const img = new Image();
+                img.src = src;
+                await img.decode();
+                const canvas = document.createElement("canvas");
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext("2d")!;
+                ctx.drawImage(img, 0, 0);
+                return ctx.getImageData(0, 0, img.width, img.height);
+              };
+              const [x, y] = [await load(a), await load(b)];
+              if (x.width !== y.width || x.height !== y.height) return -1;
+              let n = 0;
+              for (let i = 0; i < x.data.length; i += 4)
+                if (
+                  x.data[i] !== y.data[i] ||
+                  x.data[i + 1] !== y.data[i + 1] ||
+                  x.data[i + 2] !== y.data[i + 2]
+                )
+                  n++;
+              return n;
+            },
+            [a, b].map((buf) => `data:image/png;base64,${buf.toString("base64")}`)
+          );
+      if (diff !== 0) failed++;
+      console.log(
+        `${diff === 0 ? "SAME" : "DIFF"} ${name} ${diff === -1 ? "size changed" : `${diff} px`}`
+      );
+    }
+  } finally {
+    await browser.close();
+  }
+  if (failed) throw new Error(`${failed} of ${names.length} screens differ`);
+  console.log(`all ${names.length} screens identical`);
+}
+
 const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = {
+  parity: driveParity,
   auth: driveAuth,
   face: driveFace,
   settings: driveSettings,
@@ -608,9 +739,10 @@ try {
   else if (cmd === "doctor") await doctor();
   else if (cmd === "drive") await drive(arg ?? "auth");
   else if (cmd === "cleanup") cleanup(flags.has("--wipe-db"));
+  else if (cmd === "compare") await compare(arg, process.argv[4]);
   else
     throw new Error(
-      "usage: verify.ts <launch [--fresh] | doctor | drive <journey> | cleanup [--wipe-db]>"
+      "usage: verify.ts <launch [--fresh] | doctor | drive <journey> | compare <dir> <dir> | cleanup [--wipe-db]>"
     );
 } catch (err) {
   console.error(String(err instanceof Error ? err.message : err));

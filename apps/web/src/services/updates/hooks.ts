@@ -1,0 +1,37 @@
+import { useSyncExternalStore } from "react";
+
+import type { Channel, Updates } from "@/lib/updates";
+
+type UpdateAction = "state" | "check" | "download" | "restart" | "cancel-switch";
+
+const EVENT = "faceid:updates";
+
+export const sendUpdateAction = (action: UpdateAction) =>
+  window.__electrobunSendToHost?.({ type: "update", action });
+
+export const switchChannel = (channel: Channel) =>
+  window.__electrobunSendToHost?.({ type: "update", action: "switch-channel", channel });
+
+let snapshot: Updates | null = null;
+const listeners = new Set<() => void>();
+
+function receive(event: Event) {
+  snapshot = (event as CustomEvent<Updates>).detail;
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1) {
+    window.addEventListener(EVENT, receive);
+    // The host's first push can arrive before the page loads, so ask for the current state.
+    sendUpdateAction("state");
+  }
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener(EVENT, receive);
+  };
+}
+
+/** The installed app's version and update state. Null in a browser, which has no host. */
+export const useUpdates = () => useSyncExternalStore(subscribe, () => snapshot);

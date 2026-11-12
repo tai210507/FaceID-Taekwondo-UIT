@@ -1,36 +1,56 @@
-import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { api } from "@workspace/backend/convex/_generated/api";
-import { Button } from "@workspace/ui/components/button";
+import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { SidebarContent, useSidebar } from "@workspace/ui/components/sidebar";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
-import { useConvexAuth, useQuery } from "convex/react";
 
 import { CommandMenu } from "@/components/command-menu";
-import { Loader } from "@/components/loader";
-import { BottomNav } from "@/components/shell/bottom-nav";
-import { Sidebar } from "@/components/shell/sidebar";
-import { SidebarLayout } from "@/components/shell/sidebar-layout";
-import { TopBar } from "@/components/shell/top-bar";
-import { authClient } from "@/lib/auth-client";
-import { T } from "@/lib/i18n";
-import { StaffContext } from "@/lib/staff";
-import BrandMark from "@/components/brand";
+import { BottomNav } from "@/components/app-shell/bottom-nav";
+import {
+  AppSidebar,
+  AppSidebarAccount,
+  AppSidebarFooter,
+  AppSidebarHeader,
+  AppSidebarNav,
+  AppSidebarSearch,
+} from "@/components/app-shell/app-sidebar";
+import { TopBar } from "@/components/app-shell/top-bar";
+import { TodayPanel, TodayRail } from "@/features/attendance/components/today-panel";
+import { MembersCount } from "@/features/members/components/members-count";
+import { SheetMissingDot, SheetStatus } from "@/features/sheets/components/sheet-status";
+import { StaffGate } from "@/features/staff/components/staff-gate";
+import { StaffMenu } from "@/features/staff/components/staff-menu";
+import { BuildVersion } from "@/features/updates/components/build-version";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
 function AppLayout() {
-  const { isLoading, isAuthenticated } = useConvexAuth();
-  const me = useQuery(api.staff.me, isAuthenticated ? {} : "skip");
-  if (isLoading || (isAuthenticated && me === undefined)) return <Loader />;
-  if (!isAuthenticated || !me) return <Navigate to="/login" />;
-  if (!me.role) return <NoAccess username={me.username} />;
+  const collapsed = useSidebar().state === "collapsed";
 
   return (
-    <StaffContext value={{ ...me, role: me.role }}>
+    <StaffGate>
       <TooltipProvider>
-        <SidebarLayout>
-          <Sidebar />
-          <div className="flex min-h-0 min-w-0 flex-col">
-            <TopBar />
+        {/* Only <main> scrolls, so the sidebar and top bar stay put and the scrollbar spans the content alone. */}
+        <div className="flex h-full overflow-hidden">
+          <AppSidebar>
+            <AppSidebarHeader />
+            <SidebarContent>
+              <AppSidebarSearch />
+              <AppSidebarNav
+                badges={{ "/members": <MembersCount />, "/settings": <SheetMissingDot /> }}
+              />
+              {collapsed ? <TodayRail /> : <TodayPanel />}
+            </SidebarContent>
+            <AppSidebarFooter>
+              {!collapsed && <SheetStatus />}
+              <BuildVersion />
+              <AppSidebarAccount>
+                <StaffMenu compact={collapsed} />
+              </AppSidebarAccount>
+            </AppSidebarFooter>
+          </AppSidebar>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <TopBar>
+              <StaffMenu compact />
+            </TopBar>
             <main
               id="main"
               className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 pb-24 md:p-6 lg:p-8"
@@ -38,27 +58,10 @@ function AppLayout() {
               <Outlet />
             </main>
           </div>
-        </SidebarLayout>
+        </div>
         <BottomNav />
         <CommandMenu />
       </TooltipProvider>
-    </StaffContext>
-  );
-}
-
-function NoAccess({ username }: { username: string }) {
-  return (
-    <main className="flex min-h-full flex-col items-center justify-center gap-4 p-6 text-center">
-      <BrandMark className="size-12" />
-      <h1 className="text-xl font-semibold">
-        <T k="shell.no_access_title" />
-      </h1>
-      <p className="max-w-md text-sm text-muted-foreground">
-        <T k="shell.no_access_description" values={{ username }} />
-      </p>
-      <Button variant="outline" onClick={() => authClient.signOut()}>
-        <T k="logout" />
-      </Button>
-    </main>
+    </StaffGate>
   );
 }

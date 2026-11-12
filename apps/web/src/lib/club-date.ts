@@ -1,4 +1,4 @@
-import { clubDate } from "@workspace/backend/convex/lib/clubDate";
+import { clubDate } from "@workspace/backend/convex/shared/clubDate";
 import { useEffect, useState } from "react";
 
 export const CLUB_TIME_ZONE = "Asia/Ho_Chi_Minh";

@@ -1,15 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { sheetHeaderDate } from "@workspace/backend/convex/lib/clubDate";
-import { Skeleton } from "@workspace/ui/components/skeleton";
+import { sheetHeaderDate } from "@workspace/backend/convex/shared/clubDate";
 
-import { ArrivalChart, CHART_HEIGHT } from "@/components/arrival-chart";
-import { CameraPanel } from "@/components/attendance/camera-panel";
-import { Roster } from "@/components/attendance/roster";
-import { Summary } from "@/components/attendance/summary";
 import { PageHeader } from "@/components/page-header";
-import { Panel, PanelHeader } from "@/components/panel";
-import { useTodayAttendance } from "@/lib/attendance";
-import { clock, useClubDate, weekday } from "@/lib/club-date";
+import { ArrivalsPanel } from "@/features/attendance/components/arrivals-panel";
+import { CameraPanel } from "@/features/attendance/components/camera-panel";
+import { Roster } from "@/features/attendance/components/roster";
+import { Summary } from "@/features/attendance/components/summary";
+import { useClubDate, weekday } from "@/lib/club-date";
 import { DATE_LOCALE, T, useLocale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/")({ component: AttendancePage });
@@ -35,30 +32,5 @@ function AttendancePage() {
       </div>
       <ArrivalsPanel />
     </div>
-  );
-}
-
-function ArrivalsPanel() {
-  const today = useTodayAttendance();
-  const times = today?.map((row) => row.markedAt) ?? [];
-  return (
-    <Panel>
-      <PanelHeader
-        title={<T k="attendance_page.arrivals_title" />}
-        description={
-          times.length ? (
-            <T
-              k="attendance_page.arrivals_range"
-              values={{ from: clock(Math.min(...times)), to: clock(Math.max(...times)) }}
-            />
-          ) : (
-            <T k="attendance_page.arrivals_hint" />
-          )
-        }
-      />
-      <div className="p-4">
-        {today ? <ArrivalChart arrivals={today} /> : <Skeleton style={{ height: CHART_HEIGHT }} />}
-      </div>
-    </Panel>
   );
 }

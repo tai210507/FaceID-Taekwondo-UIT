@@ -6,7 +6,7 @@ import Electrobun, { BrowserWindow, PATHS, Updater, Utils } from "electrobun/mai
 import { startUpdates, type HostMessage } from "./updates";
 
 const DEV_SERVER_URL = "http://localhost:3001";
-// Must match the desktop origin trusted in packages/backend/convex/auth.ts.
+// Must match the desktop origin trusted in packages/backend/convex/auth/betterAuth.ts.
 const DESKTOP_PORT = 47821;
 
 /**

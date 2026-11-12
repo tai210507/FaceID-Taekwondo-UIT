@@ -1,5 +1,4 @@
 import { useNavigate } from "@tanstack/react-router";
-import { api } from "@workspace/backend/convex/_generated/api";
 import {
   Command,
   CommandDialog,
@@ -10,17 +9,18 @@ import {
   CommandList,
 } from "@workspace/ui/components/command";
 import { Kbd } from "@workspace/ui/components/kbd";
-import { useQuery } from "convex/react";
 import { CornerDownLeft, ExternalLink, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
-import { Brackets } from "@/components/panel";
+import { signOut } from "@/services/auth/hooks";
+import { useMembers } from "@/services/members/hooks";
+import { spreadsheetUrl, useCurrentSheet } from "@/services/sheets/hooks";
+import { Brackets } from "@/components/brackets";
 import { PresentAt } from "@/components/present-at";
-import { useArrivalTimes } from "@/lib/attendance";
-import { authClient } from "@/lib/auth-client";
-import { openExternal, spreadsheetUrl } from "@/lib/external-links";
+import { useArrivalTimes } from "@/services/attendance/hooks";
+import { openExternal } from "@/lib/external-links";
 import { fold } from "@/lib/fold";
 import { T, type MessageKey } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
@@ -57,9 +57,9 @@ export function CommandMenu() {
   const navigate = useNavigate();
   const t = useTranslations("general");
   const { theme, setTheme } = useTheme();
-  const members = useQuery(api.members.list);
+  const members = useMembers();
   const presentAt = useArrivalTimes();
-  const sheet = useQuery(api.sheets.current);
+  const sheet = useCurrentSheet();
   // People only appear once something is typed, so an empty box shows the short list of pages and actions.
   const [query, setQuery] = useState("");
 
@@ -144,10 +144,7 @@ export function CommandMenu() {
                   <T k={label} />
                 </CommandItem>
               ))}
-              <CommandItem
-                value={`action:${t("logout")}`}
-                onSelect={run(() => authClient.signOut())}
-              >
+              <CommandItem value={`action:${t("logout")}`} onSelect={run(() => signOut())}>
                 <LogOut />
                 <T k="logout" />
               </CommandItem>
@@ -183,6 +180,7 @@ export function CommandMenu() {
  */
 function CommandFrame({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState("");
+
   return (
     <Command
       filter={filter}

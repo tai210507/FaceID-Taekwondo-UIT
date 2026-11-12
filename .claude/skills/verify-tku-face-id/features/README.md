@@ -12,7 +12,7 @@ This directory is the maintained source for verifying what users of tku-face-id 
 
 ## Driving conventions
 
-- Drive with Playwright through `verify.ts drive <journey>`. Seed staff accounts with `staff:createAccount`, because the UI has no sign-up. For a one-off exploration, use the same `launchBrowser` and selectors.
+- Drive with Playwright through `verify.ts drive <journey>`. Seed staff accounts with `staff/admin:createAccount`, because the UI has no sign-up. For a one-off exploration, use the same `launchBrowser` and selectors.
 - Select by role plus accessible name, or by label. Use `exact: true` when one name is a substring of another, such as cell `VERIFY-A` next to the retry button labeled `Ghi lại VERIFY-A`.
 - Start every recipe from the baseline state unless its preconditions say otherwise.
 

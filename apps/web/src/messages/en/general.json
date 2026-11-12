@@ -125,6 +125,7 @@
       "student_listed_twice": "Duplicate student ID in the Sheet: {studentId}.",
       "student_missing": "Student ID {studentId} is not in the Sheet yet.",
       "tab_not_found": "Tab \"{tab}\" was not found in this Sheet.",
+      "timeout": "Google Sheets did not answer in time.",
       "token_failed": "Could not get a Google access token (HTTP {status})."
     },
     "signup_closed": "Sign-up is closed. Ask a club manager for an account.",
