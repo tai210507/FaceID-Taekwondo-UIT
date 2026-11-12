@@ -1,11 +1,11 @@
 import { useLocation } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
+import { useSidebar } from "@workspace/ui/components/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { openCommandMenu } from "@/components/command-menu";
-import { useSidebar } from "@/components/shell/sidebar-layout";
 import { UserMenu } from "@/components/shell/user-menu";
 import { T } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
@@ -15,10 +15,10 @@ import BrandMark from "@/components/brand";
 export const IS_DESKTOP = !!window.__electrobunSendToHost;
 
 export function SidebarToggle() {
-  const { collapsed, toggle } = useSidebar();
-  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const { open, toggleSidebar } = useSidebar();
+  const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
   const t = useTranslations("general");
-  const toggleLabel = t(collapsed ? "shell.expand_sidebar" : "shell.collapse_sidebar");
+  const toggleLabel = t(open ? "shell.collapse_sidebar" : "shell.expand_sidebar");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -28,7 +28,8 @@ export function SidebarToggle() {
             size="icon-sm"
             className="hidden text-muted-foreground md:inline-flex"
             aria-label={toggleLabel}
-            onClick={toggle}
+            onClick={toggleSidebar}
+            aria-keyshortcuts="Control+B Meta+B"
           />
         }
       >

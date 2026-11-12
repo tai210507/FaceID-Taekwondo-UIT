@@ -1,18 +1,31 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { api } from "@workspace/backend/convex/_generated/api";
 import { Button } from "@workspace/ui/components/button";
 import { Kbd } from "@workspace/ui/components/kbd";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  useSidebar,
+} from "@workspace/ui/components/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import { useQuery } from "convex/react";
 import { ExternalLink, FileSpreadsheet, GitCommitHorizontal, Search, Tag } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import { Brackets } from "@/components/panel";
-import { RailTooltip, useSidebar } from "@/components/shell/sidebar-layout";
 import { TodayPanel, RailTurnout } from "@/components/shell/today-panel";
+import { IS_DESKTOP } from "@/components/shell/top-bar";
 import { UserMenu } from "@/components/shell/user-menu";
 import { useTodayAttendance } from "@/lib/attendance";
 import { spreadsheetUrl } from "@/lib/external-links";
@@ -21,74 +34,85 @@ import { NAV, type NavPath } from "@/lib/nav";
 import { shortVersion, useUpdates } from "@/lib/updates";
 import BrandMark from "@/components/brand";
 
-const NAV_LINK =
-  "flex h-10 items-center gap-3 px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring data-[status=active]:bg-muted data-[status=active]:font-medium data-[status=active]:text-foreground";
+const COLLAPSED_KEY = "tku-face-id:sidebar-collapsed";
 
-export function Sidebar() {
-  const { collapsed } = useSidebar();
+/** The remembered choice of a full sidebar or a narrow icon rail. It sits above the router outlet so the desktop title bar can toggle it. */
+export function AppSidebarProvider({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(() => localStorage.getItem(COLLAPSED_KEY) !== "1");
   return (
-    <aside className="hidden h-full min-w-0 flex-col overflow-hidden border-r md:flex">
-      <Link
-        to="/"
-        aria-label="Taekwondo UIT"
-        className="flex h-14 shrink-0 items-center gap-3 border-b px-3"
-      >
-        <BrandMark />
-        {!collapsed && (
-          <span className="min-w-0 leading-tight whitespace-nowrap">
+    <SidebarProvider
+      open={open}
+      onOpenChange={(next) => {
+        localStorage.setItem(COLLAPSED_KEY, next ? "0" : "1");
+        setOpen(next);
+      }}
+      className="h-svh flex-col"
+      style={{ "--sidebar-width": "15rem" } as CSSProperties}
+    >
+      {children}
+    </SidebarProvider>
+  );
+}
+
+export function AppSidebar() {
+  const collapsed = useSidebar().state === "collapsed";
+  return (
+    // The desktop shell's 2.5rem title bar sits above the fixed sidebar.
+    <Sidebar collapsible="icon" className={cn(IS_DESKTOP && "top-10 h-[calc(100svh-2.5rem)]!")}>
+      <SidebarHeader className="h-14 shrink-0 flex-row items-center border-b px-2 py-0">
+        <Link to="/" aria-label="Taekwondo UIT" className="flex min-w-0 items-center gap-3">
+          <BrandMark />
+          <span className="min-w-0 leading-tight whitespace-nowrap group-data-[collapsible=icon]:hidden">
             <span className="block truncate text-sm font-semibold">Taekwondo UIT</span>
             <span className="block truncate text-xs text-muted-foreground">
               <T k="subtitle" />
             </span>
           </span>
-        )}
-      </Link>
-      <div className="p-2 pb-0">
-        <SearchButton />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        </Link>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup className="pb-0">
+          <SearchButton />
+        </SidebarGroup>
         <SidebarNav />
         {collapsed ? <RailTurnout /> : <TodayPanel />}
-      </div>
-      {!collapsed && <SheetStatus />}
-      <BuildVersion />
-      <div className={cn("border-t p-2", collapsed && "flex justify-center")}>
-        <UserMenu compact={collapsed} />
-      </div>
-    </aside>
+      </SidebarContent>
+      <SidebarFooter className="gap-0 p-0">
+        {!collapsed && <SheetStatus />}
+        <BuildVersion />
+        <div className={cn("border-t p-2", collapsed && "flex justify-center")}>
+          <UserMenu compact={collapsed} />
+        </div>
+      </SidebarFooter>
+    </Sidebar>
   );
 }
 
 function SearchButton() {
-  const { collapsed } = useSidebar();
   const t = useTranslations("general");
   return (
-    <RailTooltip label={<T k="shell.search_shortcut" values={{ shortcut: SHORTCUT }} />}>
-      <Button
-        variant="ghost"
-        onClick={openCommandMenu}
-        aria-label={collapsed ? t("search") : undefined}
-        aria-keyshortcuts="Control+K Meta+K"
-        className={cn(
-          "group relative h-9 w-full gap-2 border-border rounded-none active:not-aria-[haspopup]:scale-none text-xs font-normal text-muted-foreground",
-          collapsed ? "px-0" : "justify-start px-2.5"
-        )}
-      >
-        <Brackets className="-m-px transition-colors group-hover:border-foreground/80" />
-        <Search className="size-4 shrink-0" strokeWidth={1.75} />
-        {!collapsed && (
-          <>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          tooltip={t("shell.search_shortcut", { shortcut: SHORTCUT })}
+          onClick={openCommandMenu}
+          aria-keyshortcuts="Control+K Meta+K"
+          className="relative h-9 text-muted-foreground"
+        >
+          <Brackets className="transition-colors group-hover/menu-button:border-foreground/80" />
+          <Search />
+          <span>
             <T k="search" />
-            <Kbd className="ml-auto text-xs">{SHORTCUT}</Kbd>
-          </>
-        )}
-      </Button>
-    </RailTooltip>
+          </span>
+          <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">{SHORTCUT}</Kbd>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
 
 function SidebarNav() {
-  const { collapsed } = useSidebar();
+  const { pathname } = useLocation();
   const members = useQuery(api.members.list);
   const sheet = useQuery(api.sheets.current);
   const t = useTranslations("general");
@@ -99,27 +123,29 @@ function SidebarNav() {
     ),
   };
   return (
-    <nav aria-label={t("shell.main_nav")} className="flex flex-col gap-1 px-2 pt-3 pb-2">
-      {NAV.map(({ to, label, icon: Icon }) => (
-        <RailTooltip key={to} label={t(label)}>
-          <Link
-            to={to}
-            aria-label={collapsed ? t(label) : undefined}
-            activeOptions={{ exact: true, includeSearch: false }}
-            className={NAV_LINK}
-          >
-            <Icon className="size-4.5 shrink-0" strokeWidth={1.75} />
-            {!collapsed && (
-              <>
-                <T k={label} />
-                <span className="ml-auto flex items-center text-xs font-normal text-muted-foreground tabular-nums">
-                  {badges[to]}
+    <nav aria-label={t("shell.main_nav")}>
+      <SidebarGroup>
+        <SidebarMenu className="gap-1">
+          {NAV.map(({ to, label, icon: Icon }) => (
+            <SidebarMenuItem key={to}>
+              <SidebarMenuButton
+                isActive={pathname === to}
+                tooltip={t(label)}
+                render={<Link to={to} />}
+                className="h-10 text-sm text-muted-foreground"
+              >
+                <Icon strokeWidth={1.75} />
+                <span>
+                  <T k={label} />
                 </span>
-              </>
-            )}
-          </Link>
-        </RailTooltip>
-      ))}
+              </SidebarMenuButton>
+              <SidebarMenuBadge className="top-2.5 font-normal text-muted-foreground">
+                {badges[to]}
+              </SidebarMenuBadge>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
     </nav>
   );
 }
@@ -176,7 +202,7 @@ function SheetStatus() {
 }
 
 function BuildVersion() {
-  const { collapsed } = useSidebar();
+  const collapsed = useSidebar().state === "collapsed";
   const t = useTranslations("general");
   const app = useUpdates()?.app;
   // A browser or a dev build has no installed version, so it shows the commit instead.
@@ -185,31 +211,34 @@ function BuildVersion() {
     ? t("shell.version_full", { version, build: __BUILD__ })
     : t("shell.build_version", { build: __BUILD__ });
   const Icon = version ? Tag : GitCommitHorizontal;
-  const row = (
-    <p
-      tabIndex={version || collapsed ? 0 : undefined}
-      aria-label={collapsed ? label : undefined}
-      className={cn(
-        "flex h-9 shrink-0 items-center gap-2.5 border-t text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
-        collapsed ? "justify-center px-0" : "px-3"
-      )}
-    >
-      <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-      {!collapsed && (
-        <>
-          {version ? <T k="shell.version" /> : <T k="shell.build" />}
-          <span className="ml-auto font-mono text-foreground">
-            {version ? shortVersion(version) : __BUILD__}
-          </span>
-        </>
-      )}
-    </p>
-  );
-  if (!version) return <RailTooltip label={label}>{row}</RailTooltip>;
   return (
     <Tooltip>
-      <TooltipTrigger render={row} />
-      <TooltipContent side="right">{label}</TooltipContent>
+      <TooltipTrigger
+        render={
+          <p
+            tabIndex={version || collapsed ? 0 : undefined}
+            aria-label={collapsed ? label : undefined}
+            className={cn(
+              "flex h-9 shrink-0 items-center gap-2.5 border-t text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              collapsed ? "justify-center px-0" : "px-3"
+            )}
+          />
+        }
+      >
+        <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+        {!collapsed && (
+          <>
+            {version ? <T k="shell.version" /> : <T k="shell.build" />}
+            <span className="ml-auto font-mono text-foreground">
+              {version ? shortVersion(version) : __BUILD__}
+            </span>
+          </>
+        )}
+      </TooltipTrigger>
+      {/* A commit build's expanded row already shows everything the tooltip would. */}
+      <TooltipContent side="right" hidden={!version && !collapsed}>
+        {label}
+      </TooltipContent>
     </Tooltip>
   );
 }

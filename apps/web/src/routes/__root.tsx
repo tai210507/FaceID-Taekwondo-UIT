@@ -2,7 +2,7 @@ import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react
 import { Toaster } from "@workspace/ui/components/sonner";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
 
-import { SidebarProvider } from "@/components/shell/sidebar-layout";
+import { AppSidebarProvider } from "@/components/shell/sidebar";
 import { TitleBar } from "@/components/title-bar";
 import { ThemeProvider } from "next-themes";
 import { useTranslations } from "use-intl";
@@ -44,14 +44,12 @@ function RootComponent() {
           storageKey="vite-ui-theme"
         >
           <TooltipProvider>
-            <SidebarProvider>
-              <div className="flex h-svh flex-col">
-                <TitleBar />
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                  <Outlet />
-                </div>
+            <AppSidebarProvider>
+              <TitleBar />
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <Outlet />
               </div>
-            </SidebarProvider>
+            </AppSidebarProvider>
           </TooltipProvider>
           <Toaster richColors position="bottom-right" mobileOffset={{ bottom: 72 }} />
         </ThemeProvider>

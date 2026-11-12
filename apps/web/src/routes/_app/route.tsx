@@ -7,8 +7,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { CommandMenu } from "@/components/command-menu";
 import { Loader } from "@/components/loader";
 import { BottomNav } from "@/components/shell/bottom-nav";
-import { Sidebar } from "@/components/shell/sidebar";
-import { SidebarLayout } from "@/components/shell/sidebar-layout";
+import { AppSidebar } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/top-bar";
 import { authClient } from "@/lib/auth-client";
 import { T } from "@/lib/i18n";
@@ -27,9 +26,10 @@ function AppLayout() {
   return (
     <StaffContext value={{ ...me, role: me.role }}>
       <TooltipProvider>
-        <SidebarLayout>
-          <Sidebar />
-          <div className="flex min-h-0 min-w-0 flex-col">
+        {/* Only <main> scrolls, so the sidebar and top bar stay put and the scrollbar spans the content alone. */}
+        <div className="flex h-full overflow-hidden">
+          <AppSidebar />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <TopBar />
             <main
               id="main"
@@ -38,7 +38,7 @@ function AppLayout() {
               <Outlet />
             </main>
           </div>
-        </SidebarLayout>
+        </div>
         <BottomNav />
         <CommandMenu />
       </TooltipProvider>
