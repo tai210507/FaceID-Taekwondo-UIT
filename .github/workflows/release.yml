@@ -4,9 +4,9 @@ on:
   push:
     branches:
       - canary
-  # 03:00, 09:00, 15:00, 21:00 in Vietnam (UTC+7); GitHub cron is UTC.
+  # 03:00 in Vietnam (UTC+7); GitHub cron is UTC.
   schedule:
-    - cron: "0 20,2,8,14 * * *"
+    - cron: "0 20 * * *"
   workflow_dispatch:
     inputs:
       channel:
@@ -73,6 +73,17 @@ jobs:
           bun-version-file: package.json
 
       - run: bun test ./.github/scripts
+
+      - name: Publish the install scripts to ${{ vars.UPDATES_URL }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          for file in install.sh install.ps1; do
+            aws s3 cp "apps/desktop/installer/$file" "s3://${{ vars.R2_BUCKET }}/$file" --endpoint-url "$ENDPOINT" --cache-control no-cache --content-type "text/plain; charset=utf-8"
+          done
 
       - name: Compute the version
         id: version
