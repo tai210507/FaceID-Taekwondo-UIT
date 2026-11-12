@@ -53,7 +53,7 @@ describe("nightly", () => {
     });
   });
 
-  test("a version PR that bumped package.json moves the base", () => {
+  test("pending changesets that bumped package.json move the base", () => {
     const tags = [...shipped, tag("0.1.3-nightly.4")];
     expect(nightly({ tags, packageVersion: "0.1.3" })).toMatchObject({
       version: "0.1.3-nightly.5",
