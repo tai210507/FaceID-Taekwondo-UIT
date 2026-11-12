@@ -2,10 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { sheetHeaderDate } from "@workspace/backend/convex/lib/clubDate";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 
-import { ArrivalChart, CHART_HEIGHT } from "@/components/arrival-chart";
-import { CameraPanel } from "@/components/attendance/camera-panel";
-import { Roster } from "@/components/attendance/roster";
-import { Summary } from "@/components/attendance/summary";
+import { ArrivalChart, CHART_HEIGHT } from "@/features/attendance/components/arrival-chart";
+import { CameraPanel } from "@/features/attendance/components/camera-panel";
+import { Roster } from "@/features/attendance/components/roster";
+import { Summary } from "@/features/attendance/components/summary";
 import { PageHeader } from "@/components/page-header";
 import { Panel, PanelHeader } from "@/components/panel";
 import { useTodayAttendance } from "@/services/attendance/hooks";

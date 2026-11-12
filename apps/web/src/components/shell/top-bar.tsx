@@ -6,7 +6,7 @@ import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { openCommandMenu } from "@/components/command-menu";
-import { UserMenu } from "@/components/shell/user-menu";
+import { StaffMenu } from "@/features/staff/components/staff-menu";
 import { T } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
 import BrandMark from "@/components/brand";
@@ -76,7 +76,7 @@ export function TopBar() {
         <Search />
       </Button>
       <div className="md:hidden">
-        <UserMenu compact />
+        <StaffMenu compact />
       </div>
     </>
   );

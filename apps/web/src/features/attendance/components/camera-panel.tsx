@@ -7,7 +7,7 @@ import { useTranslations } from "use-intl";
 
 import { useEnrolledMembers } from "@/services/members/hooks";
 import { useCurrentSheet } from "@/services/sheets/hooks";
-import { useAutoMark } from "@/components/attendance/use-auto-mark";
+import { useAutoMark } from "@/features/attendance/lib/use-auto-mark";
 import { CameraView } from "@/components/camera-view";
 import { Panel, PanelHeader } from "@/components/panel";
 import { FaceIndex } from "@/lib/face/match";

@@ -30,7 +30,7 @@ import { type Member, useMembers, useRemoveMembers } from "@/services/members/ho
 import { PageHeader } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { PresentAt } from "@/components/present-at";
-import { RegisterDialog } from "@/components/register-dialog";
+import { RegisterDialog } from "@/features/members/components/register-dialog";
 import { Segmented } from "@/components/segmented";
 import { SkeletonRows } from "@/components/skeleton-rows";
 import { useArrivalTimes } from "@/services/attendance/hooks";

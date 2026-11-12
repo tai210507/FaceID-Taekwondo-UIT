@@ -2,7 +2,7 @@ import { cn } from "@workspace/ui/lib/utils";
 
 import { useTranslations } from "use-intl";
 
-import { arrivalBuckets, type Arrival } from "@/lib/arrivals";
+import { arrivalBuckets, type Arrival } from "@/features/attendance/lib/arrivals";
 import { clock } from "@/lib/club-date";
 import { T } from "@/lib/i18n";
 

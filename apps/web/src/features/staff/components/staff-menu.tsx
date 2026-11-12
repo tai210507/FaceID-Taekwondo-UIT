@@ -32,7 +32,7 @@ import { useTranslations } from "use-intl";
 
 import { signOut } from "@/services/auth/hooks";
 import { useUpdates } from "@/services/updates/hooks";
-import { AboutDialog } from "@/components/about-dialog";
+import { AboutDialog } from "@/features/updates/components/about-dialog";
 import { LOCALES, T, useLocale, type Locale, type MessageKey } from "@/lib/i18n";
 import { useStaff } from "@/services/staff/hooks";
 
@@ -56,7 +56,7 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-export function UserMenu({ compact }: { compact: boolean }) {
+export function StaffMenu({ compact }: { compact: boolean }) {
   const me = useStaff();
   const t = useTranslations("general");
   const role = t(me.role);

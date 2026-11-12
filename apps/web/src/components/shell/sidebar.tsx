@@ -27,7 +27,7 @@ import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import { Brackets } from "@/components/panel";
 import { TodayPanel, RailTurnout } from "@/components/shell/today-panel";
 import { IS_DESKTOP } from "@/components/shell/top-bar";
-import { UserMenu } from "@/components/shell/user-menu";
+import { StaffMenu } from "@/features/staff/components/staff-menu";
 import { useTodayAttendance } from "@/services/attendance/hooks";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
@@ -81,7 +81,7 @@ export function AppSidebar() {
         {!collapsed && <SheetStatus />}
         <BuildVersion />
         <div className={cn("border-t p-2", collapsed && "flex justify-center")}>
-          <UserMenu compact={collapsed} />
+          <StaffMenu compact={collapsed} />
         </div>
       </SidebarFooter>
     </Sidebar>
