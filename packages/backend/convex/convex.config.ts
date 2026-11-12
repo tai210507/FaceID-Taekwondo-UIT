@@ -15,6 +15,7 @@ const app = defineApp({
     SHEET_DATE_START_COLUMN: v.optional(v.string()),
   },
 });
+
 app.use(betterAuth);
 app.use(workpool, { name: "sheetWrites" });
 

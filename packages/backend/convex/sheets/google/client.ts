@@ -28,18 +28,23 @@ async function googleToken(): Promise<string> {
   if (cachedToken && Date.now() < cachedToken.expiresAt) return cachedToken.value;
   const raw = env.GOOGLE_SERVICE_ACCOUNT_JSON_B64;
   if (!raw) throw new RuleError("errors.sheet.no_service_account");
+
   let credential: { client_email?: string; private_key?: string };
+
   try {
     credential = JSON.parse(atob(raw));
   } catch {
     throw new RuleError("errors.sheet.service_account_malformed");
   }
+
   if (!credential.client_email || !credential.private_key)
     throw new RuleError("errors.sheet.service_account_incomplete");
+
   const der = Uint8Array.from(
     atob(credential.private_key.replace(/-----[A-Z ]+-----|\s/g, "")),
     (c) => c.charCodeAt(0)
   );
+
   const key = await crypto.subtle.importKey(
     "pkcs8",
     der,
@@ -47,8 +52,10 @@ async function googleToken(): Promise<string> {
     false,
     ["sign"]
   );
+
   const now = Math.floor(Date.now() / 1000);
   const encode = (o: object) => b64url(new TextEncoder().encode(JSON.stringify(o)));
+
   const unsigned = `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
     iss: credential.client_email,
     scope: "https://www.googleapis.com/auth/spreadsheets",
@@ -56,9 +63,11 @@ async function googleToken(): Promise<string> {
     iat: now,
     exp: now + 3000,
   })}`;
+
   const signature = new Uint8Array(
     await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned))
   );
+
   const response = await googleFetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -67,13 +76,16 @@ async function googleToken(): Promise<string> {
       assertion: `${unsigned}.${b64url(signature)}`,
     }),
   });
+
   if (!response.ok)
     throw new RetryableError("errors.sheet.token_failed", { status: response.status });
+
   const token = (await response.json()) as { access_token: string; expires_in?: number };
   cachedToken = {
     value: token.access_token,
     expiresAt: Date.now() + Math.min((token.expires_in ?? 3600) - 90, 3300) * 1000,
   };
+
   return token.access_token;
 }
 
@@ -87,6 +99,7 @@ export async function sheetsApi<T = any>(method: string, path: string, body?: un
     },
     body: body ? JSON.stringify(body) : undefined,
   });
+
   if (response.status === 401) cachedToken = null;
   if (!response.ok) {
     const values = { status: response.status, detail: (await response.text()).slice(0, 170) };
@@ -94,5 +107,6 @@ export async function sheetsApi<T = any>(method: string, path: string, body?: un
       ? new RetryableError("errors.sheet.http", values)
       : new RuleError("errors.sheet.http", values);
   }
+
   return (await response.json()) as T;
 }

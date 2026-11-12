@@ -20,6 +20,7 @@ export const enrolled = query({
   handler: async (ctx) => {
     await requireStaff(ctx);
     const members = await ctx.db.query("members").collect();
+
     return members.map(({ studentId, name, embeddings }) => ({ studentId, name, embeddings }));
   },
 });

@@ -14,7 +14,9 @@ export const me = query({
   handler: async (ctx) => {
     const user = await authComponent.safeGetAuthUser(ctx);
     if (!user) return null;
+
     const row = await staffRow(ctx, user._id);
+
     return {
       name: user.name,
       username: user.username ?? user.email,

@@ -41,10 +41,15 @@ export function headerIsDate(value: string, ddmmyyyy: string): boolean {
   const [dd, mm, yyyy] = ddmmyyyy.split("/").map(Number);
   const iso = /(?:^|[^\d])(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?!\d)/g;
   const dmy = /(?:^|[^\d])(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}))?(?!\d)/g;
-  for (const m of value.matchAll(iso))
+
+  for (const m of value.matchAll(iso)) {
     if (+m[1]! === yyyy && +m[2]! === mm && +m[3]! === dd) return true;
-  for (const m of value.matchAll(dmy))
+  }
+
+  for (const m of value.matchAll(dmy)) {
     if (+m[1]! === dd && +m[2]! === mm && (!m[3] || +m[3] === yyyy)) return true;
+  }
+
   return false;
 }
 
@@ -53,8 +58,11 @@ const cell = (grid: Grid, row: number, column: number) =>
 
 export function rowsWithId(grid: Grid, layout: SheetLayout, studentId: string): number[] {
   const rows: number[] = [];
-  for (let r = layout.personStartRow; r <= grid.length; r++)
+
+  for (let r = layout.personStartRow; r <= grid.length; r++) {
     if (cell(grid, r, layout.idColumn) === studentId) rows.push(r);
+  }
+
   return rows;
 }
 
@@ -74,20 +82,25 @@ export function dateColumn(
   const header = grid[layout.dateHeaderRow - 1] ?? [];
   const matches: number[] = [];
   let lastDate = -1;
+
   for (let c = layout.dateStartColumn; c <= header.length; c++) {
     const value = cell(grid, layout.dateHeaderRow, c);
     if (headerIsDate(value, ddmmyyyy)) matches.push(c);
     if (DATE_LIKE.test(value)) lastDate = c;
   }
-  if (matches.length > 1)
+
+  if (matches.length > 1) {
     throw new RuleError("errors.sheet.multiple_date_columns", { date: ddmmyyyy });
+  }
   if (matches.length === 1) return { column: matches[0]!, exists: true };
+
   // Never guess into an ambiguous header row: require at least one existing date column.
   if (lastDate === -1)
     throw new RuleError("errors.sheet.no_date_column", {
       row: layout.dateHeaderRow,
       column: columnName(layout.dateStartColumn),
     });
+
   return { column: lastDate + 1, exists: false };
 }
 
@@ -113,15 +126,23 @@ export function personPlan(
 ): { state: "already" | "new"; row: number } {
   const rows = rowsWithId(grid, layout, studentId);
   if (rows.length > 1) throw new RuleError("errors.sheet.duplicate_student", { studentId });
+
   if (rows.length === 1) {
     const current = cell(grid, rows[0]!, layout.nameColumn);
-    if (fold(current) !== fold(name))
+
+    if (fold(current) !== fold(name)) {
       throw new RuleError("errors.sheet.student_belongs_to", { studentId, owner: current });
+    }
+
     return { state: "already", row: rows[0]! };
   }
+
   let last = layout.personStartRow - 1;
-  for (let r = layout.personStartRow; r <= grid.length; r++)
+
+  for (let r = layout.personStartRow; r <= grid.length; r++) {
     if (grid[r - 1]?.some((v) => String(v).trim() !== "")) last = r;
+  }
+
   return { state: "new", row: last + 1 };
 }
 
@@ -138,23 +159,30 @@ export function previewGrid(grid: Grid, layout: SheetLayout): SheetPreview {
   const header = (grid[layout.dateHeaderRow - 1] ?? [])
     .slice(layout.dateStartColumn - 1)
     .map(String);
+
   if (!header.some((v) => DATE_LIKE.test(v)))
     throw new RuleError("errors.sheet.no_date_column", {
       row: layout.dateHeaderRow,
       column: columnName(layout.dateStartColumn),
     });
+
   const ids = new Set<string>();
   let lastPersonRow = layout.personStartRow - 1;
+
   for (let r = layout.personStartRow; r <= grid.length; r++) {
     const id = cell(grid, r, layout.idColumn);
     const name = cell(grid, r, layout.nameColumn);
+
     if (!id && !name) continue;
     if (!id || !name) throw new RuleError("errors.sheet.row_incomplete", { row: r });
     if (!STUDENT_ID.test(id)) throw new RuleError("errors.sheet.invalid_student_id", { row: r });
     if (ids.has(id)) throw new RuleError("errors.sheet.student_listed_twice", { studentId: id });
+
     ids.add(id);
+
     lastPersonRow = r;
   }
+
   return {
     peopleCount: ids.size,
     lastPersonRow,
@@ -169,13 +197,17 @@ export function parseSpreadsheetId(input: string): string {
     value.match(
       /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,150})(?:[/?#].*)?$/
     )?.[1] ?? value;
+
   if (!/^[A-Za-z0-9_-]{20,150}$/.test(id)) throw new RuleError("errors.sheet.invalid_link");
+
   return id;
 }
 
 export function parseTab(input: string): string {
   const tab = input.trim();
   const control = [...tab].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127);
+
   if (!tab || tab.length > 90 || control) throw new RuleError("errors.sheet.invalid_tab");
+
   return tab;
 }

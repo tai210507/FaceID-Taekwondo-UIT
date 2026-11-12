@@ -33,8 +33,10 @@ export const freeLock = internalMutation({
 /** Runs `run` as the only Sheet writer across every device, or fails retryably when another holds the lease. */
 export async function withSheetLock<T>(ctx: ActionCtx, run: () => Promise<T>): Promise<T> {
   const owner = crypto.randomUUID();
+
   if (!(await ctx.runMutation(internal.sheets.lease.takeLock, { owner })))
     throw new RetryableError("errors.sheet.busy");
+
   try {
     return await run();
   } finally {

@@ -72,17 +72,21 @@ export const writeAttendance = internalAction({
       const settings = await configuredSheet(ctx);
       const l = sheetLayout();
       const header = sheetHeaderDate(row.date);
+
       const outcome = await withSheetLock(ctx, async () => {
         const t = await openTab(settings.spreadsheetId, settings.tab);
         const { column, grid } = await ensureDateColumn(t, l, header);
         const address = `${columnName(column)}${personRow(grid, l, row.studentId)}`;
         const { result } = attendanceCell(await readCell(t, address), address);
+
         if (result === "new") await writeCells(t, [{ address, value: 1 }]);
+
         return {
           status: result === "new" ? ("written" as const) : ("already" as const),
           cell: address,
         };
       });
+
       await ctx.runMutation(internal.sheets.sync.setStatus, { id, sheet: outcome });
     } catch (error) {
       if (error instanceof RuleError) {
@@ -90,6 +94,7 @@ export const writeAttendance = internalAction({
           id,
           sheet: { status: "failed", error: describe(error) },
         });
+
         return;
       }
       if (error instanceof RetryableError)
@@ -101,6 +106,7 @@ export const writeAttendance = internalAction({
             lastError: describe(error),
           },
         });
+
       throw error;
     }
   },
@@ -112,7 +118,9 @@ export const writeFinished = internalMutation({
   handler: async (ctx, { context, result }) => {
     const row = await ctx.db.get(context.id);
     if (!row || row.sheet.status !== "pending") return;
+
     const error = row.sheet.lastError ?? (result.kind === "failed" ? result.error : "Canceled");
+
     await ctx.db.patch(context.id, { sheet: { status: "failed", error } });
   },
 });

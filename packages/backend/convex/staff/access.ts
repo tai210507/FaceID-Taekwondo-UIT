@@ -17,9 +17,14 @@ export const staffRow = (ctx: QueryCtx, userId: string) =>
 export async function requireStaff(ctx: QueryCtx, needed: Role = "attendance"): Promise<Staff> {
   const user = await authComponent.safeGetAuthUser(ctx);
   if (!user) throw userError("errors.not_signed_in");
+
   const row = await staffRow(ctx, user._id);
   if (!row?.active) throw userError("errors.no_access");
-  if (needed === "manager" && row.role !== "manager") throw userError("errors.manager_only");
+
+  if (needed === "manager" && row.role !== "manager") {
+    throw userError("errors.manager_only");
+  }
+
   return { userId: user._id, name: user.name, username: user.username ?? "", role: row.role };
 }
 

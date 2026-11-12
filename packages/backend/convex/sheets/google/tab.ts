@@ -36,8 +36,11 @@ export async function openTab(spreadsheetId: string, tab: string): Promise<Tab> 
     "GET",
     `${encodeURIComponent(spreadsheetId)}?fields=sheets(properties(title,sheetId,gridProperties(columnCount,rowCount)))`
   );
+
   const found = meta.sheets?.map((s) => s.properties).find((p) => p.title === tab);
+
   if (!found) throw new RuleError("errors.sheet.tab_not_found", { tab });
+
   return { spreadsheetId, tab, sheetId: found.sheetId, ...found.gridProperties };
 }
 
@@ -47,6 +50,7 @@ export async function readGrid(t: Tab): Promise<Grid> {
     "GET",
     `${encodeURIComponent(t.spreadsheetId)}/values/${range}?valueRenderOption=FORMATTED_VALUE`
   );
+
   return data.values ?? [];
 }
 
@@ -57,20 +61,25 @@ export async function readAttendanceGrid(t: Tab, l: SheetLayout): Promise<Grid> 
     `${quoteTab(t.tab)}!${id}${l.personStartRow}:${id}`,
     `${quoteTab(t.tab)}!${columnName(l.dateStartColumn)}${l.dateHeaderRow}:ZZZ${l.dateHeaderRow}`,
   ];
+
   const data = await sheetsApi<{ valueRanges?: { values?: string[][] }[] }>(
     "GET",
     `${encodeURIComponent(t.spreadsheetId)}/values:batchGet?${ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join("&")}&valueRenderOption=FORMATTED_VALUE`
   );
+
   const ids = data.valueRanges?.[0]?.values ?? [];
   const header = data.valueRanges?.[1]?.values?.[0] ?? [];
   const grid: string[][] = Array.from(
     { length: Math.max(l.dateHeaderRow, l.personStartRow - 1 + ids.length) },
     () => []
   );
+
   ids.forEach((row, i) => (grid[l.personStartRow - 1 + i]![l.idColumn - 1] = String(row[0] ?? "")));
+
   header.forEach(
     (value, j) => (grid[l.dateHeaderRow - 1]![l.dateStartColumn - 1 + j] = String(value ?? ""))
   );
+
   return grid;
 }
 
@@ -79,6 +88,7 @@ export async function readCell(t: Tab, address: string): Promise<string> {
     "GET",
     `${encodeURIComponent(t.spreadsheetId)}/values/${encodeURIComponent(`${quoteTab(t.tab)}!${address}`)}?valueRenderOption=FORMULA`
   );
+
   return String(data.values?.[0]?.[0] ?? "");
 }
 
@@ -96,6 +106,7 @@ export async function writeCells(t: Tab, cells: { address: string; value: string
 /** Grows the tab so `row` exists. */
 export async function ensureRow(t: Tab, row: number) {
   if (row <= t.rowCount) return;
+
   await sheetsApi("POST", `${encodeURIComponent(t.spreadsheetId)}:batchUpdate`, {
     requests: [
       { appendDimension: { sheetId: t.sheetId, dimension: "ROWS", length: row - t.rowCount } },
@@ -111,7 +122,9 @@ export async function ensureDateColumn(
 ): Promise<{ column: number; grid: Grid }> {
   const grid = await readAttendanceGrid(t, l);
   const found = dateColumn(grid, l, date);
+
   if (found.exists) return { column: found.column, grid };
+
   const c = found.column;
   const request =
     c > t.columnCount
@@ -122,13 +135,18 @@ export async function ensureDateColumn(
             inheritFromBefore: true,
           },
         };
+
   await sheetsApi("POST", `${encodeURIComponent(t.spreadsheetId)}:batchUpdate`, {
     requests: [request],
   });
+
   await writeCells(t, [{ address: `${columnName(c)}${l.dateHeaderRow}`, value: date }]);
+
   const updated = await readAttendanceGrid(t, l);
   const verified = dateColumn(updated, l, date);
+
   if (!verified.exists || verified.column !== c)
     throw new RuleError("errors.sheet.date_column_mismatch");
+
   return { column: c, grid: updated };
 }

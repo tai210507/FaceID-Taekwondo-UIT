@@ -16,13 +16,18 @@ export const mark = mutation({
   handler: async (ctx, { studentId }) => {
     const staff = await requireStaff(ctx);
     const member = await memberByStudentId(ctx, studentId);
+
     if (!member) throw userError("errors.attendance.face_id_not_found");
+
     const date = clubDate();
+
     const existing = await ctx.db
       .query("attendance")
       .withIndex("by_date_student", (q) => q.eq("date", date).eq("studentId", studentId))
       .unique();
+
     if (existing) return { id: existing._id, created: false };
+
     const id = await ctx.db.insert("attendance", {
       date,
       studentId,
@@ -31,7 +36,9 @@ export const mark = mutation({
       markedAt: Date.now(),
       sheet: PENDING,
     });
+
     await enqueue(ctx, id);
+
     return { id, created: true };
   },
 });

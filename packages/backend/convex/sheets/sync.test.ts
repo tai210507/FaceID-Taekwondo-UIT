@@ -18,8 +18,10 @@ beforeAll(async () => {
     true,
     ["sign"]
   );
+
   const der = new Uint8Array(await crypto.subtle.exportKey("pkcs8", privateKey));
   const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----\n`;
+
   process.env.GOOGLE_SERVICE_ACCOUNT_JSON_B64 = btoa(
     JSON.stringify({ client_email: "test@example.iam.gserviceaccount.com", private_key: pem })
   );
@@ -62,12 +64,15 @@ function fakeGoogle(overrides: { batchGet?: () => Reply | undefined; idColumn?: 
               : { status: 404, body: `unexpected ${init?.method} ${url}` };
     return new Response(JSON.stringify(reply.body), { status: reply.status });
   });
+
   vi.stubGlobal("fetch", fetch);
+
   return { fetch, writes };
 }
 
 async function markToday() {
   const t = backend();
+
   await t.run(async (ctx) => {
     await ctx.db.insert("members", member);
     await ctx.db.insert("sheetSettings", {
@@ -77,10 +82,14 @@ async function markToday() {
       updatedBy: "u",
     });
   });
+
   const staff = await signedInAs(t, "attendance");
   const { id } = await staff.mutation(api.attendance.mutations.mark, { studentId });
+
   await t.finishAllScheduledFunctions(vi.runAllTimers);
+
   const row = await t.run((ctx) => ctx.db.get(id));
+
   return row!.sheet;
 }
 

@@ -22,9 +22,12 @@ export const register = mutation({
     const staff = await requireStaff(ctx, "manager");
     const member: Enrollment = parseEnrollment(input);
     const existing = await memberByStudentId(ctx, member.studentId);
+
     if (existing && !overwrite) throw userError("errors.member.already_registered");
+
     if (existing) await ctx.db.patch(existing._id, { ...member, updatedBy: staff.userId });
     else await ctx.db.insert("members", { ...member, updatedBy: staff.userId });
+
     return { studentId: member.studentId, name: member.name };
   },
 });
@@ -33,6 +36,7 @@ export const remove = mutation({
   args: { studentIds: v.array(v.string()) },
   handler: async (ctx, { studentIds }) => {
     await requireStaff(ctx, "manager");
+
     for (const studentId of studentIds) {
       const row = await memberByStudentId(ctx, studentId);
       if (row) await ctx.db.delete(row._id);

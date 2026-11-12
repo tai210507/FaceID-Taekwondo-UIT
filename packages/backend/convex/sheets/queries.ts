@@ -28,5 +28,6 @@ export const settings = internalQuery({
 export async function configuredSheet(ctx: ActionCtx): Promise<Doc<"sheetSettings">> {
   const settings = await ctx.runQuery(internal.sheets.queries.settings, {});
   if (!settings) throw new RuleError("errors.sheet.not_configured");
+
   return settings;
 }

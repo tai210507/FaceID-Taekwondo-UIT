@@ -35,6 +35,7 @@ async function sha256(text: string) {
 
 async function previewTab(spreadsheetId: string, tab: string): Promise<SheetTarget> {
   const preview = previewGrid(await readGrid(await openTab(spreadsheetId, tab)), sheetLayout());
+
   return {
     spreadsheetId,
     tab,
