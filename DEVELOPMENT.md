@@ -138,11 +138,11 @@ Then a manager picks the Sheet and the tab in **Cài đặt**.
 
 3. Delete `members.jsonl`. It contains every member's face embedding.
 
-The legacy embeddings work as they are. The TypeScript pipeline matches OpenCV's output, with an embedding cosine of at least 0.99999 in `apps/web/src/face/parity`.
+The legacy embeddings work as they are. The TypeScript pipeline matches OpenCV's output, with an embedding cosine of at least 0.99999 in `apps/web/src/lib/face/parity`.
 
 ## Test
 
-- `bun run --filter web test` runs the face pipeline, matcher, and attendance tracker tests. The OpenCV parity test runs only when `.verify/parity/reference.json` exists. To create that file, run `apps/web/src/face/parity/make_reference.py`.
+- `bun run --filter web test` runs the face pipeline, matcher, and attendance tracker tests. The OpenCV parity test runs only when `.verify/parity/reference.json` exists. To create that file, run `apps/web/src/lib/face/parity/make_reference.py`.
 - `bun run --filter @workspace/backend test` runs the Google Sheet rule tests and the Convex function tests (attendance marking, the Sheet lease, Sheet settings).
 - The `.claude/skills/verify-tku-face-id` skill starts a local Convex backend and the web app. It drives sign-in, registration, and attendance in a real browser with a fake camera.
 

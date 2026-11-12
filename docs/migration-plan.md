@@ -8,15 +8,15 @@ For the club, nothing about the job changes. Staff sign in, a manager registers 
 
 Phases 1 to 5 and 7 are implemented. Phase 6 has its tooling in place but has not been run against club data. Every built phase is driven end to end by `.claude/skills/verify-tku-face-id`.
 
-| Phase                           | State                                  | Evidence                                                                                                                                                                                 |
-| ------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Parity gate                  | Passed                                 | Detection scores match OpenCV to 4 decimals, boxes to 0.1 px, embedding cosine ≥ 0.99999 (`apps/web/src/face/parity`). Camera works in Chrome and in Electrobun's CEF window on Windows. |
-| 2. Roles, members, registration | Done                                   | `auth` and `face` journeys. Public sign-up returns 403.                                                                                                                                  |
-| 3. Attendance session           | Done                                   | `face` journey: one row per member per day, an unknown face never marks. Also passes on the production build.                                                                            |
-| 4. Google Sheets                | Done, live write unverified            | Pure rules unit-tested. The real Sheets API path needs a service account and a test spreadsheet, which this environment lacks.                                                           |
-| 5. Settings                     | Done                                   | Device settings and the manager Sheet switch. No journey yet.                                                                                                                            |
-| 6. Import and cutover           | Tooling only                           | `tools/legacy-export/export_members.py` plus `convex import`. The import path was tested with synthetic rows. Template leftovers are deleted.                                            |
-| 7. Desktop                      | Done, not installed on a clean machine | `electrobun dev` signs in and recognizes from the real webcam. No `build:stable` install was tested.                                                                                     |
+| Phase                           | State                                  | Evidence                                                                                                                                                                                     |
+| ------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Parity gate                  | Passed                                 | Detection scores match OpenCV to 4 decimals, boxes to 0.1 px, embedding cosine ≥ 0.99999 (`apps/web/src/lib/face/parity`). Camera works in Chrome and in Electrobun's CEF window on Windows. |
+| 2. Roles, members, registration | Done                                   | `auth` and `face` journeys. Public sign-up returns 403.                                                                                                                                      |
+| 3. Attendance session           | Done                                   | `face` journey: one row per member per day, an unknown face never marks. Also passes on the production build.                                                                                |
+| 4. Google Sheets                | Done, live write unverified            | Pure rules unit-tested. The real Sheets API path needs a service account and a test spreadsheet, which this environment lacks.                                                               |
+| 5. Settings                     | Done                                   | Device settings and the manager Sheet switch. No journey yet.                                                                                                                                |
+| 6. Import and cutover           | Tooling only                           | `tools/legacy-export/export_members.py` plus `convex import`. The import path was tested with synthetic rows. Template leftovers are deleted.                                                |
+| 7. Desktop                      | Done, not installed on a clean machine | `electrobun dev` signs in and recognizes from the real webcam. No `build:stable` install was tested.                                                                                         |
 
 Changes from the plan below:
 
@@ -80,7 +80,7 @@ Each phase ends in something a person can observe. Add or update its feature fil
 ### Phase 1. Inference spike and parity gate
 
 - Add `onnxruntime-web` to `apps/web`, and put the two ONNX models in `public/models/`.
-- `apps/web/src/face/`. `detector.ts` holds YuNet pre and post-processing, including the anchor-free decode and NMS that OpenCV does internally. `align.ts` holds the 5-landmark similarity transform to 112x112 against SFace's reference points. `embed.ts` runs SFace. `match.ts` ports `FastFaceIndex.match`, threshold and margin semantics unchanged.
+- `apps/web/src/lib/face/`. `detector.ts` holds YuNet pre and post-processing, including the anchor-free decode and NMS that OpenCV does internally. `align.ts` holds the 5-landmark similarity transform to 112x112 against SFace's reference points. `embed.ts` runs SFace. `match.ts` ports `FastFaceIndex.match`, threshold and margin semantics unchanged.
 - **Parity test.** Add a small Python script to the legacy repo that writes YuNet boxes, landmarks, and SFace embeddings for 5 to 10 consented fixture images to JSON. A `vp test` case in `apps/web` runs the TS pipeline on the same images and asserts box IoU above 0.9 and embedding cosine above 0.99 per face.
 - **Desktop camera check.** Open a `getUserMedia` test page in the Electrobun CEF window on Windows and confirm the camera stream and the permission behavior.
 - **Exit check.** The parity test passes, and the camera works in Chrome and in Electrobun. If parity fails, existing embeddings cannot carry over, and phase 6 becomes re-register everyone. Decide that here, before building UI on top.

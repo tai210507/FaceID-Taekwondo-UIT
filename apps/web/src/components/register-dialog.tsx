@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { CameraView } from "@/components/camera-view";
-import { useFaceSession } from "@/face/use-face-session";
+import { useFaceSession } from "@/lib/face/use-face-session";
 import { useDeviceSettings } from "@/lib/device-settings";
 import { errorMessage, serverMessage, useServerText, withErrorToast } from "@/lib/errors";
 import { T } from "@/lib/i18n";

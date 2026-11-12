@@ -3,8 +3,8 @@ import { Camera, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
-import type { CameraStatus } from "@/face/use-face-camera";
-import type { FaceSession } from "@/face/use-face-session";
+import type { CameraStatus } from "@/lib/face/use-face-camera";
+import type { FaceSession } from "@/lib/face/use-face-session";
 import { isMessageKey, T } from "@/lib/i18n";
 
 const TONES = { match: "#22c55e", unknown: "#ef4444", neutral: "#38bdf8" } as const;

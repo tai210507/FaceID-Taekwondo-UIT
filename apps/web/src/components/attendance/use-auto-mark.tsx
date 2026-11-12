@@ -4,8 +4,8 @@ import { useMutation } from "convex/react";
 import { useRef } from "react";
 import { toast } from "sonner";
 
-import type { EnrolledMember } from "@/face/match";
-import { initialTracker, releaseRequest, trackFrame } from "@/face/tracker";
+import type { EnrolledMember } from "@/lib/face/match";
+import { initialTracker, releaseRequest, trackFrame } from "@/lib/face/tracker";
 import { serverMessage, useServerText } from "@/lib/errors";
 import { T } from "@/lib/i18n";
 
