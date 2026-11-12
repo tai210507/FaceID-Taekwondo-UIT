@@ -54,6 +54,18 @@ function webBoundaries() {
         },
       ]
     ),
+    restrict(
+      [`${WEB}/routes/**`],
+      [
+        CONVEX,
+        AUTH_CLIENT,
+        {
+          group: scope("@/services"),
+          message:
+            "Routes compose features and components. Move the data access into a feature component.",
+        },
+      ]
+    ),
     ...features.map((feature) => {
       const allowed = new Set([feature, ...FEATURE_DEPS[feature]]);
       const blocked = features.filter((f) => !allowed.has(f));

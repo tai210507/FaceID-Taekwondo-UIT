@@ -1,28 +1,17 @@
-import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { Button } from "@workspace/ui/components/button";
+import { Outlet, createFileRoute } from "@tanstack/react-router";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
 
-import { signOut } from "@/services/auth/hooks";
-import { useMe } from "@/services/staff/hooks";
 import { CommandMenu } from "@/components/command-menu";
-import { Loader } from "@/components/loader";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { AppSidebar } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/top-bar";
-import { T } from "@/lib/i18n";
-import { StaffContext } from "@/services/staff/hooks";
-import BrandMark from "@/components/brand";
+import { StaffGate } from "@/features/staff/components/staff-gate";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
 function AppLayout() {
-  const { isLoading, isAuthenticated, me } = useMe();
-  if (isLoading || (isAuthenticated && me === undefined)) return <Loader />;
-  if (!isAuthenticated || !me) return <Navigate to="/login" />;
-  if (!me.role) return <NoAccess username={me.username} />;
-
   return (
-    <StaffContext value={{ ...me, role: me.role }}>
+    <StaffGate>
       <TooltipProvider>
         {/* Only <main> scrolls, so the sidebar and top bar stay put and the scrollbar spans the content alone. */}
         <div className="flex h-full overflow-hidden">
@@ -40,23 +29,6 @@ function AppLayout() {
         <BottomNav />
         <CommandMenu />
       </TooltipProvider>
-    </StaffContext>
-  );
-}
-
-function NoAccess({ username }: { username: string }) {
-  return (
-    <main className="flex min-h-full flex-col items-center justify-center gap-4 p-6 text-center">
-      <BrandMark className="size-12" />
-      <h1 className="text-xl font-semibold">
-        <T k="shell.no_access_title" />
-      </h1>
-      <p className="max-w-md text-sm text-muted-foreground">
-        <T k="shell.no_access_description" values={{ username }} />
-      </p>
-      <Button variant="outline" onClick={() => signOut()}>
-        <T k="logout" />
-      </Button>
-    </main>
+    </StaffGate>
   );
 }
