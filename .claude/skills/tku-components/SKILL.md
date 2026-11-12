@@ -1,0 +1,55 @@
+---
+name: tku-components
+description: How apps/web organizes and composes React components as families of parts that routes assemble. Use when adding, splitting, or reshaping a component in apps/web, or a variant in packages/ui.
+---
+
+# tku-face-id components
+
+Components follow the shape of shadcn's `sidebar.tsx`: a family of small parts that share a name prefix and a context, which callers assemble as children. `components/app-shell/app-sidebar.tsx` is the reference family, and `routes/_app/route.tsx` shows it assembled.
+
+You are done when every exported component starts with its file's family name, each state is its own composition, and each part builds on its `@workspace/ui` counterpart. `src/__tests__/structure.test.ts` checks the names, and its failure names the file to move to.
+
+## Families and files
+
+| What                          | Where                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| A family's parts              | one file named after the family. `app-sidebar.tsx` exports `AppSidebar`, `AppSidebarNav`, `AppSidebarAccount` |
+| A component of another family | its own file, named after it. `Brackets` lives in `brackets.tsx`, not `panel.tsx`                             |
+| An area of one domain         | a subfolder of that feature's `components/`                                                                   |
+
+The family is the file name's first kebab segment in PascalCase: `sign-in-page.tsx` is the `Sign` family, so it exports `SignInPage` and `SignInField`. An `index.tsx` takes its folder's name.
+
+## Compose the parts
+
+The route assembles the shell and passes each feature's piece in:
+
+```tsx
+<AppSidebar>
+  <AppSidebarHeader />
+  <SidebarContent>
+    <AppSidebarSearch />
+    <AppSidebarNav badges={{ "/members": <MembersCount />, "/settings": <SheetMissingDot /> }} />
+    {collapsed ? <TodayRail /> : <TodayPanel />}
+  </SidebarContent>
+  <AppSidebarFooter>
+    {!collapsed && <SheetStatus />}
+    <VersionRow />
+    <AppSidebarAccount>
+      <StaffMenu compact={collapsed} />
+    </AppSidebarAccount>
+  </AppSidebarFooter>
+</AppSidebar>
+```
+
+- **A state is a composition.** The collapsed rail swaps `TodayRail` in where `TodayPanel` goes, and the shell stays the same.
+- **Content is children.** A part takes `children` where its caller decides what goes inside, as `TopBar` takes the account menu and `TitleBar` the update button.
+- **Siblings stay independent.** `SheetStatus` and `VersionRow` each fetch their own data, and the route places them.
+- Split a component into a family once three or more variants render the same layout. A component with one layout stays one component.
+
+## Build on `@workspace/ui`
+
+Each part wraps its shadcn counterpart and adds what only the app knows: `AppSidebarNav` renders `SidebarMenuButton`, and `AppSidebarFooter` renders `SidebarFooter`. When a part has no counterpart, add the shadcn component to `packages/ui` first. Color, typography and hover treatment belong in a `cva` variant there. Layout of the surrounding list belongs in the part's `className`.
+
+## Prop shapes
+
+Parts take the types that `services/<domain>/hooks.ts` exports, such as `Member` and `AttendanceRow`, or a `Pick` of one.

@@ -12,7 +12,7 @@ import { T } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
 import BrandMark from "@/components/brand";
 
-export function SidebarToggle() {
+export function TopBarToggle() {
   const { open, toggleSidebar } = useSidebar();
   const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
   const t = useTranslations("general");
@@ -39,7 +39,7 @@ export function SidebarToggle() {
 }
 
 /** The desktop title bar already shows the club name beside the brand mark, so it passes `club={false}`. */
-export function Breadcrumb({ club = true }: { club?: boolean }) {
+export function TopBarBreadcrumb({ club = true }: { club?: boolean }) {
   const { pathname } = useLocation();
   const page = NAV.find((item) => item.to === pathname) ?? NAV[0];
   return (
@@ -88,10 +88,10 @@ export function TopBar({ children }: { children: ReactNode }) {
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 md:pr-6 md:pl-3 lg:pr-8">
-      <SidebarToggle />
+      <TopBarToggle />
       <span className="hidden h-4 w-px bg-border md:block" aria-hidden />
       <BrandMark className="md:hidden" />
-      <Breadcrumb />
+      <TopBarBreadcrumb />
       {tools}
     </header>
   );

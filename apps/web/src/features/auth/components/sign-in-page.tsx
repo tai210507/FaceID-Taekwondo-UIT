@@ -12,7 +12,8 @@ import { useTranslations } from "use-intl";
 import z from "zod";
 
 import BrandMark from "@/components/brand";
-import { LanguageSwitcher, ThemeToggle } from "@/components/preferences";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { SignInClock } from "@/features/auth/components/sign-in-clock";
 import { SignInLockOn } from "@/features/auth/components/sign-in-lock-on";
 import { ServerText } from "@/lib/errors";

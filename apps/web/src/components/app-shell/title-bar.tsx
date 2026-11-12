@@ -6,7 +6,7 @@ import { useTranslations } from "use-intl";
 
 import { useMe } from "@/services/staff/hooks";
 import { useUpdates } from "@/services/updates/hooks";
-import { Breadcrumb, SidebarToggle } from "@/components/app-shell/top-bar";
+import { TopBarBreadcrumb, TopBarToggle } from "@/components/app-shell/top-bar";
 import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
 import BrandMark from "@/components/brand";
 
@@ -49,7 +49,7 @@ export function TitleBar({ children }: { children?: ReactNode }) {
     >
       {inApp && (
         <span className="electrobun-webkit-app-region-no-drag flex">
-          <SidebarToggle />
+          <TopBarToggle />
         </span>
       )}
       <span className="pointer-events-none flex shrink-0 items-center gap-2">
@@ -64,7 +64,7 @@ export function TitleBar({ children }: { children?: ReactNode }) {
       {inApp && (
         <span className="pointer-events-none flex min-w-0 items-center gap-3">
           <span className="h-4 w-px shrink-0 bg-border" aria-hidden />
-          <Breadcrumb club={false} />
+          <TopBarBreadcrumb club={false} />
         </span>
       )}
       {/* An empty item whose margin pushes the rest right. The margin is the header's, so double-click still maximizes. */}

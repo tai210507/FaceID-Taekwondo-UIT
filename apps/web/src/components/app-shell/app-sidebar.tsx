@@ -19,7 +19,7 @@ import { useTranslations } from "use-intl";
 
 import BrandMark from "@/components/brand";
 import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
-import { Brackets } from "@/components/panel";
+import { Brackets } from "@/components/brackets";
 import { IS_DESKTOP } from "@/lib/desktop";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";

@@ -5,7 +5,8 @@ import { cn } from "@workspace/ui/lib/utils";
 import { useTranslations } from "use-intl";
 
 import { useMembers } from "@/services/members/hooks";
-import { Brackets, Panel } from "@/components/panel";
+import { Brackets } from "@/components/brackets";
+import { Panel } from "@/components/panel";
 import { useTodayAttendance, type AttendanceRow } from "@/services/attendance/hooks";
 import { clock } from "@/lib/club-date";
 import { T } from "@/lib/i18n";

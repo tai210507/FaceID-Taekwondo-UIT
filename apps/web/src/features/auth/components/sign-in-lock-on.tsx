@@ -1,7 +1,7 @@
 import { cn } from "@workspace/ui/lib/utils";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Brackets } from "@/components/panel";
+import { Brackets } from "@/components/brackets";
 
 type Box = { x: number; y: number; width: number; height: number };
 

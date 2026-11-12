@@ -17,7 +17,7 @@ import { useTranslations } from "use-intl";
 import { signOut } from "@/services/auth/hooks";
 import { useMembers } from "@/services/members/hooks";
 import { spreadsheetUrl, useCurrentSheet } from "@/services/sheets/hooks";
-import { Brackets } from "@/components/panel";
+import { Brackets } from "@/components/brackets";
 import { PresentAt } from "@/components/present-at";
 import { useArrivalTimes } from "@/services/attendance/hooks";
 import { openExternal } from "@/lib/external-links";
