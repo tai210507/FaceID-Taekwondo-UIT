@@ -14,7 +14,7 @@ import type * as attendance_tables from "../attendance/tables.js";
 import type * as auth_betterAuth from "../auth/betterAuth.js";
 import type * as healthCheck from "../healthCheck.js";
 import type * as http from "../http.js";
-import type * as members_enrollment from "../members/enrollment.js";
+import type * as members_domain_enrollment from "../members/domain/enrollment.js";
 import type * as members_mutations from "../members/mutations.js";
 import type * as members_queries from "../members/queries.js";
 import type * as members_tables from "../members/tables.js";
@@ -34,7 +34,11 @@ import type * as staff_admin from "../staff/admin.js";
 import type * as staff_queries from "../staff/queries.js";
 import type * as staff_tables from "../staff/tables.js";
 
-import type { ApiFromModules, FilterApi, FunctionReference } from "convex/server";
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
 
 declare const fullApi: ApiFromModules<{
   "attendance/mutations": typeof attendance_mutations;
@@ -43,7 +47,7 @@ declare const fullApi: ApiFromModules<{
   "auth/betterAuth": typeof auth_betterAuth;
   healthCheck: typeof healthCheck;
   http: typeof http;
-  "members/enrollment": typeof members_enrollment;
+  "members/domain/enrollment": typeof members_domain_enrollment;
   "members/mutations": typeof members_mutations;
   "members/queries": typeof members_queries;
   "members/tables": typeof members_tables;
@@ -72,7 +76,10 @@ declare const fullApi: ApiFromModules<{
  * const myFunctionReference = api.myModule.myFunction;
  * ```
  */
-export declare const api: FilterApi<typeof fullApi, FunctionReference<any, "public">>;
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
 
 /**
  * A utility for referencing Convex functions in your app's internal API.
@@ -82,7 +89,10 @@ export declare const api: FilterApi<typeof fullApi, FunctionReference<any, "publ
  * const myFunctionReference = internal.myModule.myFunction;
  * ```
  */
-export declare const internal: FilterApi<typeof fullApi, FunctionReference<any, "internal">>;
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
 
 export declare const components: {
   betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;

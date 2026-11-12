@@ -30,6 +30,13 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly GOOGLE_SERVICE_ACCOUNT_JSON_B64: string | undefined;
+  readonly SHEET_DATE_HEADER_ROW: string | undefined;
+  readonly SHEET_DATE_START_COLUMN: string | undefined;
+  readonly SHEET_ID_COLUMN: string | undefined;
+  readonly SHEET_NAME_COLUMN: string | undefined;
+  readonly SHEET_PERSON_START_ROW: string | undefined;
+  readonly SITE_URL: string | undefined;
 };
 
 /**

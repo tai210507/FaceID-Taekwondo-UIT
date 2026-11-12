@@ -6,14 +6,15 @@ import { username } from "better-auth/plugins/username";
 
 import { components } from "../_generated/api";
 import type { DataModel } from "../_generated/dataModel";
+import { env } from "../_generated/server";
 import authConfig from "../auth.config";
 
 export const authComponent = createClient<DataModel>(components.betterAuth);
 
 export function createAuth(ctx: GenericCtx<DataModel>) {
-  const siteUrl = process.env.SITE_URL;
+  const siteUrl = env.SITE_URL;
   return betterAuth({
-    baseURL: process.env.CONVEX_SITE_URL,
+    baseURL: env.CONVEX_SITE_URL,
     trustedOrigins: siteUrl ? [siteUrl, "http://localhost:47821"] : ["http://localhost:47821"],
     database: authComponent.adapter(ctx),
     emailAndPassword: {

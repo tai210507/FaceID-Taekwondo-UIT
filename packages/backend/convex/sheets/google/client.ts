@@ -1,7 +1,7 @@
+import { env } from "../../_generated/server";
 import { RetryableError, RuleError } from "../../shared/errors";
 
-// The only code that talks to Google. Env (set with `convex env set`):
-//   GOOGLE_SERVICE_ACCOUNT_JSON_B64  base64 of the service account JSON (same secret the legacy gateway used)
+// The only code that talks to Google. GOOGLE_SERVICE_ACCOUNT_JSON_B64 is the base64 service account JSON.
 
 const b64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
@@ -26,7 +26,7 @@ let cachedToken: { value: string; expiresAt: number } | null = null;
 
 async function googleToken(): Promise<string> {
   if (cachedToken && Date.now() < cachedToken.expiresAt) return cachedToken.value;
-  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON_B64;
+  const raw = env.GOOGLE_SERVICE_ACCOUNT_JSON_B64;
   if (!raw) throw new RuleError("errors.sheet.no_service_account");
   let credential: { client_email?: string; private_key?: string };
   try {

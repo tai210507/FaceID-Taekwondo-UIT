@@ -1,18 +1,15 @@
+import { env } from "../../_generated/server";
 import { RuleError } from "../../shared/errors";
 import { columnName, columnNumber, dateColumn, type Grid, type SheetLayout } from "../domain/grid";
 import { sheetsApi } from "./client";
 
-// Env (set with `convex env set`), each optional:
-//   SHEET_NAME_COLUMN, SHEET_ID_COLUMN, SHEET_PERSON_START_ROW, SHEET_DATE_HEADER_ROW, SHEET_DATE_START_COLUMN
-
 export function sheetLayout(): SheetLayout {
-  const env = (name: string, fallback: string) => process.env[name] || fallback;
   return {
-    nameColumn: columnNumber(env("SHEET_NAME_COLUMN", "A")),
-    idColumn: columnNumber(env("SHEET_ID_COLUMN", "B")),
-    personStartRow: Number(env("SHEET_PERSON_START_ROW", "6")),
-    dateHeaderRow: Number(env("SHEET_DATE_HEADER_ROW", "5")),
-    dateStartColumn: columnNumber(env("SHEET_DATE_START_COLUMN", "C")),
+    nameColumn: columnNumber(env.SHEET_NAME_COLUMN || "A"),
+    idColumn: columnNumber(env.SHEET_ID_COLUMN || "B"),
+    personStartRow: Number(env.SHEET_PERSON_START_ROW || "6"),
+    dateHeaderRow: Number(env.SHEET_DATE_HEADER_ROW || "5"),
+    dateStartColumn: columnNumber(env.SHEET_DATE_START_COLUMN || "C"),
   };
 }
 
