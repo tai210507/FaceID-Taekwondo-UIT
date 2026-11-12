@@ -1,4 +1,4 @@
-import { userError } from "../shared/errors";
+import { userError } from "../../shared/errors";
 
 export const STUDENT_ID = /^[A-Za-z0-9_-]{1,32}$/;
 export const SAMPLES_REQUIRED = 5;

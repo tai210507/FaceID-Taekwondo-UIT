@@ -1,4 +1,4 @@
-import { STUDENT_ID } from "../../members/enrollment";
+import { STUDENT_ID } from "../../members/domain/enrollment";
 import { RuleError } from "../../shared/errors";
 
 // Pure rules for the club's attendance Sheet, ported from the legacy faceid-gateway Edge Function.

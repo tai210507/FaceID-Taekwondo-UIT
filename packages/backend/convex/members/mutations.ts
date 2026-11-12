@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { mutation, type QueryCtx } from "../_generated/server";
 import { userError } from "../shared/errors";
 import { requireStaff } from "../staff/access";
-import { parseEnrollment, type Enrollment } from "./enrollment";
+import { parseEnrollment, type Enrollment } from "./domain/enrollment";
 
 export const memberByStudentId = (ctx: QueryCtx, studentId: string) =>
   ctx.db
