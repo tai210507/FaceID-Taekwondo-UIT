@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { sheetHeaderDate } from "@workspace/backend/convex/lib/clubDate";
+import { sheetHeaderDate } from "@workspace/backend/convex/shared/clubDate";
 
 import { PageHeader } from "@/components/page-header";
 import { ArrivalsPanel } from "@/features/attendance/components/arrivals-panel";

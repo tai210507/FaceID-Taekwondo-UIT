@@ -34,11 +34,11 @@ Preconditions for the credentialed path:
 - **Write.** Run the `face` journey. Today's `attendance` row goes from `Đang ghi` to `{ status: "written", cell: "<col><row>" }`, and a Sheets API read of that cell returns `1`.
 - **Idempotent.** Mark the same member again on the same day. No new row and no second write happen, and the cell still holds `1`. The retry button only exists on failed rows.
 
-Without credentials, the backend tests cover the write path. `sheetWrites.test.ts` runs `mark` through the real Workpool against a fake Google (`fetch` stubbed for the token and Sheets endpoints): a written cell, recovery from two 503s, failure after retries run out, and a rule error that fails without retry. `sheets.test.ts` covers the lock lease and settings versioning, and `lib/sheetGrid.test.ts` the pure rules. Run `vp run --filter @workspace/backend test` from the repo root, or `bun run test` in `packages/backend`. Report these as stubbed, not as a live Google write.
+Without credentials, the backend tests cover the write path. `sheets/sync.test.ts` runs `mark` through the real Workpool against a fake Google (`fetch` stubbed for the token and Sheets endpoints): a written cell, recovery from two 503s, failure after retries run out, and a rule error that fails without retry. `sheets/lease-and-settings.test.ts` covers the lock lease and settings versioning, and `sheets/domain/grid.test.ts` the pure rules. Run `vp run --filter @workspace/backend test` from the repo root, or `bun run test` in `packages/backend`. Report these as stubbed, not as a live Google write.
 
 ## Gotchas
 
 - With no service account configured, a failed write is the expected result, not a pass of `sheet-write`.
 - A link shorter than 20 characters fails as an invalid link before any credential check, so the negative path needs a well-formed ID.
-- The Sheets API is the one external boundary. If you stub it, stub only `fetch`, as `sheetWrites.test.ts` does, and say so in the report.
+- The Sheets API is the one external boundary. If you stub it, stub only `fetch`, as `packages/backend/convex/sheets/sync.test.ts` does, and say so in the report.
 - A header like `23/10` without a year matches any year. That is legacy behavior, kept on purpose.

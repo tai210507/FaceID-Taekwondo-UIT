@@ -1,4 +1,4 @@
-import { clubDate } from "@workspace/backend/convex/lib/clubDate";
+import { clubDate } from "@workspace/backend/convex/shared/clubDate";
 import { useRef } from "react";
 import { toast } from "sonner";
 

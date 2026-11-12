@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
-import { backend, signedInAs } from "../test/backend";
-import { api } from "./_generated/api";
-import { clubDate, sheetHeaderDate } from "./lib/clubDate";
+import { backend, signedInAs } from "../../test/backend";
+import { api } from "../_generated/api";
+import { clubDate, sheetHeaderDate } from "../shared/clubDate";
 
 const studentId = "22520001";
 const member = { studentId, name: "Nguyen Van An", embeddings: [], updatedBy: "u" };
@@ -78,7 +78,7 @@ async function markToday() {
     });
   });
   const staff = await signedInAs(t, "attendance");
-  const { id } = await staff.mutation(api.attendance.mark, { studentId });
+  const { id } = await staff.mutation(api.attendance.mutations.mark, { studentId });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
   const row = await t.run((ctx) => ctx.db.get(id));
   return row!.sheet;

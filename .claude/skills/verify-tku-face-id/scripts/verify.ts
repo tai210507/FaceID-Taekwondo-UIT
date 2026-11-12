@@ -291,7 +291,7 @@ function seedAccount(role: Role, label: string): Account {
     name: label,
     role,
   };
-  convex(["run", "staff:createAccount", JSON.stringify(account)]);
+  convex(["run", "staff/admin:createAccount", JSON.stringify(account)]);
   return account;
 }
 

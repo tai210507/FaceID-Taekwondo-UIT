@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { clubDate, sheetHeaderDate } from "./clubDate";
+import { clubDate, sheetHeaderDate } from "../../shared/clubDate";
+import { RuleError } from "../../shared/errors";
 import {
   attendanceCell,
   columnName,
@@ -11,9 +12,8 @@ import {
   personPlan,
   personRow,
   previewGrid,
-  SheetRuleError,
   type SheetLayout,
-} from "./sheetGrid";
+} from "./grid";
 
 const layout: SheetLayout = {
   nameColumn: 1,
@@ -39,7 +39,7 @@ const ruleOf = (run: () => unknown) => {
   try {
     run();
   } catch (error) {
-    if (error instanceof SheetRuleError) return error.detail;
+    if (error instanceof RuleError) return error.detail;
     throw error;
   }
   return undefined;

@@ -55,7 +55,7 @@ The app needs three things configured: the Convex deployment that `bunx convex d
    bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
    ```
 
-   `SITE_URL` is the web app's origin. Sign-in from any other origin gets HTTP 403. The one exception is the desktop app's `http://localhost:47821`, which `convex/auth.ts` also trusts.
+   `SITE_URL` is the web app's origin. Sign-in from any other origin gets HTTP 403. The one exception is the desktop app's `http://localhost:47821`, which `convex/auth/betterAuth.ts` also trusts.
 
    Changing `BETTER_AUTH_SECRET` later breaks sign-in. The stored JWKS key was encrypted with the old secret, so `/api/auth/convex/token` fails with "Failed to decrypt private key". Delete the key and Better Auth makes a new one on the next request:
 
@@ -84,7 +84,7 @@ The app needs three things configured: the Convex deployment that `bunx convex d
 6. Create your first account from `packages/backend`. The web app has no sign-up page.
 
    ```bash
-   bunx convex run staff:createAccount '{"username":"you","password":"<at least 8 characters>","name":"Your Name","role":"manager"}'
+   bunx convex run staff/admin:createAccount '{"username":"you","password":"<at least 8 characters>","name":"Your Name","role":"manager"}'
    ```
 
 Attendance works without Google Sheets. Until you [connect a Sheet](#connect-the-google-sheet), every mark shows **Not written** with "Google Sheet not set up".
@@ -101,9 +101,9 @@ Public sign-up is closed, so staff accounts come from the CLI. A role is either 
 
 ```bash
 # Create the first manager, or any new staff account
-bunx convex run staff:createAccount '{"username":"quanly","password":"...","name":"Quản Lý","role":"manager"}'
+bunx convex run staff/admin:createAccount '{"username":"quanly","password":"...","name":"Quản Lý","role":"manager"}'
 # Change the role of an existing account, or lock it with "active": false
-bunx convex run staff:grant '{"username":"quanly","role":"attendance"}'
+bunx convex run staff/admin:grant '{"username":"quanly","role":"attendance"}'
 ```
 
 ### Connect the Google Sheet

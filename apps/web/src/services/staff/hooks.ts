@@ -16,6 +16,6 @@ export function useStaff(): Me {
 /** The session and, once signed in, the account behind it. `me` is undefined while it loads. */
 export function useMe() {
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const me = useQuery(api.staff.me, isAuthenticated ? {} : "skip");
+  const me = useQuery(api.staff.queries.me, isAuthenticated ? {} : "skip");
   return { isLoading, isAuthenticated, me };
 }

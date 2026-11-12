@@ -1,4 +1,4 @@
-import type { ErrorMessage } from "@workspace/backend/convex/lib/errors";
+import type { ErrorMessage } from "@workspace/backend/convex/shared/errors";
 import { ConvexError } from "convex/values";
 import type { ReactNode } from "react";
 import { toast } from "sonner";

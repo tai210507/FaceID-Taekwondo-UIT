@@ -4,9 +4,9 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { username } from "better-auth/plugins/username";
 
-import { components } from "./_generated/api";
-import type { DataModel } from "./_generated/dataModel";
-import authConfig from "./auth.config";
+import { components } from "../_generated/api";
+import type { DataModel } from "../_generated/dataModel";
+import authConfig from "../auth.config";
 
 export const authComponent = createClient<DataModel>(components.betterAuth);
 

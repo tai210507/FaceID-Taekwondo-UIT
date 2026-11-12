@@ -1,4 +1,5 @@
-import { MessageError } from "./errors";
+import { STUDENT_ID } from "../../members/enrollment";
+import { RuleError } from "../../shared/errors";
 
 // Pure rules for the club's attendance Sheet, ported from the legacy faceid-gateway Edge Function.
 // Layout: name in one column, MSSV in another, people from `personStartRow`, DD/MM/YYYY headers in
@@ -14,8 +15,6 @@ export interface SheetLayout {
 
 export type Grid = readonly (readonly string[])[];
 
-export class SheetRuleError extends MessageError {}
-
 export function columnName(n: number): string {
   let s = "";
   while (n > 0) {
@@ -29,7 +28,7 @@ export function columnName(n: number): string {
 export function columnNumber(name: string): number {
   let n = 0;
   for (const c of name.toUpperCase()) {
-    if (c < "A" || c > "Z") throw new SheetRuleError("errors.sheet.invalid_column", { name });
+    if (c < "A" || c > "Z") throw new RuleError("errors.sheet.invalid_column", { name });
     n = n * 26 + c.charCodeAt(0) - 64;
   }
   return n;
@@ -61,8 +60,8 @@ export function rowsWithId(grid: Grid, layout: SheetLayout, studentId: string): 
 
 export function personRow(grid: Grid, layout: SheetLayout, studentId: string): number {
   const rows = rowsWithId(grid, layout, studentId);
-  if (rows.length === 0) throw new SheetRuleError("errors.sheet.student_missing", { studentId });
-  if (rows.length > 1) throw new SheetRuleError("errors.sheet.duplicate_student", { studentId });
+  if (rows.length === 0) throw new RuleError("errors.sheet.student_missing", { studentId });
+  if (rows.length > 1) throw new RuleError("errors.sheet.duplicate_student", { studentId });
   return rows[0]!;
 }
 
@@ -81,11 +80,11 @@ export function dateColumn(
     if (DATE_LIKE.test(value)) lastDate = c;
   }
   if (matches.length > 1)
-    throw new SheetRuleError("errors.sheet.multiple_date_columns", { date: ddmmyyyy });
+    throw new RuleError("errors.sheet.multiple_date_columns", { date: ddmmyyyy });
   if (matches.length === 1) return { column: matches[0]!, exists: true };
   // Never guess into an ambiguous header row: require at least one existing date column.
   if (lastDate === -1)
-    throw new SheetRuleError("errors.sheet.no_date_column", {
+    throw new RuleError("errors.sheet.no_date_column", {
       row: layout.dateHeaderRow,
       column: columnName(layout.dateStartColumn),
     });
@@ -98,7 +97,7 @@ export type AttendanceCell = { result: "new" | "already" };
 export function attendanceCell(current: string, address: string): AttendanceCell {
   const value = current.trim();
   if (value === "1") return { result: "already" };
-  if (value !== "") throw new SheetRuleError("errors.sheet.cell_occupied", { address });
+  if (value !== "") throw new RuleError("errors.sheet.cell_occupied", { address });
   return { result: "new" };
 }
 
@@ -113,11 +112,11 @@ export function personPlan(
   name: string
 ): { state: "already" | "new"; row: number } {
   const rows = rowsWithId(grid, layout, studentId);
-  if (rows.length > 1) throw new SheetRuleError("errors.sheet.duplicate_student", { studentId });
+  if (rows.length > 1) throw new RuleError("errors.sheet.duplicate_student", { studentId });
   if (rows.length === 1) {
     const current = cell(grid, rows[0]!, layout.nameColumn);
     if (fold(current) !== fold(name))
-      throw new SheetRuleError("errors.sheet.student_belongs_to", { studentId, owner: current });
+      throw new RuleError("errors.sheet.student_belongs_to", { studentId, owner: current });
     return { state: "already", row: rows[0]! };
   }
   let last = layout.personStartRow - 1;
@@ -140,7 +139,7 @@ export function previewGrid(grid: Grid, layout: SheetLayout): SheetPreview {
     .slice(layout.dateStartColumn - 1)
     .map(String);
   if (!header.some((v) => DATE_LIKE.test(v)))
-    throw new SheetRuleError("errors.sheet.no_date_column", {
+    throw new RuleError("errors.sheet.no_date_column", {
       row: layout.dateHeaderRow,
       column: columnName(layout.dateStartColumn),
     });
@@ -150,11 +149,9 @@ export function previewGrid(grid: Grid, layout: SheetLayout): SheetPreview {
     const id = cell(grid, r, layout.idColumn);
     const name = cell(grid, r, layout.nameColumn);
     if (!id && !name) continue;
-    if (!id || !name) throw new SheetRuleError("errors.sheet.row_incomplete", { row: r });
-    if (!/^[A-Za-z0-9_-]{1,32}$/.test(id))
-      throw new SheetRuleError("errors.sheet.invalid_student_id", { row: r });
-    if (ids.has(id))
-      throw new SheetRuleError("errors.sheet.student_listed_twice", { studentId: id });
+    if (!id || !name) throw new RuleError("errors.sheet.row_incomplete", { row: r });
+    if (!STUDENT_ID.test(id)) throw new RuleError("errors.sheet.invalid_student_id", { row: r });
+    if (ids.has(id)) throw new RuleError("errors.sheet.student_listed_twice", { studentId: id });
     ids.add(id);
     lastPersonRow = r;
   }
@@ -172,13 +169,13 @@ export function parseSpreadsheetId(input: string): string {
     value.match(
       /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,150})(?:[/?#].*)?$/
     )?.[1] ?? value;
-  if (!/^[A-Za-z0-9_-]{20,150}$/.test(id)) throw new SheetRuleError("errors.sheet.invalid_link");
+  if (!/^[A-Za-z0-9_-]{20,150}$/.test(id)) throw new RuleError("errors.sheet.invalid_link");
   return id;
 }
 
 export function parseTab(input: string): string {
   const tab = input.trim();
   const control = [...tab].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127);
-  if (!tab || tab.length > 90 || control) throw new SheetRuleError("errors.sheet.invalid_tab");
+  if (!tab || tab.length > 90 || control) throw new RuleError("errors.sheet.invalid_tab");
   return tab;
 }

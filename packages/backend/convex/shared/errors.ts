@@ -17,11 +17,35 @@ export const userError = (key: string, values?: ErrorValues) =>
   new ConvexError<ErrorMessage>(detail(key, values));
 
 /** A domain error. `.message` is for logs, `.detail` is what the client translates. */
-export class MessageError extends Error {
+abstract class MessageError extends Error {
   readonly detail: ErrorMessage;
 
   constructor(key: string, values?: ErrorValues) {
     super(values ? `${key} ${JSON.stringify(values)}` : key);
     this.detail = detail(key, values);
+  }
+}
+
+/** The input or the Sheet breaks a rule; retrying cannot help until a person fixes it. */
+export class RuleError extends MessageError {}
+
+/** An outside service was busy, rate limited or down; the same call may pass later. */
+export class RetryableError extends MessageError {}
+
+/** What a failed Sheet write stores: the translatable detail for domain errors, the message otherwise. */
+export const describe = (error: unknown): string | ErrorMessage =>
+  error instanceof MessageError
+    ? error.detail
+    : error instanceof Error
+      ? error.message
+      : String(error);
+
+/** Turns domain errors into messages the client can show; anything else stays a server error. */
+export async function userFacing<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof MessageError) throw new ConvexError<ErrorMessage>(error.detail);
+    throw error;
   }
 }

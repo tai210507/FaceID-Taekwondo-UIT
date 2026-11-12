@@ -17,7 +17,7 @@ Club staff sign in with a username and password that a manager provisioned, land
 - Open any route, for example `http://localhost:3101/members`, while signed out.
 - Open `http://localhost:3101/login` directly.
 - Open the account menu and choose `Đăng xuất`. At desktop widths (Playwright's default 1280 px) the account button is the last row of the sidebar. On phone widths it moves to the top bar.
-- A manager provisions accounts with `staff:createAccount` and changes roles with `staff:grant` (see `../SKILL.md`, Drive).
+- A manager provisions accounts with `staff/admin:createAccount` and changes roles with `staff/admin:grant` (see `../SKILL.md`, Drive).
 
 ## Driving it with Playwright
 
@@ -26,7 +26,7 @@ Preconditions:
 - Baseline launch, `doctor` passes.
 
 - **Run the journey.** Run `node .claude/skills/verify-tku-face-id/scripts/verify.ts drive auth`. It prints `PASS auth evidence=<dir>`.
-- **Seed.** It creates usernames `verify_m<ms>` (`Verify Manager`) and `verify_a<ms>` (`Verify Staff`) with password `verify-password-123` through `staff:createAccount`. Their stored email is the placeholder `<username>@staff.invalid`.
+- **Seed.** It creates usernames `verify_m<ms>` (`Verify Manager`) and `verify_a<ms>` (`Verify Staff`) with password `verify-password-123` through `staff/admin:createAccount`. Their stored email is the placeholder `<username>@staff.invalid`.
 - **Closed sign-up.** It POSTs a sign-up for `stranger-<ms>@example.test` with `Origin: http://localhost:3101` and requires HTTP 403.
 - **Gate.** Opens `/members`. Heading `Đăng nhập` appears. Screenshot `01`.
 - **Wrong password.** Fills `Tên đăng nhập` and `Mật khẩu` (exact) = `wrong-password`, chooses button `Đăng nhập` (exact). The toast `Sai tên đăng nhập hoặc mật khẩu.` appears. Screenshot `02`.
@@ -35,7 +35,7 @@ Preconditions:
 - **Attendance role.** Signs in as the attendance account and opens `Người tập`. Heading `Người tập` shows, and there is no `Đăng ký Face ID` button. Screenshot `05`.
 - **Side effect.** Reads the `betterAuth` `user` table and requires that no `stranger-*` row exists.
 
-`auth-no-role` is not in the journey. To check it, create an account with `staff:createAccount`, run `staff:grant '{"username":"<name>","role":"attendance","active":false}'`, and sign in. The page shows `Tài khoản chưa được cấp quyền`.
+`auth-no-role` is not in the journey. To check it, create an account with `staff/admin:createAccount`, run `staff/admin:grant '{"username":"<name>","role":"attendance","active":false}'`, and sign in. The page shows `Tài khoản chưa được cấp quyền`.
 
 ## Gotchas
 

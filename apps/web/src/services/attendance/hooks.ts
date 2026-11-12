@@ -5,11 +5,11 @@ import { useMemo } from "react";
 
 import { useClubDate } from "@/lib/club-date";
 
-export type AttendanceRow = FunctionReturnType<typeof api.attendance.byDate>[number];
+export type AttendanceRow = FunctionReturnType<typeof api.attendance.queries.byDate>[number];
 
 /** Today's check-ins, newest first. Undefined until the query answers. */
 export function useTodayAttendance() {
-  return useQuery(api.attendance.byDate, { date: useClubDate() });
+  return useQuery(api.attendance.queries.byDate, { date: useClubDate() });
 }
 
 /** When each member checked in today, by student ID. Empty until the query answers. */
@@ -18,6 +18,6 @@ export function useArrivalTimes() {
   return useMemo(() => new Map(today?.map((row) => [row.studentId, row.markedAt])), [today]);
 }
 
-export const useMarkAttendance = () => useMutation(api.attendance.mark);
+export const useMarkAttendance = () => useMutation(api.attendance.mutations.mark);
 
-export const useRetrySheet = () => useMutation(api.attendance.retrySheet);
+export const useRetrySheet = () => useMutation(api.attendance.mutations.retrySheet);

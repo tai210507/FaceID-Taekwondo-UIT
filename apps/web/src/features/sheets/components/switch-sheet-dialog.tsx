@@ -1,4 +1,3 @@
-import type { SheetTarget } from "@workspace/backend/convex/sheets";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
@@ -15,7 +14,7 @@ import { toast } from "sonner";
 
 import { withErrorToast } from "@/lib/errors";
 import { T } from "@/lib/i18n";
-import { usePreviewSheet, useSwitchSheet } from "@/services/sheets/hooks";
+import { type SheetPreview, usePreviewSheet, useSwitchSheet } from "@/services/sheets/hooks";
 
 export function SwitchSheetDialog({
   open,
@@ -28,7 +27,7 @@ export function SwitchSheetDialog({
   const switchSheet = useSwitchSheet();
   const [link, setLink] = useState("");
   const [tab, setTab] = useState("HKI");
-  const [target, setTarget] = useState<(SheetTarget & { expectedVersion: number }) | null>(null);
+  const [target, setTarget] = useState<SheetPreview | null>(null);
   const [busy, startTransition] = useTransition();
   const run = (work: () => Promise<void>) => startTransition(() => withErrorToast(work));
 
