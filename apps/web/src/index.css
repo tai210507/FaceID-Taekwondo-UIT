@@ -1,3 +1,5 @@
+@layer ui-sdk;
+
 @import "@workspace/ui/globals.css";
 
 /* The login brackets' entrance: they close in from wide, the way the camera locks onto a face. */
@@ -5,5 +7,22 @@
   from {
     opacity: 0;
     scale: 1.12;
+  }
+}
+
+/* Face ID enrolment: the result ring and mark draw themselves in (paths use pathLength="1"). */
+@keyframes scan-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A failed enrolment shakes once, the way a wrong passcode does. */
+@keyframes scan-shake {
+  25% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 3px 0;
   }
 }

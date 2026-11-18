@@ -99,13 +99,13 @@ function StatusMessage({ status }: { status: IdleStatus }) {
     >
       {STATUS_ICON[status.state]}
       <p role="status">
-        <StatusText status={status} />
+        <CameraStatusText status={status} />
       </p>
     </div>
   );
 }
 
-function StatusText({ status }: { status: IdleStatus }) {
+export function CameraStatusText({ status }: { status: IdleStatus }) {
   if (status.state === "starting") return <T k="camera.opening" />;
   if (status.state === "off") return null;
   // Known camera failures arrive as message keys; anything else is the browser's own text.

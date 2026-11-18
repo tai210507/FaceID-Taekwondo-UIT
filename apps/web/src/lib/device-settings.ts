@@ -7,6 +7,8 @@ export interface DeviceSettings {
   margin: number;
   framesRequired: number;
   aiFps: number;
+  /** Check a member in for today as soon as their Face ID is saved, instead of asking. */
+  markOnRegister: boolean;
 }
 
 export const DEFAULT_SETTINGS: DeviceSettings = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: DeviceSettings = {
   margin: 0.05,
   framesRequired: 4,
   aiFps: 8,
+  markOnRegister: false,
 };
 
 const KEY = "tku-face-id:device-settings";
@@ -35,6 +38,7 @@ export function parseSettings(raw: string | null): DeviceSettings {
     margin: clamp(value.margin, 0, 0.3, DEFAULT_SETTINGS.margin),
     framesRequired: Math.round(clamp(value.framesRequired, 1, 15, DEFAULT_SETTINGS.framesRequired)),
     aiFps: Math.round(clamp(value.aiFps, 3, 15, DEFAULT_SETTINGS.aiFps)),
+    markOnRegister: value.markOnRegister === true,
   };
 }
 
