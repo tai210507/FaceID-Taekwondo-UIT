@@ -116,12 +116,13 @@ type Check = { state: "loading" } | { state: "ok" | "attention"; label: ReactNod
 function membersCheck(enrolled: number | undefined): Check {
   if (enrolled === undefined) return { state: "loading" };
 
-  if (enrolled === 0)
+  if (enrolled === 0) {
     return {
       state: "attention",
       label: <T k="no_face_ids" />,
       fix: { to: "/members", text: <T k="attendance_page.register" /> },
     };
+  }
 
   return { state: "ok", label: <T k="attendance_page.faces_ready" values={{ n: enrolled }} /> };
 }
@@ -139,12 +140,13 @@ function cameraCheck(cameraChosen: boolean): Check {
 function sheetCheck(tab: string | null | undefined): Check {
   if (tab === undefined) return { state: "loading" };
 
-  if (!tab)
+  if (!tab) {
     return {
       state: "attention",
       label: <T k="attendance_page.no_sheet" />,
       fix: { to: "/settings", text: <T k="attendance_page.set_up" /> },
     };
+  }
 
   return { state: "ok", label: <T k="attendance_page.sheet_target" values={{ tab }} /> };
 }
@@ -181,7 +183,7 @@ function Readiness({
 function CheckRow({ check }: { check: Check }) {
   const t = useTranslations("general");
 
-  if (check.state === "loading")
+  if (check.state === "loading") {
     return (
       <li className="flex h-5 items-center gap-2.5">
         <Skeleton className="size-4 shrink-0" />
@@ -191,6 +193,7 @@ function CheckRow({ check }: { check: Check }) {
         </span>
       </li>
     );
+  }
 
   return (
     <li className="flex h-5 items-center gap-2.5">

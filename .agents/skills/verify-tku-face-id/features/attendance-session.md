@@ -23,7 +23,7 @@ Preconditions:
 
 - Baseline launch, `.verify/fixtures/person-a.y4m` and `person-b.y4m` exist, and person A is enrolled only as `VERIFY-A`. The `face` journey registers it first.
 
-- **Run the journey.** `node .claude/skills/verify-tku-face-id/scripts/verify.ts drive face`. Its second half covers attendance.
+- **Run the journey.** `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive face`. Its second half covers attendance.
 - **Start.** Chooses `Bắt đầu điểm danh` with person A on the fake camera.
 - **Recognize.** The list `Khuôn mặt đang thấy` gains an item starting `VERIFY-A · `, and cell `VERIFY-A` (exact) appears in table `Có mặt hôm nay`. Screenshot `04`.
 - **Idempotence.** After 10 more seconds, screenshot `05`, there is still exactly one `attendance` row for `VERIFY-A` today.

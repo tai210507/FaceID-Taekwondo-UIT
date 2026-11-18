@@ -34,8 +34,9 @@ export function planRelease({ channel, packageVersion, tags, headSha }) {
       nightlyTag: latest.name,
     };
   }
-  if (channel !== "nightly")
+  if (channel !== "nightly") {
     throw new Error(`Unknown channel "${channel}", expected nightly or stable`);
+  }
 
   // The workflow then skips this nightly, or builds only its missing installers.
   if (latest?.sha === headSha) {

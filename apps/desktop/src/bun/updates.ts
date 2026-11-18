@@ -183,8 +183,9 @@ export async function startUpdates(
       status === "download-progress" &&
       state.status === "downloading" &&
       typeof details?.progress === "number"
-    )
+    ) {
       set({ status: "downloading", progress: details.progress });
+    }
   });
 
   if (channel !== "dev") {

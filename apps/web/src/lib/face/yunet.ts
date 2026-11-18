@@ -11,10 +11,11 @@ const STRIDES = [8, 16, 32] as const;
 
 /** BGR planar float32 tensor data of the frame, zero-padded to 640x640. */
 export function yunetInput(frame: Frame): Float32Array {
-  if (frame.width > YUNET_INPUT || frame.height > YUNET_INPUT)
+  if (frame.width > YUNET_INPUT || frame.height > YUNET_INPUT) {
     throw new Error(
       `frame ${frame.width}x${frame.height} exceeds ${YUNET_INPUT}px; downscale before detecting`
     );
+  }
   const plane = YUNET_INPUT * YUNET_INPUT;
   const out = new Float32Array(3 * plane);
   for (let y = 0; y < frame.height; y++) {
@@ -76,8 +77,9 @@ function nms(faces: Face[]): Face[] {
     .slice(0, TOP_K)
     .map(({ face }) => face);
   const kept: Face[] = [];
-  for (const face of order)
+  for (const face of order) {
     if (kept.every((k) => iou(intRect(k), intRect(face)) <= NMS_THRESHOLD)) kept.push(face);
+  }
   return kept;
 }
 

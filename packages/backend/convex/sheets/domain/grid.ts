@@ -15,13 +15,16 @@ export interface SheetLayout {
 
 export type Grid = readonly (readonly string[])[];
 
-export function columnName(n: number): string {
+export function columnName(column: number): string {
+  let rest = column;
   let s = "";
-  while (n > 0) {
-    n--;
-    s = String.fromCharCode(65 + (n % 26)) + s;
-    n = Math.floor(n / 26);
+
+  while (rest > 0) {
+    rest--;
+    s = String.fromCharCode(65 + (rest % 26)) + s;
+    rest = Math.floor(rest / 26);
   }
+
   return s;
 }
 
@@ -95,11 +98,12 @@ export function dateColumn(
   if (matches.length === 1) return { column: matches[0]!, exists: true };
 
   // Never guess into an ambiguous header row: require at least one existing date column.
-  if (lastDate === -1)
+  if (lastDate === -1) {
     throw new RuleError("errors.sheet.no_date_column", {
       row: layout.dateHeaderRow,
       column: columnName(layout.dateStartColumn),
     });
+  }
 
   return { column: lastDate + 1, exists: false };
 }
@@ -160,11 +164,12 @@ export function previewGrid(grid: Grid, layout: SheetLayout): SheetPreview {
     .slice(layout.dateStartColumn - 1)
     .map(String);
 
-  if (!header.some((v) => DATE_LIKE.test(v)))
+  if (!header.some((v) => DATE_LIKE.test(v))) {
     throw new RuleError("errors.sheet.no_date_column", {
       row: layout.dateHeaderRow,
       column: columnName(layout.dateStartColumn),
     });
+  }
 
   const ids = new Set<string>();
   let lastPersonRow = layout.personStartRow - 1;

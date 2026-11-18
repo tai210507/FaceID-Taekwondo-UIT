@@ -47,9 +47,9 @@ export function CameraView({
   const live = status.state === "live";
   let cover: ReactNode = null;
 
-  if (status.state === "off" && idle)
+  if (status.state === "off" && idle) {
     cover = <div className="absolute inset-0 overflow-auto">{idle}</div>;
-  else if (status.state !== "live") cover = <StatusMessage status={status} />;
+  } else if (status.state !== "live") cover = <StatusMessage status={status} />;
 
   return (
     <div

@@ -25,14 +25,17 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
       before: createAuthMiddleware(async (ctx) => {
         if (!ctx.request) return;
         // Checked per request: module analysis builds this config on a fresh deployment before env vars exist.
-        if (!siteUrl)
+        if (!siteUrl) {
           throw new Error("SITE_URL is not set. Run `convex env set SITE_URL <web origin>`.");
-        if (ctx.path === "/sign-up/email")
+        }
+        if (ctx.path === "/sign-up/email") {
           throw new APIError("FORBIDDEN", {
             message: "errors.signup_closed",
           });
-        if (ctx.path === "/sign-in/email")
+        }
+        if (ctx.path === "/sign-in/email") {
           throw new APIError("FORBIDDEN", { message: "errors.use_username" });
+        }
       }),
     },
     plugins: [

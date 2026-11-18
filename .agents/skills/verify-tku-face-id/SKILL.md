@@ -10,11 +10,11 @@ tku-face-id is a Taekwondo club attendance app. Staff sign in, register members'
 One helper does everything. Run it from the repo root with Node 23+ (it is TypeScript run by Node's type stripping):
 
 ```sh
-node .claude/skills/verify-tku-face-id/scripts/verify.ts launch --fresh > .verify/launch.out 2>&1 < /dev/null; cat .verify/launch.out
-node .claude/skills/verify-tku-face-id/scripts/verify.ts doctor
-node .claude/skills/verify-tku-face-id/scripts/verify.ts drive auth
-node .claude/skills/verify-tku-face-id/scripts/verify.ts compare <before-dir> <after-dir>
-node .claude/skills/verify-tku-face-id/scripts/verify.ts cleanup
+node .agents/skills/verify-tku-face-id/scripts/verify.ts launch --fresh > .verify/launch.out 2>&1 < /dev/null; cat .verify/launch.out
+node .agents/skills/verify-tku-face-id/scripts/verify.ts doctor
+node .agents/skills/verify-tku-face-id/scripts/verify.ts drive auth
+node .agents/skills/verify-tku-face-id/scripts/verify.ts compare <before-dir> <after-dir>
+node .agents/skills/verify-tku-face-id/scripts/verify.ts cleanup
 ```
 
 Always redirect `launch` to a file as shown. On Windows the long-lived children inherit whatever pipe captures launch's output, so a piped launch never returns even after it prints `READY`. `doctor`, `drive`, and `cleanup` start no long-lived processes and can be piped.
@@ -53,7 +53,7 @@ Port 3101 is deliberately not the repo's usual 3001, so the user's own `bun run 
 
 Seed accounts the way the club does, through the CLI, because public sign-up is closed: from `packages/backend`, `CONVEX_AGENT_MODE=anonymous CONVEX_DEPLOYMENT=anonymous:anonymous-agent node node_modules/convex/bin/main.js run staff/admin:createAccount '{"username":"m","password":"m-pass-1234","name":"M","role":"manager"}'`. Journeys do this themselves with unique usernames.
 
-The `face` journey needs two fake-camera clips, `.verify/fixtures/person-a.y4m` and `person-b.y4m` (override with `FACE_FIXTURE_A` and `FACE_FIXTURE_B`). Make each from a photo of one consenting person, or of a synthetic face, with `uv run --no-project --with "opencv-python<5" python .claude/skills/verify-tku-face-id/scripts/make_fake_camera.py <photo> .verify/fixtures/person-a.y4m`. The faces must be at least about 30 px wide in a 640x480 frame for YuNet to score them above 0.9. Fixtures are biometric data and stay out of git.
+The `face` journey needs two fake-camera clips, `.verify/fixtures/person-a.y4m` and `person-b.y4m` (override with `FACE_FIXTURE_A` and `FACE_FIXTURE_B`). Make each from a photo of one consenting person, or of a synthetic face, with `uv run --no-project --with "opencv-python<5" python .agents/skills/verify-tku-face-id/scripts/make_fake_camera.py <photo> .verify/fixtures/person-a.y4m`. The faces must be at least about 30 px wide in a 640x480 frame for YuNet to score them above 0.9. Fixtures are biometric data and stay out of git.
 
 To add a journey, write an `async (dir) => result` function next to `driveAuth`, `driveFace`, and `driveSettings`, register it in `JOURNEYS`, and add or update its feature file. Select elements by role and accessible name (`getByRole("button", { name: "Đăng nhập", exact: true })`, `getByLabel("Mật khẩu")`), never by CSS class or position. Sliders take no `fill`; focus them, press keys, and read `aria-valuenow`. Read tables with the `table()` helper, which returns `[]` for an empty table. For camera features use `cameraBrowser(fixture)`, which passes Chrome's fake-media flags. Recognition results are drawn on a canvas, so assert them through the screen-reader list `getByRole("list", { name: "Khuôn mặt đang thấy" })`, whose items are the same labels (`<MSSV> · <score|OK>` or `Không rõ`).
 
@@ -78,8 +78,8 @@ Proof standards:
 ## Cleanup
 
 ```sh
-node .claude/skills/verify-tku-face-id/scripts/verify.ts cleanup            # stop processes, keep local DB
-node .claude/skills/verify-tku-face-id/scripts/verify.ts cleanup --wipe-db  # also delete the local Convex DB
+node .agents/skills/verify-tku-face-id/scripts/verify.ts cleanup            # stop processes, keep local DB
+node .agents/skills/verify-tku-face-id/scripts/verify.ts cleanup --wipe-db  # also delete the local Convex DB
 ```
 
 Cleanup kills only the two PIDs recorded in `.verify/state.json`, each with its whole process tree (`taskkill /T /F` on Windows, process-group SIGTERM elsewhere). That tree includes `convex-local-backend.exe` and the Vite server. It never kills by process name. It removes `state.json` and `.verify/tmp`. It keeps `.verify/evidence/` and `.verify/logs/`. Run cleanup after every failed attempt too, so ports 3210, 3211, and 3101 are free for the next launch.

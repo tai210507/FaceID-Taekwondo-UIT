@@ -19,7 +19,7 @@ Preconditions:
 
 - Baseline launch. The journey seeds its own manager.
 
-- **Run the journey.** `node .claude/skills/verify-tku-face-id/scripts/verify.ts drive settings`. Its device half covers this feature.
+- **Run the journey.** `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive settings`. Its device half covers this feature.
 - **Tune.** Focuses slider `Số khung hình liên tiếp` and presses `End`; `aria-valuenow` becomes `15`. After a reload it still reads `15`, and the stored JSON holds `"framesRequired":15`. Screenshot `01`.
 - **Clamp.** Writes `{"threshold":5,"aiFps":2.6}` to the storage key and reloads. `Ngưỡng nhận diện` reads `0.9` (the visible output shows `0.90`), `Tốc độ AI (khung/giây)` reads `3`, and `Số khung hình liên tiếp` is back to `4`. Screenshot `02`.
 - **Reset.** Chooses `Khôi phục mặc định`. The sliders read `0.5` and `8`.

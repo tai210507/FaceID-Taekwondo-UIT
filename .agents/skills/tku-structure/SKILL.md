@@ -36,4 +36,4 @@ A feature folder is a domain, not a screen. The domains are `attendance`, `auth`
 
 ## Prove a move
 
-`.claude/skills/verify-tku-face-id` has a `parity` journey and a `compare` command. Run `parity` before and after a structural change and `compare` the two folders. A behavior-preserving change differs by 0 pixels.
+`.agents/skills/verify-tku-face-id` has a `parity` journey and a `compare` command. Run `parity` before and after a structural change and `compare` the two folders. A behavior-preserving change differs by 0 pixels.

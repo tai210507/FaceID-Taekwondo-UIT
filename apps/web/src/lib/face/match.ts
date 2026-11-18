@@ -25,8 +25,9 @@ export class FaceIndex {
   constructor(members: readonly EnrolledMember[]) {
     for (const member of members) {
       const samples = member.embeddings.map(normalize).filter((v): v is Float32Array => v !== null);
-      if (samples.length)
+      if (samples.length) {
         this.people.push({ studentId: member.studentId, name: member.name, samples });
+      }
     }
   }
 

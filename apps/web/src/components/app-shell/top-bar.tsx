@@ -80,12 +80,13 @@ export function TopBar({ children }: { children: ReactNode }) {
   );
 
   // The sidebar holds search and the user menu from md up. Below that, a narrow desktop window keeps them here.
-  if (IS_DESKTOP)
+  if (IS_DESKTOP) {
     return (
       <header className="flex h-12 shrink-0 items-center gap-3 border-b bg-background px-4 md:hidden">
         {tools}
       </header>
     );
+  }
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 md:pr-6 md:pl-3 lg:pr-8">

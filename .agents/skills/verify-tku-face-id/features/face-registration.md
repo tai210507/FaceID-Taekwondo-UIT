@@ -26,7 +26,7 @@ Preconditions:
 - `.verify/fixtures/person-a.y4m` exists (see `../SKILL.md`, Drive).
 - No other member is enrolled with person A's face. Use `--fresh`, or the margin rule will refuse to choose between two identical people.
 
-- **Run the journey.** Run `node .claude/skills/verify-tku-face-id/scripts/verify.ts drive face`. Its first half covers registration.
+- **Run the journey.** Run `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive face`. Its first half covers registration.
 - **Form.** In dialog `Đăng ký Face ID`, fills `Mã người tập / MSSV` = `VERIFY-A` and `Họ và tên theo Google Sheet` = `Người Tập Kiểm Thử`, checks the consent checkbox, and checks `Ghi đè` when it is present. Screenshot `01`.
 - **Capture.** Chooses `Bắt đầu chụp`, then `Chụp mẫu` five times, waiting for `Đã chụp n/5 mẫu` after presses 1 to 4. Screenshot `02` is taken after the first sample.
 - **Saved.** The toast `Đã lưu Face ID của Người Tập Kiểm Thử.` appears, and cell `VERIFY-A` (exact) is in table `Danh sách Face ID`. Screenshot `03`.

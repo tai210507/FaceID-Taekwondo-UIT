@@ -4,7 +4,7 @@ This directory is the maintained source for verifying what users of tku-face-id 
 
 ## Baseline preconditions
 
-- Launch with `node .claude/skills/verify-tku-face-id/scripts/verify.ts launch --fresh > .verify/launch.out 2>&1 < /dev/null`, then require `READY` in `.verify/launch.out`.
+- Launch with `node .agents/skills/verify-tku-face-id/scripts/verify.ts launch --fresh > .verify/launch.out 2>&1 < /dev/null`, then require `READY` in `.verify/launch.out`.
 - `doctor` passes every line. The web app is at `http://localhost:3101` against the local Convex backend at `http://127.0.0.1:3210`.
 - The database starts empty after `--fresh`. Journeys create their own staff accounts with unique `verify_m<ms>` / `verify_a<ms>` usernames, so they do not collide on a reused database.
 - The UI is in Vietnamese unless `localStorage["tku-face-id:locale"]` says `en`. Fresh Playwright profiles get Vietnamese, which every selector assumes.

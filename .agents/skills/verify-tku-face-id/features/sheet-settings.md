@@ -22,7 +22,7 @@ Preconditions for the negative path:
 
 - Baseline launch. The local deployment has no `GOOGLE_SERVICE_ACCOUNT_JSON_B64`, so no Sheet can be configured.
 
-- **Run the journey.** `node .claude/skills/verify-tku-face-id/scripts/verify.ts drive settings`. Its Sheet half requires `Kiểm tra kết nối` to be disabled, chooses `Chọn Google Sheet`, fills `Đường dẫn Google Sheet hoặc ID` with a well-formed 40-character ID, keeps `Tên tab` = `HKI`, and chooses `Kiểm tra` (exact). The toast `Máy chủ chưa cấu hình Google Service Account.` appears and `Xác nhận đổi` stays disabled. Screenshot `03`. The side effect check requires the `sheetSettings` table to stay empty.
+- **Run the journey.** `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive settings`. Its Sheet half requires `Kiểm tra kết nối` to be disabled, chooses `Chọn Google Sheet`, fills `Đường dẫn Google Sheet hoặc ID` with a well-formed 40-character ID, keeps `Tên tab` = `HKI`, and chooses `Kiểm tra` (exact). The toast `Máy chủ chưa cấu hình Google Service Account.` appears and `Xác nhận đổi` stays disabled. Screenshot `03`. The side effect check requires the `sheetSettings` table to stay empty.
 - **Marks without a Sheet.** The `face` journey's row ends `{ status: "failed", error: { key: "errors.sheet.not_configured" } }`, shown as `Chưa ghi`.
 
 Preconditions for the credentialed path:

@@ -25,7 +25,7 @@
     "build": "vp run --filter faceid build",
     "start": "vp run --filter faceid start",
     "check-types": "vp run -r check-types",
-    "check": "oxlint && oxfmt --write",
+    "check": "vp lint && vp fmt",
     "lint": "vp lint",
     "format": "vp fmt",
     "staged": "vp staged",

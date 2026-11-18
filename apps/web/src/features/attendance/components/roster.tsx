@@ -76,13 +76,14 @@ export function Roster() {
 function PresentList({ rows }: { rows: AttendanceRow[] | undefined }) {
   if (!rows) return <SkeletonRows className="pt-2" />;
 
-  if (!rows.length)
+  if (!rows.length) {
     return (
       <EmptyState
         title="attendance_page.empty_present_title"
         description="attendance_page.empty_present_description"
       />
     );
+  }
 
   return <PresentTable rows={rows} />;
 }
@@ -90,13 +91,14 @@ function PresentList({ rows }: { rows: AttendanceRow[] | undefined }) {
 function AbsentList({ rows }: { rows: Absent[] | undefined }) {
   if (!rows) return <SkeletonRows className="pt-2" />;
 
-  if (!rows.length)
+  if (!rows.length) {
     return (
       <EmptyState
         title="attendance_page.all_here_title"
         description="attendance_page.all_here_description"
       />
     );
+  }
 
   return <AbsentTable rows={rows} />;
 }

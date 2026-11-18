@@ -16,8 +16,9 @@ async function googleFetch(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, { ...init, signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS) });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "TimeoutError")
+    if (error instanceof DOMException && error.name === "TimeoutError") {
       throw new RetryableError("errors.sheet.timeout");
+    }
     throw error;
   }
 }
@@ -37,8 +38,9 @@ async function googleToken(): Promise<string> {
     throw new RuleError("errors.sheet.service_account_malformed");
   }
 
-  if (!credential.client_email || !credential.private_key)
+  if (!credential.client_email || !credential.private_key) {
     throw new RuleError("errors.sheet.service_account_incomplete");
+  }
 
   const der = Uint8Array.from(
     atob(credential.private_key.replace(/-----[A-Z ]+-----|\s/g, "")),
@@ -77,8 +79,9 @@ async function googleToken(): Promise<string> {
     }),
   });
 
-  if (!response.ok)
+  if (!response.ok) {
     throw new RetryableError("errors.sheet.token_failed", { status: response.status });
+  }
 
   const token = (await response.json()) as { access_token: string; expires_in?: number };
   cachedToken = {
@@ -90,7 +93,11 @@ async function googleToken(): Promise<string> {
 }
 
 /** One Sheets API call. 429 and 5xx are retryable; any other failure is a rule the Sheet broke. */
-export async function sheetsApi<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+export async function sheetsApi<T = unknown>(
+  method: string,
+  path: string,
+  body?: unknown
+): Promise<T> {
   const response = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, {
     method,
     headers: {

@@ -34,36 +34,51 @@ const ok = (body: unknown): Reply => ({ status: 200, body });
 function fakeGoogle(overrides: { batchGet?: () => Reply | undefined; idColumn?: string[][] } = {}) {
   const writes: unknown[] = [];
   const fetch = vi.fn(async (input: string | URL, init?: RequestInit) => {
-    const url = String(input);
-    const reply = url.startsWith("https://oauth2.googleapis.com/token")
-      ? ok({ access_token: "token", expires_in: 3600 })
-      : url.includes("?fields=sheets")
-        ? ok({
-            sheets: [
-              {
-                properties: {
-                  title: "Sheet1",
-                  sheetId: 0,
-                  gridProperties: { columnCount: 26, rowCount: 100 },
-                },
-              },
-            ],
-          })
-        : url.includes("values:batchGet")
-          ? (overrides.batchGet?.() ??
-            ok({
-              valueRanges: [
-                { values: overrides.idColumn ?? [[studentId]] },
-                { values: [[sheetHeaderDate(clubDate())]] },
-              ],
-            }))
-          : url.includes("valueRenderOption=FORMULA")
-            ? ok({ values: [] })
-            : url.includes("values:batchUpdate")
-              ? (writes.push(JSON.parse(String(init?.body))), ok({}))
-              : { status: 404, body: `unexpected ${init?.method} ${url}` };
+    const reply = replyTo(String(input), init);
+
     return new Response(JSON.stringify(reply.body), { status: reply.status });
   });
+
+  function replyTo(url: string, init?: RequestInit): Reply {
+    if (url.startsWith("https://oauth2.googleapis.com/token")) {
+      return ok({ access_token: "token", expires_in: 3600 });
+    }
+
+    if (url.includes("?fields=sheets")) {
+      return ok({
+        sheets: [
+          {
+            properties: {
+              title: "Sheet1",
+              sheetId: 0,
+              gridProperties: { columnCount: 26, rowCount: 100 },
+            },
+          },
+        ],
+      });
+    }
+
+    if (url.includes("values:batchGet")) {
+      return (
+        overrides.batchGet?.() ??
+        ok({
+          valueRanges: [
+            { values: overrides.idColumn ?? [[studentId]] },
+            { values: [[sheetHeaderDate(clubDate())]] },
+          ],
+        })
+      );
+    }
+
+    if (url.includes("valueRenderOption=FORMULA")) return ok({ values: [] });
+
+    if (url.includes("values:batchUpdate")) {
+      writes.push(JSON.parse(String(init?.body)));
+      return ok({});
+    }
+
+    return { status: 404, body: `unexpected ${init?.method} ${url}` };
+  }
 
   vi.stubGlobal("fetch", fetch);
 

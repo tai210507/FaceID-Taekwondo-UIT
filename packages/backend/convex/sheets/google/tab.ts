@@ -145,8 +145,9 @@ export async function ensureDateColumn(
   const updated = await readAttendanceGrid(t, l);
   const verified = dateColumn(updated, l, date);
 
-  if (!verified.exists || verified.column !== c)
+  if (!verified.exists || verified.column !== c) {
     throw new RuleError("errors.sheet.date_column_mismatch");
+  }
 
   return { column: c, grid: updated };
 }

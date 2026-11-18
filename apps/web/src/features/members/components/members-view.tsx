@@ -61,7 +61,7 @@ export function MembersView({
 
   let body: ReactNode;
   if (members === undefined) body = <SkeletonRows className="p-3" />;
-  else if (members.length === 0)
+  else if (members.length === 0) {
     body = (
       <MemberTableEmpty
         title={<T k="no_face_ids" />}
@@ -70,7 +70,7 @@ export function MembersView({
         }
       />
     );
-  else if (visible.length === 0)
+  } else if (visible.length === 0) {
     body = (
       <MemberTableEmpty
         title={<T k="members_page.none_found" />}
@@ -83,7 +83,7 @@ export function MembersView({
         }
       />
     );
-  else
+  } else {
     body = (
       <MemberTable
         members={visible}
@@ -92,6 +92,7 @@ export function MembersView({
         onSelect={select}
       />
     );
+  }
 
   return (
     <div className="space-y-6">
