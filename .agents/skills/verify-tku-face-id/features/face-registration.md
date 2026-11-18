@@ -1,14 +1,15 @@
 # Face ID registration and members
 
-A manager registers a club member by entering the MSSV and full name, confirming consent, and capturing five face samples from the camera. The member then appears in the members list, where staff can search and a manager can delete. Status: built.
+A manager registers a club member by entering the MSSV and full name, confirming consent, and scanning their face from five angles. The member then appears in the members list, where staff can search and a manager can delete. Status: built.
 
 ## Sub-features
 
-- `reg-form` blocks `Bắt đầu chụp` until MSSV, name, and the consent checkbox `Người tập đồng ý cho CLB lưu mẫu khuôn mặt để điểm danh.` are filled.
+- `reg-form` blocks `Bắt đầu` until MSSV, name, and the consent checkbox `Người tập đồng ý cho CLB lưu mẫu khuôn mặt để điểm danh.` are filled.
 - `reg-overwrite` shows `MSSV này đã có Face ID. Ghi đè bằng mẫu mới.` for an existing MSSV and requires it. Saving without it is refused with `MSSV này đã có Face ID.`
-- `reg-capture` takes a sample per `Chụp mẫu (n/5)` press (n is the count already taken) only when exactly one face is in frame, at least 550 ms apart. Otherwise it warns `Hãy để đúng một khuôn mặt trong camera rồi chụp lại.`
-- `reg-save` stores 5 embeddings of 128 floats and shows `Đã lưu Face ID của <name>.` The server accepts 5 to 20 samples.
-- `reg-sheet-row` then plans the Google Sheet row. If the MSSV is missing, it offers `Thêm vào Sheet` (or `Bỏ qua`) for the row after the last used row. Without a configured Sheet it warns `Chưa kiểm tra được Google Sheet: ...` and closes.
+- `reg-capture` walks five steps, `Bước n/5`: straight, left, right, up, down. Each names the pose (`Xoay nhẹ đầu sang trái, mắt vẫn nhìn camera.`) and captures on its own once the face holds that angle for 3 frames in a row. Angles are read from YuNet's landmarks: yaw is the nose's sideways offset from the eye midpoint in eye widths, pitch is the nose's height between the eyes and mouth. Face-on needs |yaw| < 0.2. Each turn is measured from the face-on sample: 0.12 of yaw, or 0.08 of pitch. The line under the pose says `Chưa tới. Tiếp tục xoay từ từ.` while turning, `Đúng rồi. Giữ yên...` while holding, or what to fix (`Tiến lại gần camera hơn một chút.`, ...). The ring's four arcs are the turns and its thin inner circle is face-on. Each stays muted until captured, then turns the primary color.
+- `reg-save` stores 5 embeddings of 128 floats. The last frame blurs behind a drawn check and `Face ID của <name> đã được thiết lập.` A failed save draws a red cross instead, shows `Chưa lưu được Face ID.` with the reason, and offers `Quét lại` or `Sửa thông tin`. The server accepts 5 to 20 samples.
+- `reg-sheet-row` then plans the Google Sheet row. If the MSSV is missing, it offers `Thêm vào Sheet` (or `Bỏ qua`) for the row after the last used row. Without a configured Sheet it warns `Chưa kiểm tra được Google Sheet: ...` and moves on.
+- `reg-check-in` runs after the Sheet step. With `Điểm danh sau khi đăng ký Face ID` on (see [device-settings.md](./device-settings.md)) it marks the member for today and shows `Đã điểm danh hôm nay cho <name>.` With it off it asks `Điểm danh hôm nay cho <name>?` with `Điểm danh` and `Để sau`. `Xong` closes the dialog.
 - `reg-search` filters by name (accents ignored) or MSSV and keeps the query in the URL as `?q=`. No match shows `Không tìm thấy ai`.
 - `reg-delete` removes the selected members after an `Xóa N Face ID?` confirmation and toasts `Đã xóa N Face ID.` The Google Sheet is not changed.
 
@@ -23,24 +24,30 @@ A manager registers a club member by entering the MSSV and full name, confirming
 Preconditions:
 
 - Baseline launch. The `face` journey seeds its own manager.
-- `.verify/fixtures/person-a.y4m` exists (see `../SKILL.md`, Drive).
+- `.verify/fixtures/person-a-poses.y4m` exists (see `../SKILL.md`, Drive).
 - No other member is enrolled with person A's face. Use `--fresh`, or the margin rule will refuse to choose between two identical people.
 
 - **Run the journey.** Run `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive face`. Its first half covers registration.
 - **Form.** In dialog `Đăng ký Face ID`, fills `Mã người tập / MSSV` = `VERIFY-A` and `Họ và tên theo Google Sheet` = `Người Tập Kiểm Thử`, checks the consent checkbox, and checks `Ghi đè` when it is present. Screenshot `01`.
-- **Capture.** Chooses `Bắt đầu chụp`, then `Chụp mẫu` five times, waiting for `Đã chụp n/5 mẫu` after presses 1 to 4. Screenshot `02` is taken after the first sample.
-- **Saved.** The toast `Đã lưu Face ID của Người Tập Kiểm Thử.` appears, and cell `VERIFY-A` (exact) is in table `Danh sách Face ID`. Screenshot `03`.
+- **Scan.** Chooses `Bắt đầu` and waits for `Bước 2/5` to `Bước 5/5` as the clip turns. Screenshot `02` is step 2, with the inner face-on circle lit.
+- **Saved.** `Face ID của Người Tập Kiểm Thử đã được thiết lập.` shows over the check. Screenshot `03`. Chooses `Để sau`, then `Xong`, and waits for the dialog to close. Cell `VERIFY-A` (exact) is in table `Danh sách Face ID`. Screenshot `04`.
 - **Side effect.** The `members` row for `VERIFY-A` holds 5 embeddings of 128 floats.
 
-Search and delete are not in the journey. Drive them after `face`, on the same instance:
+The `face-auto` journey turns `Điểm danh sau khi đăng ký Face ID` on, requires it to survive a reload, registers `VERIFY-A` again, waits for `Đã điểm danh hôm nay cho Người Tập Kiểm Thử.` with no `Để sau` button, and requires exactly one `attendance` row for today. Run it on a `--fresh` launch to prove the row is its own.
+
+Search is not in the journey. Drive it after `face`, on the same instance. Delete is the journey's last step:
 
 - **Search.** Fill searchbox `Tìm theo tên hoặc MSSV` with `nguoi tap`. Cell `VERIFY-A` stays and the URL holds `?q=nguoi+tap`. Fill `zzz` and expect `Không tìm thấy ai`.
-- **Delete.** Check `Chọn Người Tập Kiểm Thử`, choose `Xóa đã chọn (1)`, then button `Xóa` (exact) inside the `alertdialog`. The toast `Đã xóa 1 Face ID.` appears, and `convex data members` no longer has `VERIFY-A`. Run delete last, since the attendance checks need the member.
+- **Delete** (the last part of the `face` journey). Check `Chọn Người Tập Kiểm Thử`, choose `Xóa đã chọn (1)`, then button `Xóa` (exact) inside the `alertdialog`. The `alertdialog` closes, the toast `Đã xóa 1 Face ID.` appears, and `convex data members` no longer has `VERIFY-A`. Run delete last, since the attendance checks need the member.
 
 ## Gotchas
 
-- Chrome's built-in fake camera, used when no fixture file is given, shows a pattern with no face. Capture then refuses every press. That is a valid negative check, but not a registration.
+- A photo cannot drive the scan. Warped photos of Lena reached face-on and left in the browser, but right, up and down frames fell under YuNet's 0.9 score and read as no face. Use a recording (see `../SKILL.md`, Drive).
+
+- Wait for the dialog to close before the next click. A click during its 150 ms exit lands on the closing dialog and is lost.
+
+- Chrome's built-in fake camera, used when no fixture file is given, shows a pattern with no face. The scan then never takes a sample. That is a valid negative check, but not a registration.
 - Fixture faces must be about 30 px wide or more at 640x480, or YuNet scores them below 0.9 and sees no face.
-- The capture button stays disabled until both models have loaded. The first load fetches about 39 MB of models and 30 MB of ONNX Runtime wasm. A failed model download shows `Không tải được model AI. Kiểm tra kết nối và thử lại.` with the file and HTTP status in the browser console.
+- Scanning starts only once both models have loaded. The first load fetches about 39 MB of models and 30 MB of ONNX Runtime wasm. A failed model download shows `Không tải được model AI. Kiểm tra kết nối và thử lại.` with the file and HTTP status in the browser console.
 - Scope `Xóa` to the `alertdialog`, or it also matches `Xóa đã chọn (1)`.
 - Fixtures are biometric data. Use a consenting volunteer or a synthetic face, keep them out of git, and never use real members' photos.

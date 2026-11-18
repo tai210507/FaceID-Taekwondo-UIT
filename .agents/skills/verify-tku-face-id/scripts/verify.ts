@@ -282,12 +282,14 @@ async function launchBrowser(chromium: typeof import("playwright").chromium, arg
 }
 
 type Page = import("playwright").Page;
+type Locator = import("playwright").Locator;
 type Role = "manager" | "attendance";
 type Account = { username: string; password: string; name: string; role: Role };
 
 const FIXTURES = join(SCRATCH, "fixtures");
-const PERSON_A = process.env.FACE_FIXTURE_A ?? join(FIXTURES, "person-a.y4m");
 const PERSON_B = process.env.FACE_FIXTURE_B ?? join(FIXTURES, "person-b.y4m");
+// Person A turning their head, for the scan's automatic capture. A photo cannot pitch, so this is a recording.
+const PERSON_A_POSES = process.env.FACE_FIXTURE_A_POSES ?? join(FIXTURES, "person-a-poses.y4m");
 
 // Accounts are seed data: public sign-up is closed, so staff accounts only come from this CLI path.
 function seedAccount(role: Role, label: string): Account {
@@ -402,6 +404,17 @@ async function cameraBrowser(fixture: string) {
   ]);
 }
 
+// Each step captures on its own once the looping clip shows that step's angle.
+async function scanFace(dialog: Locator, afterFirst: () => Promise<void>) {
+  for (let n = 2; n <= 5; n++) {
+    await dialog.getByText(`Bước ${n}/5`).waitFor({ timeout: 60_000 });
+    if (n === 2) {
+      await dialog.page().waitForTimeout(400);
+      await afterFirst();
+    }
+  }
+}
+
 async function driveFace(dir: string) {
   const { steps, shot } = evidence(dir);
   const manager = seedAccount("manager", "Verify Manager");
@@ -409,7 +422,7 @@ async function driveFace(dir: string) {
   const studentId = "VERIFY-A";
   const memberName = "Người Tập Kiểm Thử";
 
-  const a = await cameraBrowser(PERSON_A);
+  const a = await cameraBrowser(PERSON_A_POSES);
   try {
     const page = await a.newPage();
     await signIn(page, manager);
@@ -422,18 +435,21 @@ async function driveFace(dir: string) {
     const overwrite = dialog.getByRole("checkbox", { name: /Ghi đè/ });
     if (await overwrite.count()) await overwrite.click();
     await shot(page, "register-form-filled");
-    await dialog.getByRole("button", { name: "Bắt đầu chụp" }).click();
-    const capture = dialog.getByRole("button", { name: /Chụp mẫu/ });
-    for (let n = 1; n <= 5; n++) {
-      await capture.click({ timeout: 60_000 });
-      if (n < 5) await dialog.getByText(`Đã chụp ${n}/5 mẫu`).waitFor({ timeout: 15_000 });
-      if (n === 1) await shot(page, "capturing-first-sample");
-    }
-    await page.getByText(`Đã lưu Face ID của ${memberName}.`).waitFor({ timeout: 20_000 });
+    await dialog.getByRole("button", { name: "Bắt đầu", exact: true }).click();
+    await scanFace(dialog, async () => shot(page, "scanning-step-2"));
+    await dialog
+      .getByText(`Face ID của ${memberName} đã được thiết lập.`)
+      .waitFor({ timeout: 60_000 });
+    await shot(page, "scan-succeeded");
+    // Auto check-in is off by default, so the dialog asks; decline so the camera does the marking below.
+    await dialog.getByRole("button", { name: "Để sau" }).click();
+    await dialog.getByRole("button", { name: "Xong" }).click();
+    await dialog.waitFor({ state: "hidden" });
     await page.getByRole("cell", { name: studentId, exact: true }).waitFor({ timeout: 20_000 });
     await shot(page, "member-listed-after-registration");
 
     await page.getByRole("link", { name: "Điểm danh" }).click();
+    await shot(page, "attendance-page");
     await page.getByRole("button", { name: "Bắt đầu điểm danh" }).click();
     await page
       .getByRole("list", { name: "Khuôn mặt đang thấy" })
@@ -487,12 +503,25 @@ async function driveFace(dir: string) {
       .waitFor({ state: "attached", timeout: 60_000 });
     await page.waitForTimeout(10_000);
     await shot(page, "different-person-not-marked");
+
+    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("checkbox", { name: `Chọn ${memberName}` }).click();
+    await page.getByRole("button", { name: "Xóa đã chọn (1)" }).click();
+    const confirm = page.getByRole("alertdialog");
+    await confirm.getByText("Xóa 1 Face ID?").waitFor();
+    await confirm.getByRole("button", { name: "Xóa", exact: true }).click();
+    await confirm.waitFor({ state: "hidden", timeout: 10_000 });
+    await page.getByText("Đã xóa 1 Face ID.").waitFor();
+    await shot(page, "deleted-and-dialog-closed");
   } finally {
     await b.close();
   }
   const rowsAfter = table("attendance").length;
   if (rowsAfter !== rowsBefore) {
     throw new Error(`a different person must not be marked; rows ${rowsBefore} -> ${rowsAfter}`);
+  }
+  if (table<{ studentId: string }>("members").some((m) => m.studentId === studentId)) {
+    throw new Error(`${studentId} must be gone after delete`);
   }
 
   return {
@@ -717,10 +746,62 @@ async function compare(before: string, after: string) {
   console.log(`all ${names.length} screens identical`);
 }
 
+async function driveFaceAuto(dir: string) {
+  const { steps, shot } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  const studentId = "VERIFY-A";
+  const memberName = "Người Tập Kiểm Thử";
+
+  const a = await cameraBrowser(PERSON_A_POSES);
+  try {
+    const page = await a.newPage();
+    await signIn(page, manager);
+    await page.getByRole("link", { name: "Cài đặt" }).click();
+    const toggle = page.getByRole("switch", { name: "Điểm danh sau khi đăng ký Face ID" });
+    if ((await toggle.getAttribute("aria-checked")) !== "true") await toggle.click();
+    await page.reload();
+    if ((await toggle.getAttribute("aria-checked")) !== "true") {
+      throw new Error("auto check-in switch did not survive a reload");
+    }
+    await shot(page, "auto-check-in-on");
+
+    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("button", { name: "Đăng ký Face ID" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Mã người tập / MSSV").fill(studentId);
+    await dialog.getByLabel("Họ và tên theo Google Sheet").fill(memberName);
+    await dialog.getByRole("checkbox", { name: /đồng ý/ }).click();
+    const overwrite = dialog.getByRole("checkbox", { name: /Ghi đè/ });
+    if (await overwrite.count()) await overwrite.click();
+    await dialog.getByRole("button", { name: "Bắt đầu", exact: true }).click();
+    await scanFace(dialog, async () => shot(page, "scanning-step-2"));
+    await dialog.getByText(`Đã điểm danh hôm nay cho ${memberName}.`).waitFor({ timeout: 90_000 });
+    await shot(page, "registered-and-checked-in");
+    if (await dialog.getByRole("button", { name: "Để sau" }).count()) {
+      throw new Error("the check-in question showed although auto check-in is on");
+    }
+    await dialog.getByRole("button", { name: "Xong" }).click();
+  } finally {
+    await a.close();
+  }
+
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const rows = table<{ studentId: string; date: string }>("attendance").filter(
+    (r) => r.studentId === studentId && r.date === today
+  );
+  if (rows.length !== 1) {
+    throw new Error(
+      `expected exactly 1 attendance row for ${studentId} on ${today}, got ${rows.length}`
+    );
+  }
+  return { steps, attendanceRow: rows[0] };
+}
+
 const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = {
   parity: driveParity,
   auth: driveAuth,
   face: driveFace,
+  "face-auto": driveFaceAuto,
   settings: driveSettings,
 };
 

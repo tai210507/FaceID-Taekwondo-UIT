@@ -6,6 +6,7 @@ Each machine keeps its own camera choice and recognition tuning, the replacement
 
 - `dev-camera` picks a camera from the `Camera` select or keeps `Mặc định của hệ thống`. Attendance and registration open that device.
 - `dev-tuning` sets four sliders: `Ngưỡng nhận diện` (0.30 to 0.90, default 0.50), `Cách biệt tối thiểu` (0.00 to 0.30, default 0.05), `Số khung hình liên tiếp` (1 to 15, default 4), and `Tốc độ AI (khung/giây)` (3 to 15, default 8). Attendance uses all four. Registration uses only the camera and `Tốc độ AI`.
+- `dev-check-in` is the switch `Điểm danh sau khi đăng ký Face ID`, off by default. On, a member is checked in for today as soon as their Face ID is saved. Off, registration asks each time. The `face-auto` journey covers it.
 - `dev-clamp` checks stored values on every read: out-of-range values are clamped, non-numbers fall back to the default, and the two whole-number settings are rounded.
 - `dev-reset` writes the defaults back with `Khôi phục mặc định`.
 

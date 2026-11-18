@@ -21,7 +21,7 @@ Staff start an attendance session on the `Điểm danh` page. The camera preview
 
 Preconditions:
 
-- Baseline launch, `.verify/fixtures/person-a.y4m` and `person-b.y4m` exist, and person A is enrolled only as `VERIFY-A`. The `face` journey registers it first.
+- Baseline launch, `.verify/fixtures/person-a-poses.y4m` and `person-b.y4m` exist, and person A is enrolled only as `VERIFY-A`. The `face` journey registers it first.
 
 - **Run the journey.** `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive face`. Its second half covers attendance.
 - **Start.** Chooses `Bắt đầu điểm danh` with person A on the fake camera.
