@@ -17,8 +17,8 @@ import { useArrivalTimes } from "@/services/attendance/hooks";
 import { useDeviceSettings } from "@/lib/device-settings";
 import { T } from "@/lib/i18n";
 
-/** The attendance camera: recognizes enrolled faces in view and marks them present. */
-export function CameraPanel() {
+/** The attendance camera: recognizes enrolled faces in view and marks them present. `paused` frees the camera. */
+export function CameraPanel({ paused = false }: { paused?: boolean }) {
   const t = useTranslations("general");
   const [settings] = useDeviceSettings();
   const [active, setActive] = useState(false);
@@ -28,7 +28,7 @@ export function CameraPanel() {
   const markSeen = useAutoMark(enrolled, settings.framesRequired);
 
   const session = useFaceSession({
-    active,
+    active: active && !paused,
     cameraId: settings.cameraId,
     fps: settings.aiFps,
     onFrame: async ({ frame, faces, engine }) => {
