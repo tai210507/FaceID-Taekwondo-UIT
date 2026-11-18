@@ -125,13 +125,14 @@ function SheetNote({
 }) {
   if (tab === null) return <T k="attendance_page.sheet_not_set_up" />;
 
-  if (failed)
+  if (failed) {
     return (
       <span className="text-destructive">
         <T k="attendance_page.errors" values={{ n: failed }} />
         {pending > 0 && <T k="attendance_page.writing_suffix" values={{ n: pending }} />}
       </span>
     );
+  }
 
   if (pending) return <T k="attendance_page.writing_to_tab" values={{ n: pending, tab }} />;
 

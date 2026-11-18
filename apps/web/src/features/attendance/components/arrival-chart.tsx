@@ -15,7 +15,7 @@ const MIN_SLOTS = 12;
 export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
   const result = arrivalBuckets(arrivals);
   const t = useTranslations("general");
-  if (!result)
+  if (!result) {
     return (
       <div
         className="grid place-items-center border border-dashed text-xs text-muted-foreground"
@@ -24,6 +24,7 @@ export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
         <T k="chart.empty" />
       </div>
     );
+  }
 
   const { minutes, buckets } = result;
   const peak = Math.max(...buckets.map((b) => b.names.length));

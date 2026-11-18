@@ -6,7 +6,7 @@ For the club, nothing about the job changes. Staff sign in, a manager registers 
 
 ## Implementation status
 
-Phases 1 to 5 and 7 are implemented. Phase 6 has its tooling in place but has not been run against club data. Every built phase is driven end to end by `.claude/skills/verify-tku-face-id`.
+Phases 1 to 5 and 7 are implemented. Phase 6 has its tooling in place but has not been run against club data. Every built phase is driven end to end by `.agents/skills/verify-tku-face-id`.
 
 | Phase                           | State                                  | Evidence                                                                                                                                                                                     |
 | ------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ These are the facts the plan rests on. All come from reading the legacy source.
 
 ## Decisions
 
-1. **Run face inference in the renderer with `onnxruntime-web`, on the same two ONNX models.** The camera comes from `getUserMedia`, so one code path serves the browser and Electrobun's CEF window. The alternative was native OpenCV in the Bun main process. It would need native bindings on Windows plus a frame IPC bridge, which is exactly the pywebview polling design we are leaving. This choice also makes the app drivable in automation with Chrome's fake camera (see `.claude/skills/verify-tku-face-id`). The cost is porting YuNet post-processing and SFace `alignCrop` (a 5-point similarity transform to a 112x112 crop) to TypeScript. Phase 1 gates on embedding parity with Python.
+1. **Run face inference in the renderer with `onnxruntime-web`, on the same two ONNX models.** The camera comes from `getUserMedia`, so one code path serves the browser and Electrobun's CEF window. The alternative was native OpenCV in the Bun main process. It would need native bindings on Windows plus a frame IPC bridge, which is exactly the pywebview polling design we are leaving. This choice also makes the app drivable in automation with Chrome's fake camera (see `.agents/skills/verify-tku-face-id`). The cost is porting YuNet post-processing and SFace `alignCrop` (a 5-point similarity transform to a 112x112 crop) to TypeScript. Phase 1 gates on embedding parity with Python.
 2. **Convex replaces Supabase entirely.** Tables replace Postgres. Queries and mutations replace the Edge Function's DB actions. A Convex action replaces the Sheets calls. Convex's transactional mutations replace the compare-and-swap RPCs.
 3. **Store embeddings as plain Convex documents and drop the client-side encryption vault.** The vault existed because faces were cached on shared laptops and synced as one blob. In Convex, embeddings are read only through role-checked queries and never written to disk by the client. Access control moves to the boundary, where it belongs. This is a judgment call on biometric data. If the club wants encryption at rest beyond Convex's own, the follow-up is an app key in Convex env that encrypts the `embeddings` field server-side. It is not in scope here.
 4. **One document per member, not one blob.** Concurrent edits then stop conflicting, so the version history and conflict retry go away. Matching still happens on the client. An attendance session subscribes to all members' embeddings once (about 400 KB for 100 members) and matches locally at frame rate.
@@ -69,7 +69,7 @@ Every public function starts with one helper, `requireStaff(ctx, role?)`. It is 
 
 ## Phases
 
-Each phase ends in something a person can observe. Add or update its feature file in `.claude/skills/verify-tku-face-id/features/` and its `drive` journey in the same change, then run the journey. A phase is done when its journey passes and its evidence is captured.
+Each phase ends in something a person can observe. Add or update its feature file in `.agents/skills/verify-tku-face-id/features/` and its `drive` journey in the same change, then run the journey. A phase is done when its journey passes and its evidence is captured.
 
 ### Phase 0. Baseline (done)
 

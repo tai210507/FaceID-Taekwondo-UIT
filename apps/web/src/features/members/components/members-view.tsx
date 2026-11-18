@@ -1,6 +1,6 @@
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
-import { ScanFace, Search, Trash2 } from "lucide-react";
+import { Search, Trash2 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
@@ -10,7 +10,7 @@ import { Segmented } from "@/components/segmented";
 import { SkeletonRows } from "@/components/skeleton-rows";
 import { DeleteMembersDialog } from "@/features/members/components/delete-members-dialog";
 import { MemberTable, MemberTableEmpty } from "@/features/members/components/member-table";
-import { RegisterDialog } from "@/features/members/components/register-dialog";
+import { RegisterButton } from "@/features/members/components/register-button";
 import { fold } from "@/lib/fold";
 import { T } from "@/lib/i18n";
 import { useArrivalTimes } from "@/services/attendance/hooks";
@@ -33,10 +33,8 @@ export function MembersView({
   const presentAt = useArrivalTimes();
   const [show, setShow] = useState<Show>("all");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [registering, setRegistering] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  const ids = useMemo(() => new Set(members?.map((m) => m.studentId)), [members]);
   const visible = useMemo(() => {
     const q = fold(search.trim());
     return (
@@ -61,7 +59,7 @@ export function MembersView({
 
   let body: ReactNode;
   if (members === undefined) body = <SkeletonRows className="p-3" />;
-  else if (members.length === 0)
+  else if (members.length === 0) {
     body = (
       <MemberTableEmpty
         title={<T k="no_face_ids" />}
@@ -70,7 +68,7 @@ export function MembersView({
         }
       />
     );
-  else if (visible.length === 0)
+  } else if (visible.length === 0) {
     body = (
       <MemberTableEmpty
         title={<T k="members_page.none_found" />}
@@ -83,7 +81,7 @@ export function MembersView({
         }
       />
     );
-  else
+  } else {
     body = (
       <MemberTable
         members={visible}
@@ -92,6 +90,7 @@ export function MembersView({
         onSelect={select}
       />
     );
+  }
 
   return (
     <div className="space-y-6">
@@ -101,12 +100,7 @@ export function MembersView({
           members && <T k="members_page.registered_count" values={{ n: members.length }} />
         }
       >
-        {isManager && (
-          <Button size="lg" onClick={() => setRegistering(true)}>
-            <ScanFace className="size-4" />
-            <T k="register_face_id" />
-          </Button>
-        )}
+        <RegisterButton />
       </PageHeader>
 
       <Panel>
@@ -156,15 +150,12 @@ export function MembersView({
       </Panel>
 
       {isManager && (
-        <>
-          <RegisterDialog open={registering} onOpenChange={setRegistering} existingIds={ids} />
-          <DeleteMembersDialog
-            open={confirming}
-            onOpenChange={setConfirming}
-            studentIds={selected}
-            onDeleted={() => setSelected(new Set())}
-          />
-        </>
+        <DeleteMembersDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          studentIds={selected}
+          onDeleted={() => setSelected(new Set())}
+        />
       )}
     </div>
   );

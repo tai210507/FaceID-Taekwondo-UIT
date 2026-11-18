@@ -128,8 +128,9 @@ Electrobun.events.on("host-message", (event: { data: { detail: unknown } }) => {
     typeof message?.type === "string" && Object.hasOwn(ACTIONS, message.type)
       ? ACTIONS[message.type]
       : undefined;
-  if (actions && typeof message?.action === "string" && Object.hasOwn(actions, message.action))
+  if (actions && typeof message?.action === "string" && Object.hasOwn(actions, message.action)) {
     actions[message.action]?.(message);
+  }
   if (message?.type !== "open-external" || typeof message.url !== "string") return;
   const url = URL.parse(message.url);
   if (url?.protocol === "https:") Utils.openExternal(url.href);

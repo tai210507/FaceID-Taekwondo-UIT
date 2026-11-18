@@ -47,9 +47,9 @@ export function CameraView({
   const live = status.state === "live";
   let cover: ReactNode = null;
 
-  if (status.state === "off" && idle)
+  if (status.state === "off" && idle) {
     cover = <div className="absolute inset-0 overflow-auto">{idle}</div>;
-  else if (status.state !== "live") cover = <StatusMessage status={status} />;
+  } else if (status.state !== "live") cover = <StatusMessage status={status} />;
 
   return (
     <div
@@ -99,13 +99,13 @@ function StatusMessage({ status }: { status: IdleStatus }) {
     >
       {STATUS_ICON[status.state]}
       <p role="status">
-        <StatusText status={status} />
+        <CameraStatusText status={status} />
       </p>
     </div>
   );
 }
 
-function StatusText({ status }: { status: IdleStatus }) {
+export function CameraStatusText({ status }: { status: IdleStatus }) {
   if (status.state === "starting") return <T k="camera.opening" />;
   if (status.state === "off") return null;
   // Known camera failures arrive as message keys; anything else is the browser's own text.

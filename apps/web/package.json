@@ -17,6 +17,8 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-form": "^1.33.5",
     "@tanstack/react-router": "^1.170.44",
+    "@ui-sdk/core": "0.1.0-beta.10",
+    "@ui-sdk/react": "0.1.0-beta.10",
     "@varlock/vite-integration": "1.5.4",
     "@workspace/backend": "workspace:*",
     "@workspace/ui": "workspace:*",

@@ -144,7 +144,7 @@ The legacy embeddings work as they are. The TypeScript pipeline matches OpenCV's
 
 - `bun run --filter web test` runs the face pipeline, matcher, and attendance tracker tests. The OpenCV parity test runs only when `.verify/parity/reference.json` exists. To create that file, run `apps/web/src/lib/face/parity/make_reference.py`.
 - `bun run --filter @workspace/backend test` runs the Google Sheet rule tests and the Convex function tests (attendance marking, the Sheet lease, Sheet settings).
-- The `.claude/skills/verify-tku-face-id` skill starts a local Convex backend and the web app. It drives sign-in, registration, and attendance in a real browser with a fake camera.
+- The `.agents/skills/verify-tku-face-id` skill starts a local Convex backend and the web app. It drives sign-in, registration, and attendance in a real browser with a fake camera.
 
 ## Release a version
 
@@ -195,7 +195,7 @@ Run standalone Node or Bun tools that use Varlock from the owning app's director
 
 ## Format and lint
 
-- `bun run check` runs Oxlint, then formats with Oxfmt.
+- `bun run check` lints, then formats. Every lint rule lives in the root `vite.config.ts`: the readability rules, and the `apps/web` import boundaries.
 - `bun run hooks:setup` installs the optional Vite+ Git hooks. See [Vite+ commit hooks](https://viteplus.dev/guide/commit-hooks).
 
 ## Scripts
@@ -211,7 +211,7 @@ Run standalone Node or Bun tools that use Varlock from the owning app's director
 | `bun run build:desktop`        | Build the stable desktop app                      |
 | `bun run build:desktop:canary` | Build the canary desktop app                      |
 | `bun run check-types`          | Check TypeScript types in every package           |
-| `bun run check`                | Run Oxlint, then format with Oxfmt                |
+| `bun run check`                | Lint, then format                                 |
 | `bun run lint`                 | Run Vite+ lint                                    |
 | `bun run format`               | Run Vite+ formatting                              |
 | `bun run staged`               | Run Vite+ checks on staged files                  |

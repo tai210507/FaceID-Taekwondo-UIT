@@ -24,7 +24,8 @@ export function arrivalBuckets(arrivals: readonly Arrival[]) {
     start: start + i * stepMs,
     names: [],
   }));
-  for (const { markedAt, name } of [...arrivals].sort((a, b) => a.markedAt - b.markedAt))
+  for (const { markedAt, name } of [...arrivals].sort((a, b) => a.markedAt - b.markedAt)) {
     buckets[Math.floor((markedAt - start) / stepMs)]!.names.push(name);
+  }
   return { minutes, buckets };
 }

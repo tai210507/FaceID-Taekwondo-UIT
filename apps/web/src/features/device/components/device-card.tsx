@@ -8,6 +8,8 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 import { Slider } from "@workspace/ui/components/slider";
+import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -17,7 +19,7 @@ import { T, type MessageKey } from "@/lib/i18n";
 
 // Ranges match the clamps in parseSettings.
 const DEVICE_FIELDS: {
-  key: Exclude<keyof DeviceSettings, "cameraId">;
+  key: Exclude<keyof DeviceSettings, "cameraId" | "markOnRegister">;
   label: MessageKey;
   hint: MessageKey;
   min: number;
@@ -107,6 +109,23 @@ export function DeviceCard() {
             </SelectContent>
           </Select>
         </div>
+        <Field className="flex items-center justify-between gap-4 rounded-lg border p-3">
+          <div className="space-y-1">
+            <FieldLabel className="text-sm leading-none font-medium">
+              <T k="settings_page.mark_on_register" />
+            </FieldLabel>
+            <FieldDescription className="text-xs text-muted-foreground">
+              <T k="settings_page.mark_on_register_hint" />
+            </FieldDescription>
+          </div>
+          <Switch
+            checked={settings.markOnRegister}
+            onCheckedChange={(markOnRegister) => update({ markOnRegister })}
+            className="inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-input p-0.5 transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-primary"
+          >
+            <SwitchThumb className="size-4 rounded-full bg-background shadow-sm transition-[translate] duration-150 ease-out data-checked:translate-x-4 motion-reduce:transition-none rtl:data-checked:-translate-x-4" />
+          </Switch>
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           {DEVICE_FIELDS.map(({ key, ...field }) => (
             <DeviceSlider

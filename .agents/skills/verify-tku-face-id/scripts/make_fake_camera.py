@@ -1,6 +1,6 @@
 """Turn a still photo into a looping 640x480 Y4M clip for Chrome's --use-file-for-fake-video-capture.
 
-  uv run --no-project --with "opencv-python<5" python .claude/skills/verify-tku-face-id/scripts/make_fake_camera.py <photo> <out.y4m>
+  uv run --no-project --with "opencv-python<5" python .agents/skills/verify-tku-face-id/scripts/make_fake_camera.py <photo> <out.y4m>
 
 The photo is centered on a black 640x480 canvas without scaling (cropped if larger) and nudged by a pixel or
 two per frame, so the detector sees a live-like stream rather than one frozen frame.

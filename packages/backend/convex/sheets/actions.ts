@@ -81,8 +81,9 @@ export const switchSheet = action({
       const tab = parseTab(args.tab);
       return await withSheetLock(ctx, async () => {
         const target = await previewTab(spreadsheetId, tab);
-        if (target.fingerprint !== args.fingerprint)
+        if (target.fingerprint !== args.fingerprint) {
           throw new RuleError("errors.sheet.changed_since_check");
+        }
         const saved: SavedSheet = await ctx.runMutation(internal.sheets.mutations.saveSettings, {
           spreadsheetId,
           tab,

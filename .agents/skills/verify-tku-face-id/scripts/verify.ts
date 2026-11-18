@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Verification harness for tku-face-id. Run from the repo root with Node >= 23:
-//   node .claude/skills/verify-tku-face-id/scripts/verify.ts <launch|doctor|drive|cleanup> [...]
+//   node .agents/skills/verify-tku-face-id/scripts/verify.ts <launch|doctor|drive|cleanup> [...]
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
@@ -131,15 +131,18 @@ async function convexQuery(path: string) {
 
 async function launch(fresh: boolean) {
   const prior = readState();
-  if (prior && (alive(prior.convexPid) || alive(prior.webPid)))
+  if (prior && (alive(prior.convexPid) || alive(prior.webPid))) {
     throw new Error(
       "an instance from this harness is already running; run doctor or cleanup first"
     );
-  for (const port of [3210, 3211, WEB_PORT])
-    if (await portBusy(port))
+  }
+  for (const port of [3210, 3211, WEB_PORT]) {
+    if (await portBusy(port)) {
       throw new Error(
         `port ${port} is in use by a process this harness did not start; refusing to double-drive`
       );
+    }
+  }
   if (fresh) rmSync(LOCAL_DB, { recursive: true, force: true });
   mkdirSync(join(SCRATCH, "tmp"), { recursive: true });
 
@@ -168,8 +171,9 @@ async function launch(fresh: boolean) {
   }
 
   convex(["env", "set", "SITE_URL", WEB_URL]);
-  if (!convex(["env", "list", "--names-only"]).includes("BETTER_AUTH_SECRET"))
+  if (!convex(["env", "list", "--names-only"]).includes("BETTER_AUTH_SECRET")) {
     convex(["env", "set", "BETTER_AUTH_SECRET", randomBytes(32).toString("hex")]);
+  }
 
   const web = startLogged(
     "web",
@@ -261,10 +265,12 @@ async function doctor() {
     await browser.close();
   }
 
-  for (const [name, ok, detail] of checks)
+  for (const [name, ok, detail] of checks) {
     console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
-  if (checks.some(([, ok]) => !ok))
+  }
+  if (checks.some(([, ok]) => !ok)) {
     throw new Error("doctor found problems; read .verify/logs/*.log");
+  }
 }
 
 // System Chrome first so no browser download is needed; bundled Chromium as fallback.
@@ -276,12 +282,14 @@ async function launchBrowser(chromium: typeof import("playwright").chromium, arg
 }
 
 type Page = import("playwright").Page;
+type Locator = import("playwright").Locator;
 type Role = "manager" | "attendance";
 type Account = { username: string; password: string; name: string; role: Role };
 
 const FIXTURES = join(SCRATCH, "fixtures");
-const PERSON_A = process.env.FACE_FIXTURE_A ?? join(FIXTURES, "person-a.y4m");
 const PERSON_B = process.env.FACE_FIXTURE_B ?? join(FIXTURES, "person-b.y4m");
+// Person A turning their head, for the scan's automatic capture. A photo cannot pitch, so this is a recording.
+const PERSON_A_POSES = process.env.FACE_FIXTURE_A_POSES ?? join(FIXTURES, "person-a-poses.y4m");
 
 // Accounts are seed data: public sign-up is closed, so staff accounts only come from this CLI path.
 function seedAccount(role: Role, label: string): Account {
@@ -332,8 +340,9 @@ async function driveAuth(dir: string) {
       name: "X",
     }),
   });
-  if (signUp.status !== 403)
+  if (signUp.status !== 403) {
     throw new Error(`public sign-up must be refused, got HTTP ${signUp.status}`);
+  }
 
   const browser = await launchBrowser(chromium);
   try {
@@ -361,16 +370,18 @@ async function driveAuth(dir: string) {
     await signIn(page, staff);
     await page.getByRole("link", { name: "Người tập" }).click();
     await page.getByRole("heading", { name: "Người tập", exact: true }).waitFor();
-    if (await page.getByRole("button", { name: "Đăng ký Face ID" }).count())
+    if (await page.getByRole("button", { name: "Đăng ký Face ID" }).count()) {
       throw new Error("attendance-role staff must not see Đăng ký Face ID");
+    }
     await shot(page, "attendance-role-members-read-only");
   } finally {
     await browser.close();
   }
 
   const users = table<{ email: string }>("user", ["--component", "betterAuth"]);
-  if (users.some((u) => u.email.startsWith("stranger-")))
+  if (users.some((u) => u.email.startsWith("stranger-"))) {
     throw new Error("a public sign-up created a user row");
+  }
   return {
     manager: manager.username,
     staff: staff.username,
@@ -380,16 +391,28 @@ async function driveAuth(dir: string) {
 }
 
 async function cameraBrowser(fixture: string) {
-  if (!existsSync(fixture))
+  if (!existsSync(fixture)) {
     throw new Error(
       `fake camera fixture missing: ${fixture}. Generate it with scripts/make_fake_camera.py (see features/face-registration.md)`
     );
+  }
   const { chromium } = await import("playwright");
   return launchBrowser(chromium, [
     "--use-fake-ui-for-media-stream",
     "--use-fake-device-for-media-stream",
     `--use-file-for-fake-video-capture=${fixture}`,
   ]);
+}
+
+// Each step captures on its own once the looping clip shows that step's angle.
+async function scanFace(dialog: Locator, afterFirst: () => Promise<void>) {
+  for (let n = 2; n <= 5; n++) {
+    await dialog.getByText(`Bước ${n}/5`).waitFor({ timeout: 60_000 });
+    if (n === 2) {
+      await dialog.page().waitForTimeout(400);
+      await afterFirst();
+    }
+  }
 }
 
 async function driveFace(dir: string) {
@@ -399,7 +422,7 @@ async function driveFace(dir: string) {
   const studentId = "VERIFY-A";
   const memberName = "Người Tập Kiểm Thử";
 
-  const a = await cameraBrowser(PERSON_A);
+  const a = await cameraBrowser(PERSON_A_POSES);
   try {
     const page = await a.newPage();
     await signIn(page, manager);
@@ -412,18 +435,21 @@ async function driveFace(dir: string) {
     const overwrite = dialog.getByRole("checkbox", { name: /Ghi đè/ });
     if (await overwrite.count()) await overwrite.click();
     await shot(page, "register-form-filled");
-    await dialog.getByRole("button", { name: "Bắt đầu chụp" }).click();
-    const capture = dialog.getByRole("button", { name: /Chụp mẫu/ });
-    for (let n = 1; n <= 5; n++) {
-      await capture.click({ timeout: 60_000 });
-      if (n < 5) await dialog.getByText(`Đã chụp ${n}/5 mẫu`).waitFor({ timeout: 15_000 });
-      if (n === 1) await shot(page, "capturing-first-sample");
-    }
-    await page.getByText(`Đã lưu Face ID của ${memberName}.`).waitFor({ timeout: 20_000 });
+    await dialog.getByRole("button", { name: "Bắt đầu", exact: true }).click();
+    await scanFace(dialog, async () => shot(page, "scanning-step-2"));
+    await dialog
+      .getByText(`Face ID của ${memberName} đã được thiết lập.`)
+      .waitFor({ timeout: 60_000 });
+    await shot(page, "scan-succeeded");
+    // Auto check-in is off by default, so the dialog asks; decline so the camera does the marking below.
+    await dialog.getByRole("button", { name: "Để sau" }).click();
+    await dialog.getByRole("button", { name: "Xong" }).click();
+    await dialog.waitFor({ state: "hidden" });
     await page.getByRole("cell", { name: studentId, exact: true }).waitFor({ timeout: 20_000 });
     await shot(page, "member-listed-after-registration");
 
     await page.getByRole("link", { name: "Điểm danh" }).click();
+    await shot(page, "attendance-page");
     await page.getByRole("button", { name: "Bắt đầu điểm danh" }).click();
     await page
       .getByRole("list", { name: "Khuôn mặt đang thấy" })
@@ -445,18 +471,24 @@ async function driveFace(dir: string) {
   const member = table<{ studentId: string; embeddings: number[][] }>("members").find(
     (m) => m.studentId === studentId
   );
-  if (!member || member.embeddings.length !== 5 || member.embeddings.some((e) => e.length !== 128))
+  if (
+    !member ||
+    member.embeddings.length !== 5 ||
+    member.embeddings.some((e) => e.length !== 128)
+  ) {
     throw new Error(`member row for ${studentId} must hold 5 embeddings of 128 floats`);
+  }
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
   const afterA = table<{
     studentId: string;
     date: string;
     sheet: { status: string; error?: string | { key: string; values?: object } };
   }>("attendance").filter((r) => r.studentId === studentId && r.date === today);
-  if (afterA.length !== 1)
+  if (afterA.length !== 1) {
     throw new Error(
       `expected exactly 1 attendance row for ${studentId} on ${today}, got ${afterA.length}`
     );
+  }
 
   const rowsBefore = table("attendance").length;
   const b = await cameraBrowser(PERSON_B);
@@ -471,12 +503,26 @@ async function driveFace(dir: string) {
       .waitFor({ state: "attached", timeout: 60_000 });
     await page.waitForTimeout(10_000);
     await shot(page, "different-person-not-marked");
+
+    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("checkbox", { name: `Chọn ${memberName}` }).click();
+    await page.getByRole("button", { name: "Xóa đã chọn (1)" }).click();
+    const confirm = page.getByRole("alertdialog");
+    await confirm.getByText("Xóa 1 Face ID?").waitFor();
+    await confirm.getByRole("button", { name: "Xóa", exact: true }).click();
+    await confirm.waitFor({ state: "hidden", timeout: 10_000 });
+    await page.getByText("Đã xóa 1 Face ID.").waitFor();
+    await shot(page, "deleted-and-dialog-closed");
   } finally {
     await b.close();
   }
   const rowsAfter = table("attendance").length;
-  if (rowsAfter !== rowsBefore)
+  if (rowsAfter !== rowsBefore) {
     throw new Error(`a different person must not be marked; rows ${rowsBefore} -> ${rowsAfter}`);
+  }
+  if (table<{ studentId: string }>("members").some((m) => m.studentId === studentId)) {
+    throw new Error(`${studentId} must be gone after delete`);
+  }
 
   return {
     studentId,
@@ -510,8 +556,9 @@ async function driveSettings(dir: string) {
     await page.reload();
     await expectValue(frames, 15);
     const stored = await page.evaluate(() => localStorage.getItem("tku-face-id:device-settings"));
-    if (!stored?.includes('"framesRequired":15'))
+    if (!stored?.includes('"framesRequired":15')) {
       throw new Error(`device settings must persist framesRequired 15, got ${stored}`);
+    }
     await shot(page, "frames-persisted-after-reload");
 
     await page.evaluate(() =>
@@ -530,8 +577,9 @@ async function driveSettings(dir: string) {
     await expectValue("Ngưỡng nhận diện", 0.5);
     await expectValue("Tốc độ AI (khung/giây)", 8);
 
-    if (await page.getByRole("button", { name: "Kiểm tra kết nối" }).isEnabled())
+    if (await page.getByRole("button", { name: "Kiểm tra kết nối" }).isEnabled()) {
       throw new Error("Kiểm tra kết nối must be disabled before a Sheet is configured");
+    }
     await page.getByRole("button", { name: "Chọn Google Sheet" }).click();
     const dialog = page.getByRole("dialog");
     await dialog
@@ -541,8 +589,9 @@ async function driveSettings(dir: string) {
     await page
       .getByText("Máy chủ chưa cấu hình Google Service Account.")
       .waitFor({ timeout: 20_000 });
-    if (await dialog.getByRole("button", { name: "Xác nhận đổi" }).isEnabled())
+    if (await dialog.getByRole("button", { name: "Xác nhận đổi" }).isEnabled()) {
       throw new Error("Xác nhận đổi must stay disabled after a failed check");
+    }
     await shot(page, "sheet-check-without-service-account");
     await page.keyboard.press("Escape");
 
@@ -552,8 +601,9 @@ async function driveSettings(dir: string) {
     await page.keyboard.press("ArrowRight");
     await page.getByRole("menuitemradio", { name: "English" }).click();
     await page.getByRole("button", { name: "Restore defaults" }).waitFor();
-    if ((await page.evaluate(() => document.documentElement.lang)) !== "en")
+    if ((await page.evaluate(() => document.documentElement.lang)) !== "en") {
       throw new Error("switching to EN must set <html lang=en>");
+    }
     await shot(page, "english-locale");
     // Picking a language keeps the menu open; one Escape closes the submenu, the next the menu.
     await page.keyboard.press("Escape");
@@ -569,8 +619,9 @@ async function driveSettings(dir: string) {
   }
 
   const sheetSettings = table("sheetSettings");
-  if (sheetSettings.length !== 0)
+  if (sheetSettings.length !== 0) {
     throw new Error("a failed Sheet check must not save sheetSettings");
+  }
   return { sheetSettingsRows: sheetSettings.length, steps };
 }
 
@@ -670,13 +721,15 @@ async function compare(before: string, after: string) {
               const [x, y] = [await load(a), await load(b)];
               if (x.width !== y.width || x.height !== y.height) return -1;
               let n = 0;
-              for (let i = 0; i < x.data.length; i += 4)
+              for (let i = 0; i < x.data.length; i += 4) {
                 if (
                   x.data[i] !== y.data[i] ||
                   x.data[i + 1] !== y.data[i + 1] ||
                   x.data[i + 2] !== y.data[i + 2]
-                )
+                ) {
                   n++;
+                }
+              }
               return n;
             },
             [a, b].map((buf) => `data:image/png;base64,${buf.toString("base64")}`)
@@ -693,17 +746,70 @@ async function compare(before: string, after: string) {
   console.log(`all ${names.length} screens identical`);
 }
 
+async function driveFaceAuto(dir: string) {
+  const { steps, shot } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  const studentId = "VERIFY-A";
+  const memberName = "Người Tập Kiểm Thử";
+
+  const a = await cameraBrowser(PERSON_A_POSES);
+  try {
+    const page = await a.newPage();
+    await signIn(page, manager);
+    await page.getByRole("link", { name: "Cài đặt" }).click();
+    const toggle = page.getByRole("switch", { name: "Điểm danh sau khi đăng ký Face ID" });
+    if ((await toggle.getAttribute("aria-checked")) !== "true") await toggle.click();
+    await page.reload();
+    if ((await toggle.getAttribute("aria-checked")) !== "true") {
+      throw new Error("auto check-in switch did not survive a reload");
+    }
+    await shot(page, "auto-check-in-on");
+
+    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("button", { name: "Đăng ký Face ID" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Mã người tập / MSSV").fill(studentId);
+    await dialog.getByLabel("Họ và tên theo Google Sheet").fill(memberName);
+    await dialog.getByRole("checkbox", { name: /đồng ý/ }).click();
+    const overwrite = dialog.getByRole("checkbox", { name: /Ghi đè/ });
+    if (await overwrite.count()) await overwrite.click();
+    await dialog.getByRole("button", { name: "Bắt đầu", exact: true }).click();
+    await scanFace(dialog, async () => shot(page, "scanning-step-2"));
+    await dialog.getByText(`Đã điểm danh hôm nay cho ${memberName}.`).waitFor({ timeout: 90_000 });
+    await shot(page, "registered-and-checked-in");
+    if (await dialog.getByRole("button", { name: "Để sau" }).count()) {
+      throw new Error("the check-in question showed although auto check-in is on");
+    }
+    await dialog.getByRole("button", { name: "Xong" }).click();
+  } finally {
+    await a.close();
+  }
+
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const rows = table<{ studentId: string; date: string }>("attendance").filter(
+    (r) => r.studentId === studentId && r.date === today
+  );
+  if (rows.length !== 1) {
+    throw new Error(
+      `expected exactly 1 attendance row for ${studentId} on ${today}, got ${rows.length}`
+    );
+  }
+  return { steps, attendanceRow: rows[0] };
+}
+
 const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = {
   parity: driveParity,
   auth: driveAuth,
   face: driveFace,
+  "face-auto": driveFaceAuto,
   settings: driveSettings,
 };
 
 async function drive(journey: string) {
   const run = JOURNEYS[journey];
-  if (!run)
+  if (!run) {
     throw new Error(`unknown journey "${journey}"; known: ${Object.keys(JOURNEYS).join(", ")}`);
+  }
   const dir = join(EVIDENCE, `${new Date().toISOString().replace(/[:.]/g, "-")}-${journey}`);
   mkdirSync(dir, { recursive: true });
   try {
@@ -740,10 +846,11 @@ try {
   else if (cmd === "drive") await drive(arg ?? "auth");
   else if (cmd === "cleanup") cleanup(flags.has("--wipe-db"));
   else if (cmd === "compare") await compare(arg, process.argv[4]);
-  else
+  else {
     throw new Error(
       "usage: verify.ts <launch [--fresh] | doctor | drive <journey> | compare <dir> <dir> | cleanup [--wipe-db]>"
     );
+  }
 } catch (err) {
   console.error(String(err instanceof Error ? err.message : err));
   process.exit(1);

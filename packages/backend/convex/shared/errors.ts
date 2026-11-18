@@ -33,12 +33,12 @@ export class RuleError extends MessageError {}
 export class RetryableError extends MessageError {}
 
 /** What a failed Sheet write stores: the translatable detail for domain errors, the message otherwise. */
-export const describe = (error: unknown): string | ErrorMessage =>
-  error instanceof MessageError
-    ? error.detail
-    : error instanceof Error
-      ? error.message
-      : String(error);
+export function describe(error: unknown): string | ErrorMessage {
+  if (error instanceof MessageError) return error.detail;
+  if (error instanceof Error) return error.message;
+
+  return String(error);
+}
 
 /** Turns domain errors into messages the client can show; anything else stays a server error. */
 export async function userFacing<T>(run: () => Promise<T>): Promise<T> {

@@ -38,7 +38,7 @@ export function SignInPage() {
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
       const { error } = await signInWithUsername(value);
-      if (error)
+      if (error) {
         toast.error(
           error.status === 401 ? (
             <T k="login.wrong_credentials" />
@@ -46,7 +46,7 @@ export function SignInPage() {
             <ServerText message={error.message || error.statusText} />
           )
         );
-      else navigate({ to: "/" });
+      } else navigate({ to: "/" });
     },
   });
 

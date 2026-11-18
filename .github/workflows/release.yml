@@ -146,7 +146,7 @@ jobs:
       # Scripts must run: the root postinstall generates the gitignored apps/web/src/env.ts.
       - run: bun install --frozen-lockfile
 
-      - run: bunx oxlint
+      - run: bunx vp lint
 
       - run: bunx vp fmt --check
 

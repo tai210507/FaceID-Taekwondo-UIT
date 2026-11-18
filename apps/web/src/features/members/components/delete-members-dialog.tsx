@@ -8,6 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
+import { useRef } from "react";
 import { toast } from "sonner";
 
 import { withErrorToast } from "@/lib/errors";
@@ -26,9 +27,20 @@ export function DeleteMembersDialog({
   onDeleted: () => void;
 }) {
   const remove = useRemoveMembers();
+  const deleted = useRef(false);
 
+  // The selection is cleared only once the exit animation ends, so the closing title keeps its count.
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(next) => {
+        if (next || !deleted.current) return;
+
+        deleted.current = false;
+        onDeleted();
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
@@ -48,7 +60,8 @@ export function DeleteMembersDialog({
               withErrorToast(async () => {
                 await remove({ studentIds: [...studentIds] });
                 toast.success(<T k="members_page.deleted" values={{ n: studentIds.size }} />);
-                onDeleted();
+                deleted.current = true;
+                onOpenChange(false);
               })
             }
           >

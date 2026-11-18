@@ -96,8 +96,25 @@ function webBoundaries() {
   ];
 }
 
+/** Readability rules for every hand-written package. packages/ui holds shadcn's generated code, so it keeps upstream's shape. */
+const READABILITY = {
+  curly: ["error", "multi-line"],
+  eqeqeq: "error",
+  "max-depth": ["error", 3],
+  "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+  "no-else-return": "error",
+  "no-nested-ternary": "error",
+  "no-param-reassign": "error",
+  "prefer-const": "error",
+  "typescript/no-explicit-any": "error",
+} as const;
+
 export default defineConfig({
   lint: {
+    plugins: ["typescript", "unicorn", "oxc"],
+    categories: { correctness: "error" },
+    env: { builtin: true },
+    rules: READABILITY,
     ignorePatterns: [
       "node_modules/**",
       "**/node_modules/**",
@@ -105,12 +122,25 @@ export default defineConfig({
       "apps/web/.tanstack/**",
       "apps/web/src/routeTree.gen.ts",
       "packages/backend/convex/_generated/**",
+      // A symlink to .agents/skills; lint and format the real files once.
+      ".claude/skills/**",
     ],
     options: {
       typeAware: false,
       typeCheck: false,
     },
-    overrides: webBoundaries(),
+    overrides: [
+      {
+        files: ["packages/ui/**"],
+        rules: Object.fromEntries(Object.keys(READABILITY).map((rule) => [rule, "off"])),
+      },
+      // shortcut: the verify harness is one 700-line script; split it before lifting this.
+      {
+        files: [".agents/skills/verify-tku-face-id/scripts/verify.ts"],
+        rules: { "max-lines": "off" },
+      },
+      ...webBoundaries(),
+    ],
   },
   fmt: {
     ignorePatterns: [
@@ -120,6 +150,8 @@ export default defineConfig({
       "apps/web/.tanstack/**",
       "apps/web/src/routeTree.gen.ts",
       "packages/backend/convex/_generated/**",
+      // A symlink to .agents/skills; lint and format the real files once.
+      ".claude/skills/**",
     ],
     singleQuote: false,
     semi: true,

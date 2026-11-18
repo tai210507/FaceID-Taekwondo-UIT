@@ -97,7 +97,7 @@ export const writeAttendance = internalAction({
 
         return;
       }
-      if (error instanceof RetryableError)
+      if (error instanceof RetryableError) {
         await ctx.runMutation(internal.sheets.sync.setStatus, {
           id,
           sheet: {
@@ -106,6 +106,7 @@ export const writeAttendance = internalAction({
             lastError: describe(error),
           },
         });
+      }
 
       throw error;
     }

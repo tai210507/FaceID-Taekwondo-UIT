@@ -65,7 +65,7 @@ export function TodayPanel() {
 /** The collapsed rail keeps the turnout: the count, with a vertical track for its share. */
 function RecentArrivals({ today }: { today: AttendanceRow[] | undefined }) {
   const t = useTranslations("general");
-  if (today === undefined)
+  if (today === undefined) {
     return (
       <div className="space-y-1.5" role="status" aria-label={t("loading")}>
         {[0, 1, 2].map((i) => (
@@ -73,12 +73,14 @@ function RecentArrivals({ today }: { today: AttendanceRow[] | undefined }) {
         ))}
       </div>
     );
-  if (today.length === 0)
+  }
+  if (today.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
         <T k="shell.no_checkins" />
       </p>
     );
+  }
   return (
     <ol className="space-y-1" aria-label={t("shell.latest_checkins")}>
       {today.slice(0, RECENT).map((row, i) => (

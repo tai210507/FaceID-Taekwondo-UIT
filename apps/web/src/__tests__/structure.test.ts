@@ -7,7 +7,9 @@ const SRC = join(import.meta.dirname, "..");
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
-    return statSync(path).isDirectory() ? files(path) : path.endsWith(".tsx") ? [path] : [];
+    if (statSync(path).isDirectory()) return files(path);
+
+    return path.endsWith(".tsx") ? [path] : [];
   });
 
 const pascal = (kebab: string) => kebab.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());

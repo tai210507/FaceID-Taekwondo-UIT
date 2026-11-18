@@ -32,10 +32,11 @@ export function useServerText() {
 
 /** What a server error should tell the user: ConvexError data, else the error text. */
 export function serverMessage(error: unknown): ServerMessage {
-  if (error instanceof ConvexError)
+  if (error instanceof ConvexError) {
     return typeof error.data === "string" || isErrorMessage(error.data)
       ? error.data
       : JSON.stringify(error.data);
+  }
   return error instanceof Error ? error.message : String(error);
 }
 

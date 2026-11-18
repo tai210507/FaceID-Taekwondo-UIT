@@ -15,11 +15,13 @@ export const saveSettings = internalMutation({
   handler: async (ctx, { spreadsheetId, tab, expectedVersion, updatedBy }): Promise<SavedSheet> => {
     const settings = await ctx.db.query("sheetSettings").first();
 
-    if ((settings?.version ?? 0) !== expectedVersion)
+    if ((settings?.version ?? 0) !== expectedVersion) {
       throw userError("errors.sheet.settings_conflict");
+    }
 
-    if (settings?.spreadsheetId === spreadsheetId && settings.tab === tab)
+    if (settings?.spreadsheetId === spreadsheetId && settings.tab === tab) {
       return { spreadsheetId, tab, version: settings.version };
+    }
 
     const version = expectedVersion + 1;
 

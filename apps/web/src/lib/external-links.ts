@@ -14,8 +14,9 @@ export function routeExternalLinksToSystemBrowser() {
   document.addEventListener("click", (event) => {
     const send = window.__electrobunSendToHost;
     const anchor = (event.target as Element | null)?.closest?.("a[href]");
-    if (!send || !(anchor instanceof HTMLAnchorElement) || anchor.origin === location.origin)
+    if (!send || !(anchor instanceof HTMLAnchorElement) || anchor.origin === location.origin) {
       return;
+    }
     event.preventDefault();
     send({ type: "open-external", url: anchor.href });
   });

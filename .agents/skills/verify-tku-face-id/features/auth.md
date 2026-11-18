@@ -25,7 +25,7 @@ Preconditions:
 
 - Baseline launch, `doctor` passes.
 
-- **Run the journey.** Run `node .claude/skills/verify-tku-face-id/scripts/verify.ts drive auth`. It prints `PASS auth evidence=<dir>`.
+- **Run the journey.** Run `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive auth`. It prints `PASS auth evidence=<dir>`.
 - **Seed.** It creates usernames `verify_m<ms>` (`Verify Manager`) and `verify_a<ms>` (`Verify Staff`) with password `verify-password-123` through `staff/admin:createAccount`. Their stored email is the placeholder `<username>@staff.invalid`.
 - **Closed sign-up.** It POSTs a sign-up for `stranger-<ms>@example.test` with `Origin: http://localhost:3101` and requires HTTP 403.
 - **Gate.** Opens `/members`. Heading `Đăng nhập` appears. Screenshot `01`.

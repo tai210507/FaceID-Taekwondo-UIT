@@ -6,6 +6,7 @@ Each machine keeps its own camera choice and recognition tuning, the replacement
 
 - `dev-camera` picks a camera from the `Camera` select or keeps `Mặc định của hệ thống`. Attendance and registration open that device.
 - `dev-tuning` sets four sliders: `Ngưỡng nhận diện` (0.30 to 0.90, default 0.50), `Cách biệt tối thiểu` (0.00 to 0.30, default 0.05), `Số khung hình liên tiếp` (1 to 15, default 4), and `Tốc độ AI (khung/giây)` (3 to 15, default 8). Attendance uses all four. Registration uses only the camera and `Tốc độ AI`.
+- `dev-check-in` is the switch `Điểm danh sau khi đăng ký Face ID`, off by default. On, a member is checked in for today as soon as their Face ID is saved. Off, registration asks each time. The `face-auto` journey covers it.
 - `dev-clamp` checks stored values on every read: out-of-range values are clamped, non-numbers fall back to the default, and the two whole-number settings are rounded.
 - `dev-reset` writes the defaults back with `Khôi phục mặc định`.
 
@@ -19,7 +20,7 @@ Preconditions:
 
 - Baseline launch. The journey seeds its own manager.
 
-- **Run the journey.** `node .claude/skills/verify-tku-face-id/scripts/verify.ts drive settings`. Its device half covers this feature.
+- **Run the journey.** `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive settings`. Its device half covers this feature.
 - **Tune.** Focuses slider `Số khung hình liên tiếp` and presses `End`; `aria-valuenow` becomes `15`. After a reload it still reads `15`, and the stored JSON holds `"framesRequired":15`. Screenshot `01`.
 - **Clamp.** Writes `{"threshold":5,"aiFps":2.6}` to the storage key and reloads. `Ngưỡng nhận diện` reads `0.9` (the visible output shows `0.90`), `Tốc độ AI (khung/giây)` reads `3`, and `Số khung hình liên tiếp` is back to `4`. Screenshot `02`.
 - **Reset.** Chooses `Khôi phục mặc định`. The sliders read `0.5` and `8`.
