@@ -1,0 +1,5 @@
+---
+"faceid": patch
+---
+
+Redesign Face ID registration as a guided five-step scan that captures each angle on its own, and check the member in once it is saved. Each step names the pose ("Turn your head slightly to your left, eyes on the camera.") and takes the sample once the member holds that angle, read from the face's landmarks. The line below says "Not there yet. Keep turning slowly.", "That's it. Hold still...", or what to fix, such as "Move a little closer to the camera.". The ring around the face shows the five angles: four outer arcs for the turns and a thin inner circle for face-on, each muted until captured. A saved Face ID draws a check over the blurred last frame, and a failed save draws a red cross with the reason and a "Scan again" button. After registering, the dialog asks "Check <name> in for today?". Turn on "Check in after Face ID registration" in Settings, under This device, to check the member in without asking. Managers can also register from the Attendance page, which pauses the attendance camera while the dialog is open. Deleting Face IDs now closes the confirmation, which used to stay open showing "Delete 0 Face IDs?".
