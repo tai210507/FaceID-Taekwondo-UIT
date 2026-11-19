@@ -29,7 +29,7 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 ## Features
 
 - [Staff authentication](./auth.md). Built. Sign-in, sign-out, closed sign-up, roles. Journey `auth`.
-- [Face ID registration and members](./face-registration.md). Built. Register with five samples, list, search, delete. Journey `face` (first half).
+- [Face ID registration and members](./face-registration.md). Built. Register with five samples, list, search, sort, page, edit, check in, delete. Journeys `face` (first half) and `members-table`.
 - [Attendance session](./attendance-session.md). Built. Live recognition, once-per-day marks, Sheet status. Journey `face` (second half).
 - [Google Sheet settings](./sheet-settings.md). Built. Workpool writes, retries, connection test, switch. Journey `settings` (negative path only); the live Google write is unverified without a service account and test spreadsheet.
 - [Device settings](./device-settings.md). Built. Camera choice and recognition sliders per device. Journey `settings`.
