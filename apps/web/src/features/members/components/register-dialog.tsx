@@ -6,7 +6,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
-import { useStore } from "@tanstack/react-form";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -87,13 +86,11 @@ export function RegisterDialog({
     setStep({ kind: "scan", samples: 0 });
   };
 
-  const schema = registerDetailsSchema(existingIds);
   const form = useAppForm({
     defaultValues: EMPTY_DETAILS,
-    validators: { onChange: schema },
+    validators: { onChange: registerDetailsSchema(existingIds) },
     onSubmit: startScan,
   });
-  const canStart = useStore(form.store, (s) => schema.safeParse(s.values).success);
 
   // Runs once the exit transition ends, so the closing dialog keeps showing the step it closed on.
   const reset = () => {
@@ -226,7 +223,6 @@ export function RegisterDialog({
         <DialogFooter>
           <RegisterActions
             step={step}
-            canStart={canStart}
             onClose={() => onOpenChange(false)}
             onEdit={() => setStep({ kind: "form" })}
             onRetry={startScan}

@@ -48,11 +48,12 @@ export const RegisterForm = withForm({
       label: `${p.name} · ${p.studentId}`,
     }));
 
+    // resetField, not setFieldValue: the swapped-in fields start untouched, so they show no errors yet.
     const switchTo = (source: RegisterSource) => {
       form.setFieldValue("source", source);
-      form.setFieldValue("studentId", "");
-      form.setFieldValue("name", "");
-      form.setFieldValue("overwrite", false);
+      form.resetField("studentId");
+      form.resetField("name");
+      form.resetField("overwrite");
     };
 
     return (

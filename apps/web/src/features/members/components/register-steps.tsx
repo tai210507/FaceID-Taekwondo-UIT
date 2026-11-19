@@ -110,7 +110,6 @@ export function RegisterMessage({
 
 export function RegisterActions({
   step,
-  canStart,
   onClose,
   onEdit,
   onRetry,
@@ -120,7 +119,6 @@ export function RegisterActions({
   onSkipSheet,
 }: {
   step: RegisterStep;
-  canStart: boolean;
   onClose: () => void;
   onEdit: () => void;
   onRetry: () => void;
@@ -140,7 +138,7 @@ export function RegisterActions({
       return (
         <>
           {cancel}
-          <Button type="submit" form="register-form" disabled={!canStart}>
+          <Button type="submit" form="register-form">
             <ScanFace data-icon="inline-start" />
             <T k="register.start" />
           </Button>

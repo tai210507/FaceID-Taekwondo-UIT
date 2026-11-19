@@ -30,7 +30,7 @@ export function SignInPage() {
   const [error, setError] = useState<ReactNode>(null);
   const form = useAppForm({
     defaultValues: { username: "", password: "" } satisfies LoginValues,
-    validators: { onSubmit: LoginSchema },
+    validators: { onChange: LoginSchema },
     onSubmit: async ({ value }) => {
       setError(null);
       const { error } = await signInWithUsername(value);

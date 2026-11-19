@@ -1,4 +1,4 @@
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
+import { createFormHook, createFormHookContexts, useSelector } from "@tanstack/react-form";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
@@ -37,10 +37,11 @@ type FormControlProps = {
 type FormInputProps = FormControlProps &
   Omit<ComponentProps<"input">, "id" | "name" | "value" | "onChange" | "onBlur">;
 
-/** Errors wait until the field is touched, so an untouched form does not open in red. */
+/** Errors wait for the first submit, so typing or clearing a field never turns it red on its own. */
 function useFieldInvalid() {
   const field = useFieldContext<unknown>();
-  return field.state.meta.isTouched && !field.state.meta.isValid;
+  const submitted = useSelector(field.form.store, (s) => s.submissionAttempts > 0);
+  return submitted && !field.state.meta.isValid;
 }
 
 /** The label, description and first error around one control. Error messages are message keys from the schema. */
@@ -245,7 +246,6 @@ function FormCombobox({
   );
 }
 
-/** `useAppForm` gives each field `field.Input`, `field.PasswordInput`, `field.Checkbox` and `field.Combobox`, bound to its value and errors. */
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
