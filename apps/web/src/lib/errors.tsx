@@ -52,3 +52,15 @@ export async function withErrorToast(work: () => Promise<unknown>) {
     toast.error(errorMessage(error));
   }
 }
+
+/** Shows one toast for a request: loading, then success or the server's error. Resolves to whether it worked. */
+export function withProgressToast<T>(
+  work: Promise<T>,
+  messages: { loading: ReactNode; success: ReactNode | ((result: T) => ReactNode) }
+): Promise<boolean> {
+  toast.promise(work, { ...messages, error: errorMessage });
+  return work.then(
+    () => true,
+    () => false
+  );
+}

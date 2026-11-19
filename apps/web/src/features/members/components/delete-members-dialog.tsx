@@ -9,9 +9,8 @@ import {
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
 import { useRef } from "react";
-import { toast } from "sonner";
 
-import { withErrorToast } from "@/lib/errors";
+import { withProgressToast } from "@/lib/errors";
 import { T } from "@/lib/i18n";
 import { useRemoveMembers } from "@/services/members/hooks";
 
@@ -24,7 +23,7 @@ export function DeleteMembersDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   studentIds: ReadonlySet<string>;
-  onDeleted: () => void;
+  onDeleted?: () => void;
 }) {
   const remove = useRemoveMembers();
   const deleted = useRef(false);
@@ -38,7 +37,7 @@ export function DeleteMembersDialog({
         if (next || !deleted.current) return;
 
         deleted.current = false;
-        onDeleted();
+        onDeleted?.();
       }}
     >
       <AlertDialogContent>
@@ -56,14 +55,16 @@ export function DeleteMembersDialog({
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            onClick={() =>
-              withErrorToast(async () => {
-                await remove({ studentIds: [...studentIds] });
-                toast.success(<T k="members_page.deleted" values={{ n: studentIds.size }} />);
-                deleted.current = true;
-                onOpenChange(false);
-              })
-            }
+            onClick={async () => {
+              const deletedAll = await withProgressToast(remove({ studentIds: [...studentIds] }), {
+                loading: <T k="members_page.deleting" values={{ n: studentIds.size }} />,
+                success: <T k="members_page.deleted" values={{ n: studentIds.size }} />,
+              });
+              if (!deletedAll) return;
+
+              deleted.current = true;
+              onOpenChange(false);
+            }}
           >
             <T k="delete" />
           </AlertDialogAction>
