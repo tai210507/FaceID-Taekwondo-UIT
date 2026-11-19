@@ -4,7 +4,7 @@ Every signed-in page shares one shell: a sidebar with the main navigation and to
 
 ## Sub-features
 
-- `shell-nav` is navigation `Chính` with links `Điểm danh`, `Người tập` (with the member count), and `Cài đặt` (with an amber dot while no Google Sheet is connected). Phone widths use a bottom nav instead.
+- `shell-nav` is navigation `Chính` with links `Điểm danh`, `Thành viên` (with the member count), and `Cài đặt` (with an amber dot while no Google Sheet is connected). Phone widths use a bottom nav instead.
 - `shell-command` opens with Ctrl+K or the sidebar `Tìm kiếm` button. Typing a member's name or MSSV and pressing Enter opens `/members?q=<MSSV>`. It also offers pages and the theme choices `Giao diện sáng`, `Giao diện tối`, and `Giao diện theo hệ thống`.
 - `shell-language` is the `Ngôn ngữ` submenu of the staff menu (button `Tài khoản: <name>, <role>`), with radio items `English` and `Tiếng Việt`. The login page has the toggle group `Ngôn ngữ` with buttons `EN` and `VI`. Both store `tku-face-id:locale` (default `vi`) and set `<html lang>`.
 - `shell-theme` is the `Giao diện` submenu of the staff menu, and the button `Chuyển sang giao diện tối` (or `Chuyển sang giao diện sáng` while dark) on the login page. It stores `vite-ui-theme` (default `light`) and toggles the `dark` class on `<html>`.

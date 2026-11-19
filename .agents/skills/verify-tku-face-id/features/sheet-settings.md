@@ -30,7 +30,7 @@ Preconditions for the credentialed path:
 - On the local deployment, set `GOOGLE_SERVICE_ACCOUNT_JSON_B64` (base64 of the service account JSON) with `convex env set`. Optionally set `SHEET_NAME_COLUMN`, `SHEET_ID_COLUMN`, `SHEET_PERSON_START_ROW`, `SHEET_DATE_HEADER_ROW`, and `SHEET_DATE_START_COLUMN` (defaults `A`, `B`, `6`, `5`, `C`).
 - A test spreadsheet shared with the service account as editor, laid out like the club's, with at least one `DD/MM/YYYY` header in row 5 and a row for `VERIFY-A`. Never use the club's live Sheet.
 
-- **Switch.** As a manager, choose `Chọn Google Sheet`, fill `Đường dẫn Google Sheet hoặc ID` and `Tên tab`, then choose `Kiểm tra`. The status `Tab "<tab>" hợp lệ: N người tập, M cột ngày.` appears. Choose `Xác nhận đổi`. The toast `Đã chuyển sang tab "<tab>".` appears and the card shows the tab. `Kiểm tra kết nối` then toasts `Kết nối được tab "<tab>".`
+- **Switch.** As a manager, choose `Chọn Google Sheet`, fill `Đường dẫn Google Sheet hoặc ID` and `Tên tab`, then choose `Kiểm tra`. The status `Tab "<tab>" hợp lệ: N thành viên, M cột ngày.` appears. Choose `Xác nhận đổi`. The toast `Đã chuyển sang tab "<tab>".` appears and the card shows the tab. `Kiểm tra kết nối` then toasts `Kết nối được tab "<tab>".`
 - **Write.** Run the `face` journey. Today's `attendance` row goes from `Đang ghi` to `{ status: "written", cell: "<col><row>" }`, and a Sheets API read of that cell returns `1`.
 - **Idempotent.** Mark the same member again on the same day. No new row and no second write happen, and the cell still holds `1`. The retry button only exists on failed rows.
 

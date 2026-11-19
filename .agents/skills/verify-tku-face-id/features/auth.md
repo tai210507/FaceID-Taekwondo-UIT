@@ -32,7 +32,7 @@ Preconditions:
 - **Wrong password.** Fills `Tên đăng nhập` and `Mật khẩu` (exact) = `Wrong-password-1!` (valid shape, so the server answers), chooses button `Đăng nhập` (exact). The alert `Không đăng nhập được` with `Sai tên đăng nhập hoặc mật khẩu.` appears above the button. Screenshot `02`.
 - **Manager.** Signs in. Navigation `Chính`, heading `Điểm danh` (exact), and the button `Tài khoản: Verify Manager, Quản lý` appear; its menu shows `Verify Manager`. Screenshot `03`.
 - **Sign out.** Chooses menuitem `Đăng xuất`. Heading `Đăng nhập` returns. Screenshot `04`.
-- **Attendance role.** Signs in as the attendance account and opens `Người tập`. Heading `Người tập` shows, and there is no `Đăng ký Face ID` button. Screenshot `05`.
+- **Attendance role.** Signs in as the attendance account and opens `Thành viên`. Heading `Thành viên` shows, and there is no `Đăng ký Face ID` button. Screenshot `05`.
 - **Side effect.** Reads the `betterAuth` `user` table and requires that no `stranger-*` row exists.
 
 `auth-no-role` is not in the journey. To check it, create an account with `staff/admin:createAccount`, run `staff/admin:grant '{"username":"<name>","role":"attendance","active":false}'`, and sign in. The page shows `Tài khoản chưa được cấp quyền`.

@@ -368,8 +368,8 @@ async function driveAuth(dir: string) {
     await shot(page, "signed-out");
 
     await signIn(page, staff);
-    await page.getByRole("link", { name: "Người tập" }).click();
-    await page.getByRole("heading", { name: "Người tập", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Thành viên" }).click();
+    await page.getByRole("heading", { name: "Thành viên", exact: true }).waitFor();
     if (await page.getByRole("button", { name: "Đăng ký Face ID" }).count()) {
       throw new Error("attendance-role staff must not see Đăng ký Face ID");
     }
@@ -420,16 +420,16 @@ async function driveFace(dir: string) {
   const manager = seedAccount("manager", "Verify Manager");
   // Fixed id: the fixture face must be enrolled exactly once, or the margin rule rightly refuses to pick.
   const studentId = "VERIFY-A";
-  const memberName = "Người Tập Kiểm Thử";
+  const memberName = "Thành Viên Kiểm Thử";
 
   const a = await cameraBrowser(PERSON_A_POSES);
   try {
     const page = await a.newPage();
     await signIn(page, manager);
-    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("link", { name: "Thành viên" }).click();
     await page.getByRole("button", { name: "Đăng ký Face ID" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Mã người tập / MSSV").fill(studentId);
+    await dialog.getByLabel("Mã thành viên / MSSV").fill(studentId);
     await dialog.getByLabel("Họ và tên theo Google Sheet").fill(memberName);
     await dialog.getByRole("checkbox", { name: /đồng ý/ }).click();
     const overwrite = dialog.getByRole("checkbox", { name: /Ghi đè/ });
@@ -504,7 +504,7 @@ async function driveFace(dir: string) {
     await page.waitForTimeout(10_000);
     await shot(page, "different-person-not-marked");
 
-    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("link", { name: "Thành viên" }).click();
     await page.getByRole("checkbox", { name: `Chọn ${memberName}` }).click();
     await page.getByRole("button", { name: "Xóa đã chọn (1)" }).click();
     const confirm = page.getByRole("alertdialog");
@@ -633,7 +633,7 @@ const PARITY_VIEWPORTS = [
 ];
 const PAGES = [
   { path: "/", heading: "Điểm danh" },
-  { path: "/members", heading: "Người tập" },
+  { path: "/members", heading: "Thành viên" },
   { path: "/settings", heading: "Cài đặt" },
 ];
 
@@ -750,7 +750,7 @@ async function driveFaceAuto(dir: string) {
   const { steps, shot } = evidence(dir);
   const manager = seedAccount("manager", "Verify Manager");
   const studentId = "VERIFY-A";
-  const memberName = "Người Tập Kiểm Thử";
+  const memberName = "Thành Viên Kiểm Thử";
 
   const a = await cameraBrowser(PERSON_A_POSES);
   try {
@@ -765,10 +765,10 @@ async function driveFaceAuto(dir: string) {
     }
     await shot(page, "auto-check-in-on");
 
-    await page.getByRole("link", { name: "Người tập" }).click();
+    await page.getByRole("link", { name: "Thành viên" }).click();
     await page.getByRole("button", { name: "Đăng ký Face ID" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Mã người tập / MSSV").fill(studentId);
+    await dialog.getByLabel("Mã thành viên / MSSV").fill(studentId);
     await dialog.getByLabel("Họ và tên theo Google Sheet").fill(memberName);
     await dialog.getByRole("checkbox", { name: /đồng ý/ }).click();
     const overwrite = dialog.getByRole("checkbox", { name: /Ghi đè/ });
