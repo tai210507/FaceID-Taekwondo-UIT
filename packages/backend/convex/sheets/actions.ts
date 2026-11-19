@@ -4,7 +4,15 @@ import { internal } from "../_generated/api";
 import { action } from "../_generated/server";
 import { RuleError, userFacing } from "../shared/errors";
 import type { Staff } from "../staff/access";
-import { columnName, parseSpreadsheetId, parseTab, personPlan, previewGrid } from "./domain/grid";
+import {
+  columnName,
+  parseSpreadsheetId,
+  parseTab,
+  personPlan,
+  previewGrid,
+  sheetPeople,
+  type SheetPerson,
+} from "./domain/grid";
 import {
   ensureRow,
   openTab,
@@ -92,6 +100,20 @@ export const switchSheet = action({
         });
         return saved;
       });
+    }),
+});
+
+/** Everyone listed in the connected Sheet, for picking whose Face ID to register. Read-only, so it takes no lock. */
+export const people = action({
+  args: {},
+  handler: (ctx): Promise<SheetPerson[]> =>
+    userFacing(async () => {
+      await ctx.runQuery(internal.staff.queries.check, { role: "manager" });
+      const settings = await configuredSheet(ctx);
+      return sheetPeople(
+        await readGrid(await openTab(settings.spreadsheetId, settings.tab)),
+        sheetLayout()
+      );
     }),
 });
 

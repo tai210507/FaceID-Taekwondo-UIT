@@ -58,4 +58,25 @@ describe("attendance.mark", () => {
       sheet: { status: "pending", attempts: 0 },
     });
   });
+
+  test("with latest, moves today's mark to the newest time", async () => {
+    const t = backend();
+    await t.run((ctx) => ctx.db.insert("members", member));
+    const staff = await signedInAs(t, "attendance");
+
+    const first = await staff.mutation(api.attendance.mutations.mark, {
+      studentId: member.studentId,
+    });
+    const later = Date.now() + 60_000;
+    vi.setSystemTime(later);
+    const second = await staff.mutation(api.attendance.mutations.mark, {
+      studentId: member.studentId,
+      latest: true,
+    });
+
+    expect(second).toEqual({ id: first.id, created: false });
+    const rows = await staff.query(api.attendance.queries.byDate, { date: clubDate() });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.markedAt).toBe(later);
+  });
 });

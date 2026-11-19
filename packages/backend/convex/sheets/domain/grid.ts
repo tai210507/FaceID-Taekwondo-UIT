@@ -150,6 +150,21 @@ export function personPlan(
   return { state: "new", row: last + 1 };
 }
 
+export type SheetPerson = { studentId: string; name: string };
+
+/** The people listed in the Sheet, in row order. Rows missing an MSSV or a name are left out. */
+export function sheetPeople(grid: Grid, layout: SheetLayout): SheetPerson[] {
+  const people: SheetPerson[] = [];
+
+  for (let r = layout.personStartRow; r <= grid.length; r++) {
+    const studentId = cell(grid, r, layout.idColumn);
+    const name = cell(grid, r, layout.nameColumn);
+    if (studentId && name) people.push({ studentId, name });
+  }
+
+  return people;
+}
+
 export interface SheetPreview {
   peopleCount: number;
   lastPersonRow: number;
