@@ -39,9 +39,10 @@ export type FacePose = { yaw: number; pitch: number };
 
 // A webcam spans about 70° across, so its focal length is about 0.75 frame widths.
 const FOCAL = 0.75;
-// How far each ratio moves per radian of head turn, measured on an average face's 3D landmarks.
+// How far each ratio moves per radian of head turn. Pitch is measured on YuNet's landmarks in real frames, which
+// move under half as far as a rigid 3D face's would, so a rigid-model value would erase a nod along with its shift.
 const YAW_PER_RAD = 0.5;
-const PITCH_PER_RAD = 0.4;
+const PITCH_PER_RAD = 0.18;
 
 /**
  * Head angle relative to the camera, so the same head reads the same anywhere in the frame. An off-centre face is
@@ -67,7 +68,7 @@ export function facePose(
 }
 
 // One frame's landmarks jitter by about as much as a small nod, so angles are judged on the mean of this many.
-export const POSE_FRAMES = 8;
+export const POSE_FRAMES = 12;
 
 /** The average pose of the given frames. */
 export function meanPose(poses: readonly FacePose[]): FacePose {
@@ -79,10 +80,9 @@ export function meanPose(poses: readonly FacePose[]): FacePose {
 }
 
 const STRAIGHT_YAW = 0.2;
-const TURN_YAW = 0.2;
-// About 7° of nod, past what the averaged jitter reaches.
-const TILT_UP = 0.05;
-const TILT_DOWN = 0.05;
+const TURN_YAW = 0.15;
+const TILT_UP = 0.04;
+const TILT_DOWN = 0.03;
 const TILT_MAX_YAW = TURN_YAW / 2;
 
 export type ScanCue = Exclude<ScanHint, "ready"> | "turn" | "hold" | "face_camera";

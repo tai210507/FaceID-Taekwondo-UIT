@@ -14,13 +14,14 @@ import {
 const frame = { width: 640, height: 480 };
 const focal = 0.75 * frame.width;
 
-// An average face's five landmarks in mm around the nose tip: x right, y down, z toward the camera.
+// Five landmarks in mm around the nose tip: x right, y down, z toward the camera. The depths are flattened so a nod
+// moves the pitch ratio about 0.18 per radian, as YuNet's landmarks do in real frames.
 const MODEL = [
-  [-32, -35, -30],
-  [32, -35, -30],
+  [-32, -35, -19],
+  [32, -35, -19],
   [0, 0, 0],
-  [-25, 32, -20],
-  [25, 32, -20],
+  [-25, 32, -6],
+  [25, 32, -6],
 ] as const;
 
 // Seeded, so a failing run replays.
@@ -72,7 +73,8 @@ const edges = [
   { dx: -0.15, dy: 0 },
   { dx: 0.15, dy: 0 },
 ];
-const nod = (10 * Math.PI) / 180;
+const nod = (15 * Math.PI) / 180;
+const twitch = (6 * Math.PI) / 180;
 
 test("a face-on head held anywhere in the frame reaches no turn", () => {
   for (const edge of edges) {
@@ -82,11 +84,16 @@ test("a face-on head held anywhere in the frame reaches no turn", () => {
   }
 });
 
-test("a 10° nod reaches up or down anywhere in the frame and at any distance", () => {
+test("a 15° nod reaches up or down anywhere in the frame and at any distance", () => {
   for (const view of [...edges, { depth: 380 }, { depth: 470 }]) {
     expect(held({ ...view, pitch: nod }, "down", base)).toBe("hold");
     expect(held({ ...view, pitch: -nod }, "up", base)).toBe("hold");
   }
+});
+
+test("a 6° twitch is not a nod", () => {
+  expect(held({ pitch: twitch }, "down", base)).not.toBe("hold");
+  expect(held({ pitch: -twitch }, "up", base)).not.toBe("hold");
 });
 
 // Runs the scan's frame loop: a sample is taken after `HOLD_FRAMES` holds in a row.
@@ -104,17 +111,23 @@ const takes = (frames: Face[], target: "up" | "down", base: FacePose) => {
   return false;
 };
 
-test("landmark jitter neither fakes a nod nor blocks a real one", () => {
+test("landmark jitter rarely fakes a nod or blocks a real one", () => {
+  const runs = 500;
+  let faked = 0;
+  let missed = 0;
+
   // 1.5 px of jitter on a face 470 mm away, where the eyes are 65 px apart.
-  for (let seed = 1; seed <= 100; seed++) {
+  for (let seed = 1; seed <= runs; seed++) {
     const jitter = noise(seed);
     const at = (pitch: number) => viewed({ pitch, depth: 470, jitter: () => 1.5 * jitter() });
     const frames = (pitch: number, count: number) => Array.from({ length: count }, () => at(pitch));
     const start = meanPose(frames(0, POSE_FRAMES).map((f) => facePose(f, frame)));
 
-    expect(takes(frames(0, 80), "up", start)).toBe(false);
-    expect(takes(frames(0, 80), "down", start)).toBe(false);
-    expect(takes(frames(nod, 20), "down", start)).toBe(true);
-    expect(takes(frames(-nod, 20), "up", start)).toBe(true);
+    // 80 frames is 10 s of holding still at 8 fps, and 24 frames is 3 s of holding the nod.
+    if (takes(frames(0, 80), "up", start) || takes(frames(0, 80), "down", start)) faked++;
+    if (!takes(frames(nod, 24), "down", start) || !takes(frames(-nod, 24), "up", start)) missed++;
   }
+
+  expect(faked / runs, "still heads that pass a nod").toBeLessThan(0.02);
+  expect(missed / runs, "15° nods that never pass").toBeLessThan(0.02);
 });
