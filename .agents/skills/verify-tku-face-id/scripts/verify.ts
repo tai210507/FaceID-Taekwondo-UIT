@@ -295,7 +295,7 @@ const PERSON_A_POSES = process.env.FACE_FIXTURE_A_POSES ?? join(FIXTURES, "perso
 function seedAccount(role: Role, label: string): Account {
   const account = {
     username: `verify_${role[0]}${Date.now()}`,
-    password: "verify-password-123",
+    password: "Verify-password-123!",
     name: label,
     role,
   };
@@ -352,7 +352,7 @@ async function driveAuth(dir: string) {
     await shot(page, "signed-out-members-redirects-to-login");
 
     await page.getByLabel("Tên đăng nhập").fill(manager.username);
-    await page.getByLabel("Mật khẩu", { exact: true }).fill("wrong-password");
+    await page.getByLabel("Mật khẩu", { exact: true }).fill("Wrong-password-1!");
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
     await page.getByText("Sai tên đăng nhập hoặc mật khẩu.").waitFor({ timeout: 20_000 });
     await shot(page, "wrong-password-rejected");
