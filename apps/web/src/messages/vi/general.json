@@ -188,6 +188,7 @@
     "add_to_sheet": "Thêm vào Sheet",
     "add_to_sheet_prompt": "Thêm <b>{name}</b> ({id}) vào dòng {row} của Google Sheet?",
     "added_to_sheet": "Đã thêm vào Google Sheet, dòng {row}.",
+    "back_to_details": "Quay lại thông tin",
     "choose_member": "Tìm theo tên hoặc MSSV",
     "consent": "Thành viên đồng ý cho CLB lưu mẫu khuôn mặt để điểm danh.",
     "consent_required": "Cần thành viên đồng ý trước.",
@@ -200,6 +201,7 @@
     "hint": {
       "center": "Đưa khuôn mặt vào giữa vòng tròn.",
       "closer": "Tiến lại gần camera hơn một chút.",
+      "face_camera": "Giữ mặt hướng về camera. Chỉ ngẩng hoặc cúi cằm.",
       "farther": "Lùi ra xa camera một chút.",
       "hold": "Đúng rồi. Giữ yên...",
       "many_faces": "Chỉ để một người trong khung hình.",
@@ -207,6 +209,7 @@
       "turn": "Chưa tới. Tiếp tục xoay từ từ."
     },
     "instructions": "Nhập thông tin thành viên, sau đó chụp khuôn mặt từ {n} góc.",
+    "keep_face": "Giữ Face ID hiện tại",
     "mark": "Điểm danh",
     "mark_prompt": "Điểm danh hôm nay cho <b>{name}</b>?",
     "marked": "Đã điểm danh hôm nay cho {name}.",

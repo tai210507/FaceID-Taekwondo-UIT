@@ -37,39 +37,75 @@ export function scanHint(
 /** Head angle from the landmarks: the nose's offset from the eye line, in eye widths and eye-to-mouth spans. */
 export type FacePose = { yaw: number; pitch: number };
 
-export function facePose({ landmarks: [rightEye, leftEye, nose, rightMouth, leftMouth] }: Face) {
+// A webcam spans about 70° across, so its focal length is about 0.75 frame widths.
+const FOCAL = 0.75;
+// How far each ratio moves per radian of head turn, measured on an average face's 3D landmarks.
+const YAW_PER_RAD = 0.5;
+const PITCH_PER_RAD = 0.4;
+
+/**
+ * Head angle relative to the camera, so the same head reads the same anywhere in the frame. An off-centre face is
+ * seen from the side or from below, which shifts the ratios just as turning the head by that angle would.
+ */
+export function facePose(
+  { box, landmarks: [rightEye, leftEye, nose, rightMouth, leftMouth] }: Face,
+  frame: { width: number; height: number }
+): FacePose {
   const eyeX = (rightEye[0] + leftEye[0]) / 2;
   const eyeY = (rightEye[1] + leftEye[1]) / 2;
   const mouthY = (rightMouth[1] + leftMouth[1]) / 2;
   const eyeWidth = Math.hypot(leftEye[0] - rightEye[0], leftEye[1] - rightEye[1]);
 
-  return { yaw: (nose[0] - eyeX) / eyeWidth, pitch: (nose[1] - eyeY) / (mouthY - eyeY) };
+  const focal = FOCAL * frame.width;
+  const sideways = Math.atan((box.x + box.width / 2 - frame.width / 2) / focal);
+  const below = Math.atan((box.y + box.height / 2 - frame.height / 2) / focal);
+
+  return {
+    yaw: (nose[0] - eyeX) / eyeWidth - YAW_PER_RAD * sideways,
+    pitch: (nose[1] - eyeY) / (mouthY - eyeY) - PITCH_PER_RAD * below,
+  };
 }
 
-// Tuned for a slight turn (about 15 degrees). Turns are measured from the member's own face-on sample, since
-// faces and cameras differ in where the nose sits at rest.
+// One frame's landmarks jitter by about as much as a small nod, so angles are judged on the mean of this many.
+export const POSE_FRAMES = 8;
+
+/** The average pose of the given frames. */
+export function meanPose(poses: readonly FacePose[]): FacePose {
+  const sum = poses.reduce((a, p) => ({ yaw: a.yaw + p.yaw, pitch: a.pitch + p.pitch }), {
+    yaw: 0,
+    pitch: 0,
+  });
+  return { yaw: sum.yaw / poses.length, pitch: sum.pitch / poses.length };
+}
+
 const STRAIGHT_YAW = 0.2;
 const TURN_YAW = 0.2;
-const TILT_UP = 0.07;
-const TILT_DOWN = 0.04;
+// About 7° of nod, past what the averaged jitter reaches.
+const TILT_UP = 0.05;
+const TILT_DOWN = 0.05;
+const TILT_MAX_YAW = TURN_YAW / 2;
 
-export type ScanCue = Exclude<ScanHint, "ready"> | "turn" | "hold";
+export type ScanCue = Exclude<ScanHint, "ready"> | "turn" | "hold" | "face_camera";
 
 /**
  * What to tell the member for this frame: fix their position, keep turning toward `pose`, or hold still because
- * the angle is right. `base` is the face-on sample's pose, required for every pose after "straight".
+ * the angle is right. `recent` holds the poses of the latest in-place frames, this one last. `base` is the face-on
+ * sample's pose, required for every pose after "straight".
  */
 export function scanCue(
-  faces: readonly Face[],
-  frame: { width: number; height: number },
+  hint: ScanHint,
+  recent: readonly FacePose[],
   pose: ScanPose,
   base: FacePose | null
 ): ScanCue {
-  const hint = scanHint(faces, frame);
   if (hint !== "ready") return hint;
+  if (recent.length < POSE_FRAMES) return "turn";
 
-  const { yaw, pitch } = facePose(faces[0]!);
+  const { yaw, pitch } = meanPose(recent.slice(-POSE_FRAMES));
   if (pose === "straight" || !base) return Math.abs(yaw) < STRAIGHT_YAW ? "hold" : "turn";
+
+  const tilting = pose === "up" || pose === "down";
+  if (tilting && Math.abs(yaw - base.yaw) > TILT_MAX_YAW) return "face_camera";
 
   // Frames are mirrored, so a turn to the member's left moves the nose toward the frame's left.
   const reached: Record<Exclude<ScanPose, "straight">, boolean> = {

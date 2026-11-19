@@ -188,6 +188,7 @@
     "add_to_sheet": "Add to Sheet",
     "add_to_sheet_prompt": "Add <b>{name}</b> ({id}) to row {row} of the Google Sheet?",
     "added_to_sheet": "Added to the Google Sheet, row {row}.",
+    "back_to_details": "Back to details",
     "choose_member": "Search by name or student ID",
     "consent": "The member agrees to let the club store face samples for attendance.",
     "consent_required": "Ask for the member's consent first.",
@@ -200,6 +201,7 @@
     "hint": {
       "center": "Move the face into the middle of the circle.",
       "closer": "Move a little closer to the camera.",
+      "face_camera": "Keep your face toward the camera. Only tilt your chin.",
       "farther": "Move a little further from the camera.",
       "hold": "That's it. Hold still...",
       "many_faces": "Only one person should be in the frame.",
@@ -207,6 +209,7 @@
       "turn": "Not there yet. Keep turning slowly."
     },
     "instructions": "Enter the member's details, then capture their face from {n} angles.",
+    "keep_face": "Keep current Face ID",
     "mark": "Check in",
     "mark_prompt": "Check <b>{name}</b> in for today?",
     "marked": "{name} is checked in for today.",
