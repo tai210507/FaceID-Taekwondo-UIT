@@ -50,9 +50,8 @@ export function facePose({ landmarks: [rightEye, leftEye, nose, rightMouth, left
 // faces and cameras differ in where the nose sits at rest.
 const STRAIGHT_YAW = 0.2;
 const TURN_YAW = 0.2;
-// Pitch is uneven: tilting up moves the ratio sooner than tilting down, so up needs the larger step.
-const TILT_UP = 0.065;
-const TILT_DOWN = 0.045;
+const TILT_UP = 0.07;
+const TILT_DOWN = 0.04;
 
 export type ScanCue = Exclude<ScanHint, "ready"> | "turn" | "hold";
 

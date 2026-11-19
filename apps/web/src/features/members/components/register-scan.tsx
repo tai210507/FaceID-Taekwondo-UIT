@@ -40,7 +40,7 @@ function angleClass(
   if (captured.has(angle) || (angle === pose && holding)) return "stroke-primary";
   if (angle === pose) return "stroke-white/70";
 
-  return "stroke-white/25";
+  return "stroke-muted";
 }
 
 /**

@@ -6,9 +6,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
+import { useStore } from "@tanstack/react-form";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { useAppForm } from "@/components/form";
 import { useMarkAttendance } from "@/services/attendance/hooks";
 import { useRegisterMember } from "@/services/members/hooks";
 import { useAddSheetPerson, usePlanSheetPerson } from "@/services/sheets/hooks";
@@ -19,7 +21,8 @@ import { errorMessage, serverMessage, useServerText } from "@/lib/errors";
 import { T } from "@/lib/i18n";
 
 import { facePose, SCAN_POSES, scanCue, type FacePose, type ScanCue } from "../lib/scan-guidance";
-import { RegisterForm, type RegisterDetails } from "./register-form";
+import { registerDetailsSchema } from "../lib/validations";
+import { EMPTY_DETAILS, RegisterForm } from "./register-form";
 import { RegisterScan, type ScanOutcome } from "./register-scan";
 import {
   RegisterActions,
@@ -41,8 +44,6 @@ const OUTCOME: Record<RegisterStep["kind"], ScanOutcome | null> = {
   ask: "success",
   done: "success",
 };
-
-const EMPTY: RegisterDetails = { studentId: "", name: "", consent: false, overwrite: false };
 
 function frameToDataUrl(frame: Frame) {
   const canvas = document.createElement("canvas");
@@ -67,7 +68,6 @@ export function RegisterDialog({
   const [settings] = useDeviceSettings();
   const serverText = useServerText();
   const [step, setStep] = useState<RegisterStep>({ kind: "form" });
-  const [details, setDetails] = useState(EMPTY);
   const [cue, setCue] = useState<ScanCue>("no_face");
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const register = useRegisterMember();
@@ -78,14 +78,6 @@ export function RegisterDialog({
   const held = useRef(0);
   const base = useRef<FacePose | null>(null);
 
-  const studentId = details.studentId.trim();
-  const exists = existingIds.has(studentId);
-  const canStart =
-    studentId !== "" &&
-    details.name.trim() !== "" &&
-    details.consent &&
-    (!exists || details.overwrite);
-
   const startScan = () => {
     samples.current = [];
     held.current = 0;
@@ -95,10 +87,18 @@ export function RegisterDialog({
     setStep({ kind: "scan", samples: 0 });
   };
 
+  const schema = registerDetailsSchema(existingIds);
+  const form = useAppForm({
+    defaultValues: EMPTY_DETAILS,
+    validators: { onChange: schema },
+    onSubmit: startScan,
+  });
+  const canStart = useStore(form.store, (s) => schema.safeParse(s.values).success);
+
   // Runs once the exit transition ends, so the closing dialog keeps showing the step it closed on.
   const reset = () => {
     setStep({ kind: "form" });
-    setDetails(EMPTY);
+    form.reset();
     setSnapshot(null);
     samples.current = [];
   };
@@ -107,7 +107,7 @@ export function RegisterDialog({
     setStep({ kind: "done", member, checkIn: "marking" });
 
     try {
-      await mark({ studentId: member.studentId });
+      await mark({ studentId: member.studentId, latest: true });
       setStep({ kind: "done", member, checkIn: "marked" });
     } catch (error) {
       toast.error(
@@ -126,14 +126,15 @@ export function RegisterDialog({
 
   const save = async () => {
     setStep({ kind: "saving" });
+    const { studentId, name, overwrite } = form.state.values;
 
     let member: RegisterMember;
     try {
       member = await register({
-        studentId,
-        name: details.name,
+        studentId: studentId.trim(),
+        name,
         embeddings: samples.current,
-        overwrite: details.overwrite,
+        overwrite,
       });
     } catch (error) {
       samples.current = [];
@@ -168,6 +169,7 @@ export function RegisterDialog({
       if (held.current < HOLD_FRAMES) return [];
 
       held.current = 0;
+      setCue("turn");
       samples.current.push(Array.from(await engine.embed(frame, faces[0]!)));
       if (pose === "straight") base.current = facePose(faces[0]!);
 
@@ -204,13 +206,7 @@ export function RegisterDialog({
         </DialogHeader>
 
         {step.kind === "form" ? (
-          <RegisterForm
-            id="register-form"
-            details={details}
-            exists={exists}
-            onChange={(patch) => setDetails((d) => ({ ...d, ...patch }))}
-            onSubmit={() => canStart && startScan()}
-          />
+          <RegisterForm form={form} id="register-form" existingIds={existingIds} />
         ) : (
           <div className="space-y-4">
             <RegisterScan

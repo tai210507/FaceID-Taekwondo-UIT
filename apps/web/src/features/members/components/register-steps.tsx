@@ -1,11 +1,11 @@
-import { buttonVariants } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
-import { Button } from "@ui-sdk/react/button";
 import type { ReactNode } from "react";
 
 import { T, type MessageKey } from "@/lib/i18n";
 
 import { SCAN_POSES, type ScanCue, type ScanPose } from "../lib/scan-guidance";
+import { Button } from "@workspace/ui/components/button";
+import { CheckIcon, Grid2X2Plus, RotateCw, ScanFace } from "lucide-react";
 
 export type RegisterMember = { studentId: string; name: string };
 
@@ -108,9 +108,6 @@ export function RegisterMessage({
   );
 }
 
-const PRIMARY = buttonVariants({ size: "lg" });
-const SECONDARY = buttonVariants({ size: "lg", variant: "outline" });
-
 export function RegisterActions({
   step,
   canStart,
@@ -133,7 +130,7 @@ export function RegisterActions({
   onSkipSheet: (member: RegisterMember) => unknown;
 }) {
   const cancel = (
-    <Button className={SECONDARY} onClick={onClose}>
+    <Button variant="outline" onClick={onClose}>
       <T k="cancel" />
     </Button>
   );
@@ -143,7 +140,8 @@ export function RegisterActions({
       return (
         <>
           {cancel}
-          <Button type="submit" form="register-form" className={PRIMARY} disabled={!canStart}>
+          <Button type="submit" form="register-form" disabled={!canStart}>
+            <ScanFace data-icon="inline-start" />
             <T k="register.start" />
           </Button>
         </>
@@ -154,10 +152,11 @@ export function RegisterActions({
     case "failed":
       return (
         <>
-          <Button className={SECONDARY} onClick={onEdit}>
+          <Button variant="outline" onClick={onEdit}>
             <T k="register.edit_details" />
           </Button>
-          <Button className={PRIMARY} onClick={onRetry}>
+          <Button onClick={onRetry}>
+            <RotateCw data-icon="inline-start" />
             <T k="register.scan_again" />
           </Button>
         </>
@@ -165,10 +164,11 @@ export function RegisterActions({
     case "sheet":
       return (
         <>
-          <Button className={SECONDARY} onClick={() => onSkipSheet(step.member)}>
+          <Button variant="outline" onClick={() => onSkipSheet(step.member)}>
             <T k="register.skip" />
           </Button>
-          <Button className={PRIMARY} onClick={() => onAddToSheet(step.member, step.row)}>
+          <Button onClick={() => onAddToSheet(step.member, step.row)}>
+            <Grid2X2Plus data-icon="inline-start" />
             <T k="register.add_to_sheet" />
           </Button>
         </>
@@ -176,17 +176,19 @@ export function RegisterActions({
     case "ask":
       return (
         <>
-          <Button className={SECONDARY} onClick={() => onSkipCheckIn(step.member)}>
+          <Button variant="outline" onClick={() => onSkipCheckIn(step.member)}>
             <T k="register.not_now" />
           </Button>
-          <Button className={PRIMARY} onClick={() => onCheckIn(step.member)}>
+          <Button onClick={() => onCheckIn(step.member)}>
+            <CheckIcon data-icon="inline-start" />
             <T k="register.mark" />
           </Button>
         </>
       );
     case "done":
       return (
-        <Button className={PRIMARY} onClick={onClose} disabled={step.checkIn === "marking"}>
+        <Button onClick={onClose} disabled={step.checkIn === "marking"}>
+          <CheckIcon data-icon="inline-start" />
           <T k="register.done" />
         </Button>
       );

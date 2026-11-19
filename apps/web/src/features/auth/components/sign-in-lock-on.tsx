@@ -7,9 +7,12 @@ type Box = { x: number; y: number; width: number; height: number };
 
 const PAD = 6;
 
+const LOCK_TARGET = '[data-slot="input-group"], [data-slot="input"], [data-lock-on]';
+
 /**
  * The attendance camera's brackets, here locking onto the field or button that has focus. With nothing focused they
- * frame the whole form. Targets are the `[data-lock-on]` elements inside.
+ * frame the whole form. Targets are inputs, whole input groups (so a password's reveal button sits inside the
+ * frame), and `[data-lock-on]` elements.
  */
 export function SignInLockOn({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ export function SignInLockOn({ children }: { children: ReactNode }) {
     <div
       ref={frame}
       className="relative"
-      onFocus={(e) => setTarget((e.target as Element).closest<HTMLElement>("[data-lock-on]"))}
+      onFocus={(e) => setTarget((e.target as Element).closest<HTMLElement>(LOCK_TARGET))}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(null);
       }}
