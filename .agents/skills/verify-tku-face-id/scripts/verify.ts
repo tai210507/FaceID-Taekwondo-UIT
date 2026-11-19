@@ -2,6 +2,7 @@
 // Verification harness for tku-face-id. Run from the repo root with Node >= 23:
 //   node .agents/skills/verify-tku-face-id/scripts/verify.ts <launch|doctor|drive|cleanup> [...]
 import { spawn, spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import {
   existsSync,
@@ -509,6 +510,9 @@ async function driveFace(dir: string) {
     await page.getByRole("button", { name: "Xóa đã chọn (1)" }).click();
     const confirm = page.getByRole("alertdialog");
     await confirm.getByText("Xóa 1 Face ID?").waitFor();
+    await confirm.getByRole("button", { name: "Hủy" }).click();
+    await page.getByText("Đã chọn 20").waitFor();
+    await page.getByRole("button", { name: "Xóa đã chọn (20)" }).click();
     await confirm.getByRole("button", { name: "Xóa", exact: true }).click();
     await confirm.waitFor({ state: "hidden", timeout: 10_000 });
     await page.getByText("Đã xóa 1 Face ID.").waitFor();
@@ -797,7 +801,274 @@ async function driveFaceAuto(dir: string) {
   return { steps, attendanceRow: rows[0] };
 }
 
+const GIVEN_NAMES = ["Ánh", "An", "Bình", "Chi", "Dũng", "Đạt", "Giang", "Hà", "Hải", "Hùng"];
+const FAMILY_NAMES = ["Nguyễn Văn", "Trần Thị", "Lê Minh"];
+
+async function driveMembersTable(dir: string) {
+  const { steps, shot } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  const stamp = Date.now() % 100_000;
+  // Members are seed data here: registering 25 faces through the camera would only re-test the `face` journey.
+  const seeded = Array.from({ length: 25 }, (_, i) => ({
+    studentId: `MT${stamp}-${String(i + 1).padStart(2, "0")}`,
+    name: `${FAMILY_NAMES[i % 3]} ${GIVEN_NAMES[i % 10]}`,
+    embeddings: Array.from({ length: 5 }, () => Array.from({ length: 128 }, () => 0.1)),
+    updatedBy: "verify",
+  }));
+  const seedFile = join(SCRATCH, "tmp", "members.jsonl");
+  mkdirSync(dirname(seedFile), { recursive: true });
+  writeFileSync(seedFile, seeded.map((m) => JSON.stringify(m)).join("\n"));
+  convex(["import", "--table", "members", "--append", "-y", seedFile]);
+
+  const collator = new Intl.Collator("vi");
+  const given = (name: string) => name.split(" ").at(-1) ?? "";
+  const byGivenName = (a: string, b: string) =>
+    collator.compare(given(a), given(b)) || collator.compare(a, b);
+
+  const { chromium } = await import("playwright");
+  const browser = await launchBrowser(chromium);
+  try {
+    const page = await browser.newPage();
+    await signIn(page, manager);
+    await page.goto(`${WEB_URL}/members?q=MT${stamp}`);
+    const list = page.getByRole("table", { name: "Danh sách Face ID" });
+    const names = () => list.locator("tbody tr td:nth-child(2)").allInnerTexts();
+    await list.getByText(seeded[0]!.studentId, { exact: true }).waitFor({ timeout: 20_000 });
+
+    const expected = seeded.map((m) => m.name).toSorted(byGivenName);
+    assert.deepEqual(
+      await names(),
+      expected.slice(0, 20),
+      "default order is by given name, 20 a page"
+    );
+    await shot(page, "default-given-name-order");
+
+    await page.getByRole("button", { name: "Sang trang sau" }).click();
+    await page.waitForURL(/page=2/);
+    assert.deepEqual(await names(), expected.slice(20), "page 2 holds the last 5");
+    await page.reload();
+    await list.getByText(expected[20]!, { exact: true }).waitFor({ timeout: 20_000 });
+    assert.deepEqual(await names(), expected.slice(20), "page survives a reload");
+    await shot(page, "page-2-after-reload");
+
+    await list.getByRole("button", { name: "Họ và tên", exact: true }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Giảm dần" }).click();
+    await page.waitForURL((url) => !url.search.includes("page="));
+    assert.equal((await names())[0], expected.at(-1), "descending puts the last given name first");
+    await shot(page, "sorted-descending");
+
+    const search = page.getByLabel("Tìm theo tên hoặc MSSV");
+    await search.fill(seeded[6]!.studentId);
+    await page.waitForURL(new RegExp(`q=${seeded[6]!.studentId}`));
+    assert.deepEqual(await names(), [seeded[6]!.name], "search by MSSV finds one member");
+
+    const target = seeded[6]!;
+    const renamed = `${target.name} Mới`;
+    const movedId = `${target.studentId}X`;
+    const stored = () => table<{ studentId: string; name: string }>("members");
+    const marks = (prefix: string) =>
+      table<{ studentId: string }>("attendance").filter((r) => r.studentId.startsWith(prefix));
+    const openMenu = (name: string) =>
+      page.getByRole("button", { name: `Thao tác cho ${name}` }).click();
+
+    await openMenu(target.name);
+    await page.getByRole("menuitem", { name: "Đổi tên" }).click();
+    await list.getByRole("textbox", { name: "Họ và tên" }).fill(renamed);
+    await page.keyboard.press("Enter");
+    await page.getByText(`Đã lưu ${renamed}.`).waitFor({ timeout: 20_000 });
+    assert.ok(
+      stored().some((m) => m.name === renamed),
+      "inline rename reaches storage"
+    );
+
+    await openMenu(renamed);
+    await page.getByRole("menuitem", { name: "Đổi MSSV" }).click();
+    await list.getByRole("textbox", { name: "MSSV" }).fill(movedId);
+    await page.keyboard.press("Enter");
+    await search.fill(movedId);
+    await list.getByText(movedId, { exact: true }).waitFor({ timeout: 20_000 });
+    assert.ok(
+      stored().some((m) => m.studentId === movedId),
+      "inline MSSV change reaches storage"
+    );
+
+    await openMenu(renamed);
+    await page.getByRole("menuitem", { name: "Hôm nay" }).click();
+    await page.getByRole("menuitemradio", { name: "Có mặt" }).click();
+    await page.getByText("Đã điểm danh có mặt cho 1 thành viên.").waitFor({ timeout: 20_000 });
+    assert.equal(marks(movedId).length, 1, "the row menu marks today");
+    await shot(page, "row-edited-inline");
+
+    await openMenu(renamed);
+    await page.getByRole("menuitem", { name: "Sửa thông tin" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: "Họ và tên" }).fill(target.name);
+    await dialog.getByRole("textbox", { name: "MSSV" }).fill(target.studentId);
+    await dialog.getByRole("checkbox", { name: "Có mặt hôm nay" }).click();
+    await shot(page, "edit-dialog");
+    await dialog.getByRole("button", { name: "Lưu" }).click();
+    await page.getByText(`Đã lưu ${target.name}.`).waitFor({ timeout: 20_000 });
+    await dialog.waitFor({ state: "hidden" });
+    assert.ok(
+      stored().some((m) => m.studentId === target.studentId && m.name === target.name),
+      "the edit dialog restores name and MSSV"
+    );
+    assert.equal(marks(`MT${stamp}-`).length, 0, "the edit dialog un-marks today");
+    await search.fill(`MT${stamp}`);
+
+    await page.getByRole("button", { name: /^Có mặt/ }).click();
+    await page.getByText("Không tìm thấy ai").waitFor();
+    await shot(page, "present-filter-empty");
+    await page.getByRole("button", { name: /^Chưa đến/ }).click();
+    await page.waitForURL(/today=absent/);
+    assert.equal((await names()).length, 20, "everyone is absent, first page full");
+
+    await page.getByRole("button", { name: /^Tất cả/ }).click();
+    await page.waitForURL((url) => !url.search.includes("today="));
+
+    const widths = () =>
+      Promise.all(
+        ["MSSV", "Hôm nay", "Ngày đăng ký"].map(async (name) =>
+          Math.round(
+            (await list.getByRole("columnheader").filter({ hasText: name }).boundingBox())!.width
+          )
+        )
+      );
+    const before = await widths();
+    assert.equal(
+      new Set(before).size,
+      1,
+      `MSSV, Hôm nay and Ngày đăng ký share one width: ${before}`
+    );
+
+    const rightEdge = async (l: typeof list) => {
+      const box = (await l.boundingBox())!;
+      return Math.round(box.x + box.width);
+    };
+    const firstRow = list.locator("tbody tr").first();
+    const menuCell = firstRow.locator("td").last();
+    const checkCell = firstRow.locator("td").first();
+    for (const [label, l] of [
+      ["menu", menuCell],
+      ["checkbox", checkCell],
+    ] as const) {
+      const box = (await l.boundingBox())!;
+      assert.ok(
+        Math.abs(box.width - box.height) <= 1,
+        `${label} cell is square: ${box.width}x${box.height}`
+      );
+    }
+    const borders = await firstRow.evaluate((tr) => {
+      const cells = [...tr.children].map((c) => getComputedStyle(c));
+      return [
+        cells[0]!.borderRightWidth,
+        cells[1]!.borderLeftWidth,
+        cells.at(-1)!.borderLeftWidth,
+        cells.at(-2)!.borderRightWidth,
+      ];
+    });
+    assert.deepEqual(
+      borders,
+      ["0px", "0px", "0px", "0px"],
+      "the pinned columns share no border with their neighbours"
+    );
+    const shadows = await firstRow.evaluate((tr) =>
+      [tr.firstElementChild!, tr.lastElementChild!].map((c) => getComputedStyle(c).boxShadow)
+    );
+    assert.ok(
+      shadows.every((sh) => sh.includes("1px 0px 0px 0px") || sh.includes("-1px 0px 0px 0px")),
+      `each pinned column draws one 1px divider: ${shadows}`
+    );
+    const searchEnd = await rightEdge(search);
+    const nameEnd = await rightEdge(firstRow.locator("td").nth(1));
+    assert.ok(
+      Math.abs(searchEnd - nameEnd) <= 1,
+      `name column ends at the search box: ${nameEnd} vs ${searchEnd}`
+    );
+
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 640, height: viewport.height });
+    const scroller = list.locator("xpath=..");
+    await scroller.evaluate((el) => (el.scrollLeft = 0));
+    assert.ok(
+      await scroller.evaluate((el) => el.scrollWidth > el.clientWidth),
+      "the table scrolls at 640px"
+    );
+    await scroller.evaluate((el) => (el.scrollLeft = el.scrollWidth / 2));
+    assert.ok(
+      Math.abs((await rightEdge(scroller)) - (await rightEdge(menuCell))) <= 1,
+      "the menu column stays at the right edge while the table scrolls"
+    );
+    assert.ok(
+      Math.abs((await scroller.boundingBox())!.x - (await checkCell.boundingBox())!.x) <= 1,
+      "the checkbox column stays at the left edge while the table scrolls"
+    );
+    await shot(page, "pinned-menu-scrolled");
+    await scroller.evaluate((el) => (el.scrollLeft = 0));
+    await page.setViewportSize(viewport);
+
+    await list.getByRole("checkbox", { name: "Chọn tất cả người đang hiển thị" }).click();
+    await page.getByText("Đã chọn 20").waitFor();
+    await shot(page, "page-selected");
+    await page.getByRole("button", { name: "Điểm danh có mặt" }).click();
+    await page.getByText("Đã điểm danh có mặt cho 20 thành viên.").waitFor({ timeout: 20_000 });
+    assert.equal(marks(`MT${stamp}-`).length, 20, "the action bar marks the selection present");
+    await list.getByText("Có mặt", { exact: false }).first().waitFor();
+    assert.deepEqual(await widths(), before, "column widths hold once members are checked in");
+    await shot(page, "checked-in-widths");
+    await list.getByRole("checkbox", { name: "Chọn tất cả người đang hiển thị" }).click();
+    await page.getByRole("button", { name: "Chuyển về chưa đến" }).click();
+    await page.getByText("Đã chuyển 20 thành viên về chưa đến.").waitFor({ timeout: 20_000 });
+    assert.equal(marks(`MT${stamp}-`).length, 0, "the action bar un-marks the selection");
+    await list.getByRole("checkbox", { name: "Chọn tất cả người đang hiển thị" }).click();
+    await page.getByRole("button", { name: "Xóa đã chọn (20)" }).click();
+    const confirm = page.getByRole("alertdialog");
+    await confirm.getByRole("button", { name: "Hủy" }).click();
+    await page.getByText("Đã chọn 20").waitFor();
+    await page.getByRole("button", { name: "Xóa đã chọn (20)" }).click();
+    await confirm.getByRole("button", { name: "Xóa", exact: true }).click();
+    await page.getByText("Đã xóa 20 Face ID.").waitFor({ timeout: 20_000 });
+    await page.waitForFunction(() => document.querySelectorAll("tbody tr").length === 5);
+    await shot(page, "after-delete");
+
+    const left = table<{ studentId: string }>("members").filter((m) =>
+      m.studentId.startsWith(`MT${stamp}-`)
+    );
+    assert.deepEqual(
+      left.map((m) => m.studentId).toSorted(),
+      seeded
+        .filter((m) => expected.slice(0, 5).includes(m.name))
+        .map((m) => m.studentId)
+        .toSorted(),
+      "only the 5 unselected members remain in storage"
+    );
+
+    const pull = page.getByRole("button", { name: "Lấy từ Sheet" });
+    assert.equal(await pull.count(), 0, "pull is hidden without a connected Sheet");
+    const sheetFile = join(SCRATCH, "tmp", "sheet.jsonl");
+    writeFileSync(
+      sheetFile,
+      JSON.stringify({ spreadsheetId: "verify", tab: "Sheet1", version: 1, updatedBy: "verify" })
+    );
+    convex(["import", "--table", "sheetSettings", "--replace", "-y", sheetFile]);
+    try {
+      await pull.click();
+      await page
+        .getByText("Máy chủ chưa cấu hình Google Service Account.")
+        .waitFor({ timeout: 20_000 });
+      await shot(page, "pull-without-service-account");
+    } finally {
+      writeFileSync(sheetFile, "");
+      convex(["import", "--table", "sheetSettings", "--replace", "-y", sheetFile]);
+    }
+    return { steps, remaining: left.length };
+  } finally {
+    await browser.close();
+  }
+}
+
 const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = {
+  "members-table": driveMembersTable,
   parity: driveParity,
   auth: driveAuth,
   face: driveFace,

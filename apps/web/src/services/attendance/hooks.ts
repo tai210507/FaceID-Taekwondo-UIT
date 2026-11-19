@@ -21,4 +21,7 @@ export function useArrivalTimes() {
 
 export const useMarkAttendance = () => useMutation(api.attendance.mutations.mark);
 
+/** Removes today's mark for members, and its 1 from the Google Sheet. */
+export const useUnmarkAttendance = () => useMutation(api.attendance.mutations.unmark);
+
 export const useRetrySheet = () => useMutation(api.attendance.mutations.retrySheet);

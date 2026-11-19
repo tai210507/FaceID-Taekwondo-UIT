@@ -1,64 +1,88 @@
-import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
-import { Search, Trash2 } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { PageHeader } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { Segmented } from "@/components/segmented";
-import { SkeletonRows } from "@/components/skeleton-rows";
 import { DeleteMembersDialog } from "@/features/members/components/delete-members-dialog";
-import { MemberTable, MemberTableEmpty } from "@/features/members/components/member-table";
+import {
+  getMemberRowId,
+  MEMBER_TABLE_DEFAULT_SORT,
+  MemberTable,
+  MemberTableEmpty,
+  memberTableColumns,
+  type MemberRow,
+} from "@/features/members/components/member-table";
+import { MemberEditDialog } from "@/features/members/components/member-edit-dialog";
+import {
+  MemberTableContext,
+  type MemberTableContextValue,
+} from "@/features/members/context/member-table-context";
+import { MembersActionBar } from "@/features/members/components/members-action-bar";
+import { PullSheetButton } from "@/features/members/components/pull-sheet-button";
 import { RegisterButton } from "@/features/members/components/register-button";
-import { fold } from "@/lib/fold";
+import type { MembersSearch } from "@/features/members/lib/members-search";
+import { useDataTable } from "@/lib/data-table/use-data-table";
 import { T } from "@/lib/i18n";
 import { useArrivalTimes } from "@/services/attendance/hooks";
 import { useMembers } from "@/services/members/hooks";
 import { useStaff } from "@/services/staff/hooks";
 
-type Show = "all" | "present" | "absent";
-
-/** The members page: search, today's filter, the table, and the manager's register and delete actions. */
+/** The members page: search, today's filter, the table, and the manager's edits, check-ins and deletes. */
 export function MembersView({
   search,
-  onSearchChange: setSearch,
+  onSearchChange,
 }: {
-  search: string;
-  onSearchChange: (q: string) => void;
+  search: MembersSearch;
+  onSearchChange: (patch: MembersSearch) => void;
 }) {
   const isManager = useStaff().role === "manager";
   const t = useTranslations("general");
   const members = useMembers();
   const presentAt = useArrivalTimes();
-  const [show, setShow] = useState<Show>("all");
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState<MemberTableContextValue["editing"]>(null);
+  // Dialogs keep their member while they close, so the exit animation shows what it closed on.
+  const [editDialog, setEditDialog] = useState<{ open: boolean; member: MemberRow | null }>({
+    open: false,
+    member: null,
+  });
+  const [deleting, setDeleting] = useState<{ open: boolean; studentIds: ReadonlySet<string> }>({
+    open: false,
+    studentIds: new Set(),
+  });
+  const context: MemberTableContextValue = {
+    editing,
+    setEditing,
+    openEdit: (member) => setEditDialog({ open: true, member }),
+    openDelete: (studentIds) => setDeleting({ open: true, studentIds: new Set(studentIds) }),
+  };
 
-  const visible = useMemo(() => {
-    const q = fold(search.trim());
-    return (
-      members?.filter(
-        (m) =>
-          (show === "all" || presentAt.has(m.studentId) === (show === "present")) &&
-          (!q || fold(m.name).includes(q) || m.studentId.toLowerCase().includes(q))
-      ) ?? []
-    );
-  }, [members, search, show, presentAt]);
-  const presentCount = members?.filter((m) => presentAt.has(m.studentId)).length;
-
-  const select = (studentIds: string[], on: boolean) =>
-    setSelected((current) => {
-      const next = new Set(current);
-      for (const id of studentIds) {
-        if (on) next.add(id);
-        else next.delete(id);
-      }
-      return next;
-    });
+  const rows = useMemo(
+    () => members?.map((m) => ({ ...m, arrivedAt: presentAt.get(m.studentId) })) ?? [],
+    [members, presentAt]
+  );
+  const columns = useMemo(() => memberTableColumns(isManager), [isManager]);
+  const q = search.q?.trim() ?? "";
+  const table = useDataTable({
+    data: rows,
+    columns,
+    getRowId: getMemberRowId,
+    columnFilters: [
+      ...(q ? [{ id: "name", value: q }] : []),
+      ...(search.today ? [{ id: "today", value: search.today }] : []),
+    ],
+    defaultSort: MEMBER_TABLE_DEFAULT_SORT,
+    search,
+    onSearchChange,
+  });
+  const presentCount = rows.filter((m) => m.arrivedAt !== undefined).length;
 
   let body: ReactNode;
-  if (members === undefined) body = <SkeletonRows className="p-3" />;
+  if (members === undefined) body = <DataTableSkeleton columnCount={columns.length} />;
   else if (members.length === 0) {
     body = (
       <MemberTableEmpty
@@ -68,26 +92,28 @@ export function MembersView({
         }
       />
     );
-  } else if (visible.length === 0) {
-    body = (
-      <MemberTableEmpty
-        title={<T k="members_page.none_found" />}
-        description={
-          search.trim() ? (
-            <T k="members_page.no_match" values={{ q: search.trim() }} />
-          ) : (
-            <T k={show === "present" ? "members_page.none_today" : "members_page.everyone_today"} />
-          )
-        }
-      />
-    );
   } else {
     body = (
       <MemberTable
-        members={visible}
-        presentAt={presentAt}
-        selected={isManager ? selected : undefined}
-        onSelect={select}
+        table={table}
+        empty={
+          <MemberTableEmpty
+            title={<T k="members_page.none_found" />}
+            description={
+              q ? (
+                <T k="members_page.no_match" values={{ q }} />
+              ) : (
+                <T
+                  k={
+                    search.today === "present"
+                      ? "members_page.none_today"
+                      : "members_page.everyone_today"
+                  }
+                />
+              )
+            }
+          />
+        }
       />
     );
   }
@@ -100,62 +126,64 @@ export function MembersView({
           members && <T k="members_page.registered_count" values={{ n: members.length }} />
         }
       >
-        <RegisterButton />
+        <div className="flex flex-wrap gap-2">
+          <PullSheetButton />
+          <RegisterButton />
+        </div>
       </PageHeader>
 
       <Panel>
-        <div className="flex flex-wrap items-center gap-3 border-b p-3">
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="search"
-              aria-label={t("members_page.search_placeholder")}
-              placeholder={t("members_page.search_placeholder")}
-              className="pl-8"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <Segmented
-            label={t("members_page.filter_today")}
-            options={[
-              { id: "all", label: <T k="members_page.all" />, count: members?.length },
-              { id: "present", label: <T k="present" />, count: presentCount },
-              {
-                id: "absent",
-                label: <T k="absent" />,
-                count:
-                  members && presentCount !== undefined ? members.length - presentCount : undefined,
-              },
-            ]}
-            value={show}
-            onChange={setShow}
-          />
-          {isManager && selected.size > 0 && (
-            <div className="flex items-center gap-2 sm:ml-auto">
-              <span className="text-xs text-muted-foreground tabular-nums">
-                <T k="members_page.selected_count" values={{ n: selected.size }} />
-              </span>
-              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-                <T k="members_page.clear_selection" />
-              </Button>
-              <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}>
-                <Trash2 />
-                <T k="members_page.delete_selected" values={{ n: selected.size }} />
-              </Button>
+        <MemberTableContext value={context}>
+          <DataTableToolbar table={table} className="border-b p-3">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                aria-label={t("members_page.search_placeholder")}
+                placeholder={t("members_page.search_placeholder")}
+                className="pl-8"
+                value={search.q ?? ""}
+                onChange={(e) =>
+                  onSearchChange({ q: e.target.value || undefined, page: undefined })
+                }
+              />
             </div>
-          )}
-        </div>
-        {body}
+            <Segmented
+              label={t("members_page.filter_today")}
+              options={[
+                { id: "all", label: <T k="members_page.all" />, count: members?.length },
+                { id: "present", label: <T k="present" />, count: members && presentCount },
+                {
+                  id: "absent",
+                  label: <T k="absent" />,
+                  count: members && members.length - presentCount,
+                },
+              ]}
+              value={search.today ?? "all"}
+              onChange={(id) =>
+                onSearchChange({ today: id === "all" ? undefined : id, page: undefined })
+              }
+            />
+          </DataTableToolbar>
+          {body}
+        </MemberTableContext>
       </Panel>
 
       {isManager && (
-        <DeleteMembersDialog
-          open={confirming}
-          onOpenChange={setConfirming}
-          studentIds={selected}
-          onDeleted={() => setSelected(new Set())}
-        />
+        <>
+          <MembersActionBar table={table} onDelete={context.openDelete} />
+          <MemberEditDialog
+            member={editDialog.member}
+            open={editDialog.open}
+            onOpenChange={(open) => setEditDialog((d) => ({ ...d, open }))}
+          />
+          <DeleteMembersDialog
+            open={deleting.open}
+            onOpenChange={(open) => setDeleting((d) => ({ ...d, open }))}
+            studentIds={deleting.studentIds}
+            onDeleted={() => table.resetRowSelection()}
+          />
+        </>
       )}
     </div>
   );

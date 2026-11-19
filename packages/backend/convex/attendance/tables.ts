@@ -12,5 +12,7 @@ export const attendanceTables = {
     markedBy: v.string(),
     markedAt: v.number(),
     sheet: sheetStatus,
-  }).index("by_date_student", ["date", "studentId"]),
+  })
+    .index("by_date_student", ["date", "studentId"])
+    .index("by_student", ["studentId"]),
 };

@@ -31,7 +31,7 @@ function fakeGoogle() {
     [],
     [],
     [],
-    ["Họ tên", "MSSV", "20/10/2026"],
+    ["Họ và tên", "MSSV", "20/10/2026"],
     ["Nguyễn Văn An", "22520001", "1"],
     ["Trần Thị Bình", "22520002"],
     ["Chỉ Có Tên", ""],

@@ -38,3 +38,19 @@ export const registerDetailsSchema = (existingIds: ReadonlySet<string>) =>
 export type RegisterSource = z.infer<typeof RegisterSourceSchema>;
 
 export type RegisterDetails = z.input<ReturnType<typeof registerDetailsSchema>>;
+
+/** A member's editable details, as the edit dialog and the inline cells submit them. The server parses them again. */
+export const MemberEditSchema = z.object({
+  studentId: z
+    .string()
+    .trim()
+    .refine((id) => STUDENT_ID.test(id), "errors.member.invalid_student_id"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "errors.member.name_required")
+    .max(NAME_MAX, "errors.member.name_required"),
+  present: z.boolean(),
+});
+
+export type MemberEdit = z.input<typeof MemberEditSchema>;

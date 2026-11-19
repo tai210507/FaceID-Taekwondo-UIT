@@ -11,8 +11,15 @@ import {
 } from "../_generated/server";
 import { sheetHeaderDate } from "../shared/clubDate";
 import { describe, RetryableError, RuleError } from "../shared/errors";
-import { attendanceCell, columnName, personRow } from "./domain/grid";
-import { ensureDateColumn, openTab, readCell, sheetLayout, writeCells } from "./google/tab";
+import { attendanceCell, columnName, dateColumn, personRow, rowsWithId } from "./domain/grid";
+import {
+  ensureDateColumn,
+  openTab,
+  readAttendanceGrid,
+  readCell,
+  sheetLayout,
+  writeCells,
+} from "./google/tab";
 import { withSheetLock } from "./lease";
 import { configuredSheet } from "./queries";
 import { sheetStatus } from "./tables";
@@ -53,6 +60,13 @@ export async function retryFailed(ctx: MutationCtx, id: Id<"attendance">) {
   await enqueue(ctx, id);
 }
 
+/**
+ * Queues clearing a member's 1 for a club day, after a manager un-marked them. The pool runs one job at a time
+ * in order, so a write already queued for that mark finishes first and the clear removes its 1.
+ */
+export const enqueueClear = (ctx: MutationCtx, mark: { date: string; studentId: string }) =>
+  pool.enqueueAction(ctx, internal.sheets.sync.clearAttendance, mark);
+
 export const row = internalQuery({
   args: { id: v.id("attendance") },
   handler: (ctx, { id }) => ctx.db.get(id),
@@ -60,7 +74,10 @@ export const row = internalQuery({
 
 export const setStatus = internalMutation({
   args: { id: v.id("attendance"), sheet: sheetStatus },
-  handler: (ctx, { id, sheet }) => ctx.db.patch(id, { sheet }),
+  handler: async (ctx, { id, sheet }) => {
+    // A manager may have un-marked the row while its write ran; the queued clear undoes that write.
+    if (await ctx.db.get(id)) await ctx.db.patch(id, { sheet });
+  },
 });
 
 export const writeAttendance = internalAction({
@@ -74,9 +91,13 @@ export const writeAttendance = internalAction({
       const header = sheetHeaderDate(row.date);
 
       const outcome = await withSheetLock(ctx, async () => {
+        // A manager may have changed this member's ID while the write waited for the lease.
+        const current = await ctx.runQuery(internal.sheets.sync.row, { id });
+        if (!current || current.sheet.status !== "pending") return null;
+
         const t = await openTab(settings.spreadsheetId, settings.tab);
         const { column, grid } = await ensureDateColumn(t, l, header);
-        const address = `${columnName(column)}${personRow(grid, l, row.studentId)}`;
+        const address = `${columnName(column)}${personRow(grid, l, current.studentId)}`;
         const { result } = attendanceCell(await readCell(t, address), address);
 
         if (result === "new") await writeCells(t, [{ address, value: 1 }]);
@@ -87,7 +108,7 @@ export const writeAttendance = internalAction({
         };
       });
 
-      await ctx.runMutation(internal.sheets.sync.setStatus, { id, sheet: outcome });
+      if (outcome) await ctx.runMutation(internal.sheets.sync.setStatus, { id, sheet: outcome });
     } catch (error) {
       if (error instanceof RuleError) {
         await ctx.runMutation(internal.sheets.sync.setStatus, {
@@ -108,6 +129,34 @@ export const writeAttendance = internalAction({
         });
       }
 
+      throw error;
+    }
+  },
+});
+
+/** Clears a club day's 1 for a member. Leaves anything else in the cell, and never touches the member's row. */
+export const clearAttendance = internalAction({
+  args: { date: v.string(), studentId: v.string() },
+  handler: async (ctx, { date, studentId }) => {
+    try {
+      const settings = await configuredSheet(ctx);
+      const l = sheetLayout();
+
+      await withSheetLock(ctx, async () => {
+        const t = await openTab(settings.spreadsheetId, settings.tab);
+        const grid = await readAttendanceGrid(t, l);
+        const day = dateColumn(grid, l, sheetHeaderDate(date));
+        const rows = rowsWithId(grid, l, studentId);
+        if (!day.exists || rows.length !== 1) return;
+
+        const address = `${columnName(day.column)}${rows[0]}`;
+        if ((await readCell(t, address)).trim() !== "1") return;
+
+        await writeCells(t, [{ address, value: "" }]);
+      });
+    } catch (error) {
+      // A Sheet rule (no Sheet, no date column) means there is no 1 of ours to clear.
+      if (error instanceof RuleError) return;
       throw error;
     }
   },

@@ -4,7 +4,7 @@ import { mutation } from "../_generated/server";
 import { memberByStudentId } from "../members/mutations";
 import { clubDate } from "../shared/clubDate";
 import { userError } from "../shared/errors";
-import { enqueue, PENDING, retryFailed } from "../sheets/sync";
+import { enqueue, enqueueClear, PENDING, retryFailed } from "../sheets/sync";
 import { requireStaff } from "../staff/access";
 
 /**
@@ -46,6 +46,28 @@ export const mark = mutation({
     await enqueue(ctx, id);
 
     return { id, created: true };
+  },
+});
+
+/** Removes today's mark for each member, and its 1 from the Sheet. A member with no mark today is skipped. */
+export const unmark = mutation({
+  args: { studentIds: v.array(v.string()) },
+  handler: async (ctx, { studentIds }) => {
+    await requireStaff(ctx, "manager");
+    const date = clubDate();
+
+    for (const studentId of studentIds) {
+      const mark = await ctx.db
+        .query("attendance")
+        .withIndex("by_date_student", (q) => q.eq("date", date).eq("studentId", studentId))
+        .unique();
+      if (!mark) continue;
+
+      await ctx.db.delete(mark._id);
+
+      // A failed write never put a 1 in the Sheet, so there is nothing to clear.
+      if (mark.sheet.status !== "failed") await enqueueClear(ctx, { date, studentId });
+    }
   },
 });
 

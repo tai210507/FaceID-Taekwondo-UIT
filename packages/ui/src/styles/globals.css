@@ -170,3 +170,14 @@
 @utility outline-shadow {
   @apply shadow-[inset_0_1px_0_0_rgba(0,0,0,0.1)] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.15)];
 }
+
+@utility smooth-hover {
+  @apply transition-none ease-out not-[&:hover]:transition-colors not-[&:hover]:duration-150 hover:transition-none;
+}
+
+/* Toasts rise above the floating action bar only while it is open. Sonner sets the offset inline, hence !important. */
+@media (min-width: 601px) {
+  body:has([data-slot="action-bar"]) [data-sonner-toaster][data-y-position="bottom"] {
+    --offset-bottom: 72px !important;
+  }
+}
