@@ -1,4 +1,7 @@
-import { query } from "../_generated/server";
+import { v } from "convex/values";
+
+import { internalQuery, query } from "../_generated/server";
+import { checkEdit } from "./mutations";
 import { requireStaff } from "../staff/access";
 
 export const list = query({
@@ -23,4 +26,9 @@ export const enrolled = query({
 
     return members.map(({ studentId, name, embeddings }) => ({ studentId, name, embeddings }));
   },
+});
+
+export const editable = internalQuery({
+  args: { studentId: v.string(), next: v.object({ studentId: v.string(), name: v.string() }) },
+  handler: (ctx, { studentId, next }) => checkEdit(ctx, studentId, next),
 });

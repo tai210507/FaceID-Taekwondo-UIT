@@ -16,6 +16,7 @@ import type * as auth_betterAuth from "../auth/betterAuth.js";
 import type * as healthCheck from "../healthCheck.js";
 import type * as http from "../http.js";
 import type * as members from "../members.js";
+import type * as members_actions from "../members/actions.js";
 import type * as members_domain_enrollment from "../members/domain/enrollment.js";
 import type * as members_mutations from "../members/mutations.js";
 import type * as members_queries from "../members/queries.js";
@@ -53,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   healthCheck: typeof healthCheck;
   http: typeof http;
   members: typeof members;
+  "members/actions": typeof members_actions;
   "members/domain/enrollment": typeof members_domain_enrollment;
   "members/mutations": typeof members_mutations;
   "members/queries": typeof members_queries;

@@ -1,15 +1,80 @@
 import { v } from "convex/values";
 
-import { mutation, type QueryCtx } from "../_generated/server";
+import { internalMutation, mutation, type QueryCtx } from "../_generated/server";
 import { userError } from "../shared/errors";
 import { requireStaff } from "../staff/access";
-import { parseEnrollment, type Enrollment } from "./domain/enrollment";
+import { parseEnrollment, type Enrollment, type MemberDetails } from "./domain/enrollment";
 
 export const memberByStudentId = (ctx: QueryCtx, studentId: string) =>
   ctx.db
     .query("members")
     .withIndex("by_student", (q) => q.eq("studentId", studentId))
     .unique();
+
+/** Rejects an edit of a member who is gone, or a new student ID another member already has. */
+export async function checkEdit(ctx: QueryCtx, studentId: string, next: MemberDetails) {
+  if (!(await memberByStudentId(ctx, studentId))) throw userError("errors.member.not_found");
+
+  if (next.studentId !== studentId && (await memberByStudentId(ctx, next.studentId))) {
+    throw userError("errors.member.id_taken", { studentId: next.studentId });
+  }
+}
+
+/** Applies a checked edit to the member and to every mark they have, so marks keep finding their Sheet row. */
+export const applyEdit = internalMutation({
+  args: {
+    studentId: v.string(),
+    next: v.object({ studentId: v.string(), name: v.string() }),
+    updatedBy: v.string(),
+  },
+  handler: async (ctx, { studentId, next, updatedBy }) => {
+    await checkEdit(ctx, studentId, next);
+
+    const member = (await memberByStudentId(ctx, studentId))!;
+    await ctx.db.patch(member._id, { ...next, updatedBy });
+
+    const marks = await ctx.db
+      .query("attendance")
+      .withIndex("by_student", (q) => q.eq("studentId", studentId))
+      .collect();
+    for (const mark of marks) await ctx.db.patch(mark._id, next);
+  },
+});
+
+/**
+ * Copies Sheet names onto members with the same student ID, and onto their marks. Never changes a student ID.
+ * Returns how many members were renamed and how many the Sheet does not list.
+ */
+export const applyPull = internalMutation({
+  args: {
+    people: v.array(v.object({ studentId: v.string(), name: v.string() })),
+    updatedBy: v.string(),
+  },
+  handler: async (ctx, { people, updatedBy }) => {
+    const sheetNames = new Map(people.map((p) => [p.studentId, p.name]));
+    let renamed = 0;
+    let missing = 0;
+
+    for (const member of await ctx.db.query("members").collect()) {
+      const name = sheetNames.get(member.studentId);
+      if (name === undefined) {
+        missing++;
+        continue;
+      }
+      if (name === member.name) continue;
+
+      renamed++;
+      await ctx.db.patch(member._id, { name, updatedBy });
+      const marks = await ctx.db
+        .query("attendance")
+        .withIndex("by_student", (q) => q.eq("studentId", member.studentId))
+        .collect();
+      for (const mark of marks) await ctx.db.patch(mark._id, { name });
+    }
+
+    return { renamed, missing };
+  },
+});
 
 export const register = mutation({
   args: {
@@ -32,6 +97,7 @@ export const register = mutation({
   },
 });
 
+/** Deletes Face IDs from the app only. The Sheet is never touched: its rows are the club's record. */
 export const remove = mutation({
   args: { studentIds: v.array(v.string()) },
   handler: async (ctx, { studentIds }) => {

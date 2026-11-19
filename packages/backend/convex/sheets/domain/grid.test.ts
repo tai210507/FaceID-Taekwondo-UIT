@@ -30,7 +30,7 @@ const grid = [
   [],
   [],
   [],
-  ["Họ tên", "MSSV", "20/10/2026", "23/10/2026", ""],
+  ["Họ và tên", "MSSV", "20/10/2026", "23/10/2026", ""],
   ["Nguyễn Văn An", "22520001", "1", ""],
   ["Trần Thị Bình", "22520002", "", "1"],
 ];
@@ -75,7 +75,7 @@ describe("date headers", () => {
   });
 
   test("refuses to guess when the header row has no dates", () => {
-    const blank = [[], [], [], [], ["Họ tên", "MSSV", "Ghi chú"]];
+    const blank = [[], [], [], [], ["Họ và tên", "MSSV", "Ghi chú"]];
     expect(ruleOf(() => dateColumn(blank, layout, "27/10/2026"))).toEqual({
       key: "errors.sheet.no_date_column",
       values: { row: 5, column: "C" },
