@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import BrandMark from "@/components/brand";
-import { useAppForm } from "@/components/form";
+import { useAppForm } from "@/components/form/hooks";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SignInClock } from "@/features/auth/components/sign-in-clock";

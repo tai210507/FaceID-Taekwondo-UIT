@@ -3,7 +3,8 @@ import { FieldGroup, FieldSet } from "@workspace/ui/components/field";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
-import { withForm, type ComboboxData } from "@/components/form";
+import type { ComboboxData } from "@/components/form/form-combobox";
+import { withForm } from "@/components/form/hooks";
 import { errorMessage } from "@/lib/errors";
 import { T } from "@/lib/i18n";
 import { type SheetPerson, useSheetPeople } from "@/services/sheets/hooks";
