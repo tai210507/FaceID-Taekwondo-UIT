@@ -1,52 +1,49 @@
-import { useForm } from "@tanstack/react-form";
 import { Navigate, useNavigate } from "@tanstack/react-router";
+import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import { Input } from "@workspace/ui/components/input";
-import { Label } from "@workspace/ui/components/label";
-import { PasswordInput } from "@workspace/ui/components/password-input";
 import { cn } from "@workspace/ui/lib/utils";
-import { LoaderIcon } from "lucide-react";
-import type { ChangeEvent, ReactNode } from "react";
-import { toast } from "sonner";
+import { CircleAlertIcon, LoaderIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
-import z from "zod";
 
 import BrandMark from "@/components/brand";
+import { useAppForm } from "@/components/form";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SignInClock } from "@/features/auth/components/sign-in-clock";
 import { SignInLockOn } from "@/features/auth/components/sign-in-lock-on";
+import { LoginSchema, type LoginValues } from "@/features/auth/lib/validations";
 import { ServerText } from "@/lib/errors";
 import { T } from "@/lib/i18n";
 import { signInWithUsername, useConvexAuth } from "@/services/auth/hooks";
 
-const schema = z.object({
-  username: z.string().trim().min(1, "login.username_required"),
-  password: z.string().min(1, "login.password_required"),
-});
-
 /** The column every row shares, so its side borders run as two unbroken rails down the page. */
 const COLUMN = "mx-auto w-full max-w-lg border-x border-border/80";
+
+const INPUT = "h-9 text-sm md:text-sm";
 
 /** The sign-in screen. A signed-in visitor goes straight to the app. */
 export function SignInPage() {
   const { isAuthenticated } = useConvexAuth();
   const navigate = useNavigate();
   const t = useTranslations("general");
-  const form = useForm({
-    defaultValues: { username: "", password: "" },
-    validators: { onSubmit: schema },
+  const [error, setError] = useState<ReactNode>(null);
+  const form = useAppForm({
+    defaultValues: { username: "", password: "" } satisfies LoginValues,
+    validators: { onChange: LoginSchema },
     onSubmit: async ({ value }) => {
+      setError(null);
       const { error } = await signInWithUsername(value);
-      if (error) {
-        toast.error(
-          error.status === 401 ? (
-            <T k="login.wrong_credentials" />
-          ) : (
-            <ServerText message={error.message || error.statusText} />
-          )
-        );
-      } else navigate({ to: "/" });
+
+      if (!error) return navigate({ to: "/" });
+
+      setError(
+        error.status === 401 ? (
+          <T k="login.wrong_credentials" />
+        ) : (
+          <ServerText message={error.message || error.statusText} />
+        )
+      );
     },
   });
 
@@ -92,39 +89,38 @@ export function SignInPage() {
               form.handleSubmit();
             }}
           >
-            <form.Field name="username">
+            <form.AppField name="username">
               {(field) => (
-                <SignInField
-                  id="username"
+                <field.Input
                   label={<T k="username" />}
-                  errors={field.state.meta.errors}
-                >
-                  <Input
-                    {...inputProps(field)}
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    autoFocus
-                  />
-                </SignInField>
+                  className={INPUT}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoFocus
+                />
               )}
-            </form.Field>
-            <form.Field name="password">
+            </form.AppField>
+            <form.AppField name="password">
               {(field) => (
-                <SignInField
-                  id="password"
+                <field.PasswordInput
                   label={<T k="password" />}
-                  errors={field.state.meta.errors}
-                >
-                  <PasswordInput
-                    {...inputProps(field)}
-                    autoComplete="current-password"
-                    showLabel={t("login.show_password")}
-                    hideLabel={t("login.hide_password")}
-                  />
-                </SignInField>
+                  className={INPUT}
+                  autoComplete="current-password"
+                  showLabel={t("login.show_password")}
+                  hideLabel={t("login.hide_password")}
+                />
               )}
-            </form.Field>
+            </form.AppField>
+            {error && (
+              <Alert variant="destructive" className="bg-destructive/10 border-destructive">
+                <CircleAlertIcon />
+                <AlertTitle>
+                  <T k="login.error_title" />
+                </AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
             <form.Subscribe selector={(s) => s.isSubmitting}>
               {(submitting) => (
                 <div data-lock-on className="mt-6">
@@ -154,54 +150,6 @@ export function SignInPage() {
         <SignInClock />
       </footer>
     </main>
-  );
-}
-
-type FieldApi = {
-  name: string;
-  state: { value: string; meta: { errors: unknown[] } };
-  handleBlur: () => void;
-  handleChange: (value: string) => void;
-};
-
-/** The props every login input takes from its form field. */
-const inputProps = (field: FieldApi) => ({
-  id: field.name,
-  name: field.name,
-  "aria-invalid": field.state.meta.errors.length > 0 || undefined,
-  className: "h-9 text-sm md:text-sm",
-  value: field.state.value,
-  onBlur: field.handleBlur,
-  onChange: (e: ChangeEvent<HTMLInputElement>) => field.handleChange(e.target.value),
-});
-
-/** A labelled input and its validation messages, which are message keys from the schema. */
-function SignInField({
-  id,
-  label,
-  errors,
-  children,
-}: {
-  id: string;
-  label: ReactNode;
-  errors: ({ message: string } | undefined)[];
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id} className="text-[13px]">
-        {label}
-      </Label>
-      <div data-lock-on>{children}</div>
-      {errors.map(
-        (error) =>
-          error && (
-            <p key={error.message} className="text-[13px] text-destructive">
-              <ServerText message={error.message} />
-            </p>
-          )
-      )}
-    </div>
   );
 }
 

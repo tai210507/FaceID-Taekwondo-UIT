@@ -4,9 +4,9 @@ A manager registers a club member by entering the MSSV and full name, confirming
 
 ## Sub-features
 
-- `reg-form` blocks `Bắt đầu` until MSSV, name, and the consent checkbox `Người tập đồng ý cho CLB lưu mẫu khuôn mặt để điểm danh.` are filled.
+- `reg-form` blocks `Bắt đầu` until MSSV, name, and the consent checkbox `Thành viên đồng ý cho CLB lưu mẫu khuôn mặt để điểm danh.` are filled.
 - `reg-overwrite` shows `MSSV này đã có Face ID. Ghi đè bằng mẫu mới.` for an existing MSSV and requires it. Saving without it is refused with `MSSV này đã có Face ID.`
-- `reg-capture` walks five steps, `Bước n/5`: straight, left, right, up, down. Each names the pose (`Xoay nhẹ đầu sang trái, mắt vẫn nhìn camera.`) and captures on its own once the face holds that angle for 3 frames in a row. Angles are read from YuNet's landmarks: yaw is the nose's sideways offset from the eye midpoint in eye widths, pitch is the nose's height between the eyes and mouth. Face-on needs |yaw| < 0.2. Each turn is measured from the face-on sample: 0.12 of yaw, or 0.08 of pitch. The line under the pose says `Chưa tới. Tiếp tục xoay từ từ.` while turning, `Đúng rồi. Giữ yên...` while holding, or what to fix (`Tiến lại gần camera hơn một chút.`, ...). The ring's four arcs are the turns and its thin inner circle is face-on. Each stays muted until captured, then turns the primary color.
+- `reg-capture` walks five steps, `Bước n/5`: straight, left, right, up, down. Each names the pose (`Xoay nhẹ đầu sang trái, mắt vẫn nhìn camera.`) and captures on its own once the face holds that angle for 3 frames in a row. Angles are read from YuNet's landmarks: yaw is the nose's sideways offset from the eye midpoint in eye widths, pitch is the nose's height between the eyes and mouth. Face-on needs |yaw| < 0.2. Each turn is measured from the face-on sample: 0.2 of yaw, 0.045 of pitch up or 0.04 down. The line under the pose says `Chưa tới. Tiếp tục xoay từ từ.` while turning, `Đúng rồi. Giữ yên...` while holding, or what to fix (`Tiến lại gần camera hơn một chút.`, ...). The ring's four arcs are the turns and its thin inner circle is face-on. Each stays muted until captured, then turns the primary color.
 - `reg-save` stores 5 embeddings of 128 floats. The last frame blurs behind a drawn check and `Face ID của <name> đã được thiết lập.` A failed save draws a red cross instead, shows `Chưa lưu được Face ID.` with the reason, and offers `Quét lại` or `Sửa thông tin`. The server accepts 5 to 20 samples.
 - `reg-sheet-row` then plans the Google Sheet row. If the MSSV is missing, it offers `Thêm vào Sheet` (or `Bỏ qua`) for the row after the last used row. Without a configured Sheet it warns `Chưa kiểm tra được Google Sheet: ...` and moves on.
 - `reg-check-in` runs after the Sheet step. With `Điểm danh sau khi đăng ký Face ID` on (see [device-settings.md](./device-settings.md)) it marks the member for today and shows `Đã điểm danh hôm nay cho <name>.` With it off it asks `Điểm danh hôm nay cho <name>?` with `Điểm danh` and `Để sau`. `Xong` closes the dialog.
@@ -15,7 +15,7 @@ A manager registers a club member by entering the MSSV and full name, confirming
 
 ## How to get to it (user POV)
 
-- Sidebar `Người tập`, then the `Đăng ký Face ID` button (manager only).
+- Sidebar `Thành viên`, then the `Đăng ký Face ID` button (manager only).
 - Row checkboxes `Chọn <name>`, then `Xóa đã chọn (N)` (manager only).
 - The `Tìm theo tên hoặc MSSV` search box, or Ctrl+K and a member's name or MSSV (see [shell.md](./shell.md)).
 
@@ -28,17 +28,17 @@ Preconditions:
 - No other member is enrolled with person A's face. Use `--fresh`, or the margin rule will refuse to choose between two identical people.
 
 - **Run the journey.** Run `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive face`. Its first half covers registration.
-- **Form.** In dialog `Đăng ký Face ID`, fills `Mã người tập / MSSV` = `VERIFY-A` and `Họ và tên theo Google Sheet` = `Người Tập Kiểm Thử`, checks the consent checkbox, and checks `Ghi đè` when it is present. Screenshot `01`.
+- **Form.** In dialog `Đăng ký Face ID`, fills `Mã thành viên / MSSV` = `VERIFY-A` and `Họ và tên theo Google Sheet` = `Thành Viên Kiểm Thử`, checks the consent checkbox, and checks `Ghi đè` when it is present. Screenshot `01`.
 - **Scan.** Chooses `Bắt đầu` and waits for `Bước 2/5` to `Bước 5/5` as the clip turns. Screenshot `02` is step 2, with the inner face-on circle lit.
-- **Saved.** `Face ID của Người Tập Kiểm Thử đã được thiết lập.` shows over the check. Screenshot `03`. Chooses `Để sau`, then `Xong`, and waits for the dialog to close. Cell `VERIFY-A` (exact) is in table `Danh sách Face ID`. Screenshot `04`.
+- **Saved.** `Face ID của Thành Viên Kiểm Thử đã được thiết lập.` shows over the check. Screenshot `03`. Chooses `Để sau`, then `Xong`, and waits for the dialog to close. Cell `VERIFY-A` (exact) is in table `Danh sách Face ID`. Screenshot `04`.
 - **Side effect.** The `members` row for `VERIFY-A` holds 5 embeddings of 128 floats.
 
-The `face-auto` journey turns `Điểm danh sau khi đăng ký Face ID` on, requires it to survive a reload, registers `VERIFY-A` again, waits for `Đã điểm danh hôm nay cho Người Tập Kiểm Thử.` with no `Để sau` button, and requires exactly one `attendance` row for today. Run it on a `--fresh` launch to prove the row is its own.
+The `face-auto` journey turns `Điểm danh sau khi đăng ký Face ID` on, requires it to survive a reload, registers `VERIFY-A` again, waits for `Đã điểm danh hôm nay cho Thành Viên Kiểm Thử.` with no `Để sau` button, and requires exactly one `attendance` row for today. Run it on a `--fresh` launch to prove the row is its own.
 
 Search is not in the journey. Drive it after `face`, on the same instance. Delete is the journey's last step:
 
 - **Search.** Fill searchbox `Tìm theo tên hoặc MSSV` with `nguoi tap`. Cell `VERIFY-A` stays and the URL holds `?q=nguoi+tap`. Fill `zzz` and expect `Không tìm thấy ai`.
-- **Delete** (the last part of the `face` journey). Check `Chọn Người Tập Kiểm Thử`, choose `Xóa đã chọn (1)`, then button `Xóa` (exact) inside the `alertdialog`. The `alertdialog` closes, the toast `Đã xóa 1 Face ID.` appears, and `convex data members` no longer has `VERIFY-A`. Run delete last, since the attendance checks need the member.
+- **Delete** (the last part of the `face` journey). Check `Chọn Thành Viên Kiểm Thử`, choose `Xóa đã chọn (1)`, then button `Xóa` (exact) inside the `alertdialog`. The `alertdialog` closes, the toast `Đã xóa 1 Face ID.` appears, and `convex data members` no longer has `VERIFY-A`. Run delete last, since the attendance checks need the member.
 
 ## Gotchas
 

@@ -1,108 +1,150 @@
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import { Check } from "lucide-react";
-import type { ReactNode } from "react";
+import { Button } from "@workspace/ui/components/button";
+import { FieldGroup, FieldSet } from "@workspace/ui/components/field";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { withForm, type ComboboxData } from "@/components/form";
+import { errorMessage } from "@/lib/errors";
 import { T } from "@/lib/i18n";
+import { type SheetPerson, useSheetPeople } from "@/services/sheets/hooks";
 
-export type RegisterDetails = {
-  studentId: string;
-  name: string;
-  consent: boolean;
-  overwrite: boolean;
+import type { RegisterDetails, RegisterSource } from "../lib/validations";
+
+export const EMPTY_DETAILS: RegisterDetails = {
+  source: "sheet",
+  studentId: "",
+  name: "",
+  consent: false,
+  overwrite: false,
 };
 
-const INPUT =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+type SheetPeople = { list: SheetPerson[]; error?: ReactNode } | null;
 
 /** The member's details and consent, submitted to start the scan. */
-export function RegisterForm({
-  id,
-  details,
-  exists,
-  onChange,
-  onSubmit,
-}: {
-  id: string;
-  details: RegisterDetails;
-  /** The student ID already has a Face ID, so overwriting needs its own consent. */
-  exists: boolean;
-  onChange: (patch: Partial<RegisterDetails>) => void;
-  onSubmit: () => void;
-}) {
-  const t = useTranslations("general");
+export const RegisterForm = withForm({
+  defaultValues: EMPTY_DETAILS,
+  props: { id: "", existingIds: new Set<string>() as ReadonlySet<string> },
+  render: function RegisterFormFields({ form, id, existingIds }) {
+    const t = useTranslations("general");
+    const listPeople = useSheetPeople();
+    const [people, setPeople] = useState<SheetPeople>(null);
 
-  return (
-    <form
-      id={id}
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-    >
-      <Field className="space-y-2">
-        <FieldLabel className="text-sm font-medium">
-          <T k="register.member_code" />
-        </FieldLabel>
-        <Input
-          className={INPUT}
-          value={details.studentId}
-          onValueChange={(studentId) => onChange({ studentId })}
-          placeholder={t("register.example_id")}
-          required
-        />
-      </Field>
-      <Field className="space-y-2">
-        <FieldLabel className="text-sm font-medium">
-          <T k="register.full_name" />
-        </FieldLabel>
-        <Input
-          className={INPUT}
-          value={details.name}
-          onValueChange={(name) => onChange({ name })}
-          placeholder={t("register.name_placeholder")}
-          required
-        />
-      </Field>
-      {exists && (
-        <RegisterCheck
-          checked={details.overwrite}
-          onChange={(overwrite) => onChange({ overwrite })}
-        >
-          <T k="register.overwrite" />
-        </RegisterCheck>
-      )}
-      <RegisterCheck checked={details.consent} onChange={(consent) => onChange({ consent })}>
-        <T k="register.consent" />
-      </RegisterCheck>
-    </form>
-  );
-}
+    useEffect(() => {
+      let live = true;
+      listPeople().then(
+        (list) => {
+          if (!live) return;
+          setPeople({ list });
+        },
+        (error) => live && setPeople({ list: [], error: errorMessage(error) })
+      );
+      return () => {
+        live = false;
+      };
+    }, [listPeople]);
 
-function RegisterCheck({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  children: ReactNode;
-}) {
-  return (
-    <Field className="flex items-start gap-2">
-      <Checkbox
-        checked={checked}
-        onCheckedChange={(next) => onChange(next === true)}
-        className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-[4px] border border-input text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:border-primary data-checked:bg-primary"
+    const items: ComboboxData[] = (people?.list ?? []).map((p) => ({
+      value: p.studentId,
+      label: `${p.name} · ${p.studentId}`,
+    }));
+
+    // resetField, not setFieldValue: the swapped-in fields start untouched, so they show no errors yet.
+    const switchTo = (source: RegisterSource) => {
+      form.setFieldValue("source", source);
+      form.resetField("studentId");
+      form.resetField("name");
+      form.resetField("overwrite");
+    };
+
+    return (
+      <form
+        id={id}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void form.handleSubmit();
+        }}
       >
-        <CheckboxIndicator>
-          <Check className="size-3.5" aria-hidden="true" />
-        </CheckboxIndicator>
-      </Checkbox>
-      <FieldLabel className="text-sm leading-snug">{children}</FieldLabel>
-    </Field>
+        <FieldSet>
+          <form.Subscribe selector={(s) => s.values.source}>
+            {(source) =>
+              source === "sheet" ? (
+                <FieldGroup className="gap-2">
+                  <form.AppField name="studentId">
+                    {(field) => (
+                      <field.Combobox
+                        label={<T k="register.member" />}
+                        trigger="input"
+                        data={items}
+                        pending={!people}
+                        placeholder={t("register.choose_member")}
+                        empty={people?.error ?? <T k="register.no_match" />}
+                        onValueChange={(item) => {
+                          const person = people?.list.find((p) => p.studentId === item?.value);
+                          form.setFieldValue("name", person?.name ?? "");
+                        }}
+                      />
+                    )}
+                  </form.AppField>
+                  <RegisterSwitch onClick={() => switchTo("new")}>
+                    <T k="register.add_new" />
+                  </RegisterSwitch>
+                </FieldGroup>
+              ) : (
+                <FieldGroup>
+                  <form.AppField name="studentId">
+                    {(field) => (
+                      <field.Input
+                        label={<T k="register.member_code" />}
+                        placeholder={t("register.example_id")}
+                        autoFocus
+                      />
+                    )}
+                  </form.AppField>
+                  <form.AppField name="name">
+                    {(field) => (
+                      <field.Input
+                        label={<T k="register.full_name" />}
+                        placeholder={t("register.name_placeholder")}
+                      />
+                    )}
+                  </form.AppField>
+                  <RegisterSwitch onClick={() => switchTo("sheet")}>
+                    <T k="register.from_sheet" />
+                  </RegisterSwitch>
+                </FieldGroup>
+              )
+            }
+          </form.Subscribe>
+          <FieldGroup data-slot="checkbox-group">
+            <form.Subscribe selector={(s) => existingIds.has(s.values.studentId.trim())}>
+              {(exists) =>
+                exists && (
+                  <form.AppField name="overwrite">
+                    {(field) => <field.Checkbox label={<T k="register.overwrite" />} />}
+                  </form.AppField>
+                )
+              }
+            </form.Subscribe>
+            <form.AppField name="consent">
+              {(field) => <field.Checkbox label={<T k="register.consent" />} />}
+            </form.AppField>
+          </FieldGroup>
+        </FieldSet>
+      </form>
+    );
+  },
+});
+
+/** The link that swaps between picking from the Sheet and typing a new member. */
+function RegisterSwitch({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      className="h-auto self-start p-0 text-xs"
+      onClick={onClick}
+    >
+      {children}
+    </Button>
   );
 }

@@ -12,6 +12,7 @@ import {
   personPlan,
   personRow,
   previewGrid,
+  sheetPeople,
   type SheetLayout,
 } from "./grid";
 
@@ -157,5 +158,16 @@ describe("sheet preview", () => {
     );
     expect(parseSpreadsheetId(id)).toBe(id);
     expect(() => parseSpreadsheetId("https://example.com/x")).toThrow();
+  });
+});
+
+describe("sheetPeople", () => {
+  test("lists each person's MSSV and name in row order, skipping incomplete rows", () => {
+    const withGaps = [...grid, ["", ""], ["Chỉ Có Tên", ""], ["  Lê Văn Cường ", " 22520003 "]];
+    expect(sheetPeople(withGaps, layout)).toEqual([
+      { studentId: "22520001", name: "Nguyễn Văn An" },
+      { studentId: "22520002", name: "Trần Thị Bình" },
+      { studentId: "22520003", name: "Lê Văn Cường" },
+    ]);
   });
 });

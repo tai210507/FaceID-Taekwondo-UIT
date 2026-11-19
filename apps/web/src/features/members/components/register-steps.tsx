@@ -1,22 +1,26 @@
-import { buttonVariants } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
-import { Button } from "@ui-sdk/react/button";
 import type { ReactNode } from "react";
 
 import { T, type MessageKey } from "@/lib/i18n";
 
 import { SCAN_POSES, type ScanCue, type ScanPose } from "../lib/scan-guidance";
+import { Button } from "@workspace/ui/components/button";
+import { ArrowLeft, CheckIcon, Grid2X2Plus, RotateCw, ScanFace } from "lucide-react";
 
 export type RegisterMember = { studentId: string; name: string };
 
-export type RegisterStep =
-  | { kind: "form" }
-  | { kind: "scan"; samples: number }
-  | { kind: "saving" }
-  | { kind: "failed"; error: ReactNode }
+/** A step after the save. A rescan started from one keeps it as `from`, so Back returns there with the saved Face ID. */
+export type SavedStep =
   | { kind: "sheet"; member: RegisterMember; row: number }
   | { kind: "ask"; member: RegisterMember }
   | { kind: "done"; member: RegisterMember; checkIn: "marking" | "marked" | "skipped" };
+
+export type RegisterStep =
+  | { kind: "form" }
+  | { kind: "scan"; samples: number; from?: SavedStep }
+  | { kind: "saving" }
+  | { kind: "failed"; error: ReactNode }
+  | SavedStep;
 
 // What the member is told to do for each angle. Directions are the member's own, which the mirrored view matches.
 const POSE_TEXT: Record<ScanPose, MessageKey> = {
@@ -32,6 +36,7 @@ const SAMPLES = SCAN_POSES.length;
 const CUES: Record<ScanCue, MessageKey> = {
   turn: "register.hint.turn",
   hold: "register.hint.hold",
+  face_camera: "register.hint.face_camera",
   no_face: "register.hint.no_face",
   many_faces: "register.hint.many_faces",
   closer: "register.hint.closer",
@@ -108,14 +113,11 @@ export function RegisterMessage({
   );
 }
 
-const PRIMARY = buttonVariants({ size: "lg" });
-const SECONDARY = buttonVariants({ size: "lg", variant: "outline" });
-
 export function RegisterActions({
   step,
-  canStart,
   onClose,
   onEdit,
+  onBack,
   onRetry,
   onCheckIn,
   onSkipCheckIn,
@@ -123,9 +125,9 @@ export function RegisterActions({
   onSkipSheet,
 }: {
   step: RegisterStep;
-  canStart: boolean;
   onClose: () => void;
   onEdit: () => void;
+  onBack: () => void;
   onRetry: () => void;
   onCheckIn: (member: RegisterMember) => Promise<void>;
   onSkipCheckIn: (member: RegisterMember) => void;
@@ -133,8 +135,15 @@ export function RegisterActions({
   onSkipSheet: (member: RegisterMember) => unknown;
 }) {
   const cancel = (
-    <Button className={SECONDARY} onClick={onClose}>
+    <Button variant="outline" onClick={onClose}>
       <T k="cancel" />
+    </Button>
+  );
+
+  const rescan = (
+    <Button variant="outline" onClick={onRetry}>
+      <RotateCw data-icon="inline-start" />
+      <T k="register.scan_again" />
     </Button>
   );
 
@@ -143,21 +152,33 @@ export function RegisterActions({
       return (
         <>
           {cancel}
-          <Button type="submit" form="register-form" className={PRIMARY} disabled={!canStart}>
+          <Button type="submit" form="register-form">
+            <ScanFace data-icon="inline-start" />
             <T k="register.start" />
           </Button>
         </>
       );
     case "scan":
+      return (
+        <>
+          {cancel}
+          <Button variant="outline" onClick={onBack}>
+            <ArrowLeft data-icon="inline-start" />
+            <T k={step.from ? "register.keep_face" : "register.back_to_details"} />
+          </Button>
+          {rescan}
+        </>
+      );
     case "saving":
       return cancel;
     case "failed":
       return (
         <>
-          <Button className={SECONDARY} onClick={onEdit}>
+          <Button variant="outline" onClick={onEdit}>
             <T k="register.edit_details" />
           </Button>
-          <Button className={PRIMARY} onClick={onRetry}>
+          <Button onClick={onRetry}>
+            <RotateCw data-icon="inline-start" />
             <T k="register.scan_again" />
           </Button>
         </>
@@ -165,10 +186,12 @@ export function RegisterActions({
     case "sheet":
       return (
         <>
-          <Button className={SECONDARY} onClick={() => onSkipSheet(step.member)}>
+          {rescan}
+          <Button variant="outline" onClick={() => onSkipSheet(step.member)}>
             <T k="register.skip" />
           </Button>
-          <Button className={PRIMARY} onClick={() => onAddToSheet(step.member, step.row)}>
+          <Button onClick={() => onAddToSheet(step.member, step.row)}>
+            <Grid2X2Plus data-icon="inline-start" />
             <T k="register.add_to_sheet" />
           </Button>
         </>
@@ -176,19 +199,25 @@ export function RegisterActions({
     case "ask":
       return (
         <>
-          <Button className={SECONDARY} onClick={() => onSkipCheckIn(step.member)}>
+          {rescan}
+          <Button variant="outline" onClick={() => onSkipCheckIn(step.member)}>
             <T k="register.not_now" />
           </Button>
-          <Button className={PRIMARY} onClick={() => onCheckIn(step.member)}>
+          <Button onClick={() => onCheckIn(step.member)}>
+            <CheckIcon data-icon="inline-start" />
             <T k="register.mark" />
           </Button>
         </>
       );
     case "done":
       return (
-        <Button className={PRIMARY} onClick={onClose} disabled={step.checkIn === "marking"}>
-          <T k="register.done" />
-        </Button>
+        <>
+          {step.checkIn !== "marking" && rescan}
+          <Button onClick={onClose} disabled={step.checkIn === "marking"}>
+            <CheckIcon data-icon="inline-start" />
+            <T k="register.done" />
+          </Button>
+        </>
       );
   }
 }

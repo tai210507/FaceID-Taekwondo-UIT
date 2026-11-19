@@ -9,18 +9,19 @@ Place every new file in `apps/web/src` by the table below. A file sits at the lo
 
 ## Layers
 
-| Path                                  | Holds                                                                                                                               |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `routes/`                             | TanStack Router files. Each keeps its `createFileRoute` call and composes features and components. No data access, no feature logic |
-| `features/<domain>/components/`       | components that one domain uses                                                                                                     |
-| `features/<domain>/lib/`              | that domain's hooks and pure helpers, with tests in `lib/__tests__/`                                                                |
-| `components/`                         | components that two or more features use, such as `panel.tsx`, `camera-view.tsx` and `command-menu.tsx`                             |
-| `components/app-shell/`               | the shell: `AppSidebar` and its parts, `TopBar`, `TitleBar`, `BottomNav`                                                            |
-| `services/<domain>/hooks.ts`          | one named hook per Convex function, such as `useEnrolledMembers` and `useRetrySheet`, plus that domain's types                      |
-| `services/auth/client.ts`, `hooks.ts` | the Better Auth client, and `signInWithUsername`, `signOut` and `useConvexAuth` over it                                             |
-| `services/updates/hooks.ts`           | the desktop host bridge: `useUpdates`, `sendUpdateAction`, `switchChannel`                                                          |
-| `lib/`                                | pure helpers and cross-feature hooks: `i18n.tsx`, `errors.tsx`, `club-date.ts`, `device-settings.ts`, `desktop.ts`, `face/`         |
-| `@workspace/ui/components/*`          | shadcn primitives from `packages/ui`. Build controls from them, and add a missing one to `packages/ui` first                        |
+| Path                                   | Holds                                                                                                                                                                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `routes/`                              | TanStack Router files. Each keeps its `createFileRoute` call and composes features and components. No data access, no feature logic                                                                                  |
+| `features/<domain>/components/`        | components that one domain uses                                                                                                                                                                                      |
+| `features/<domain>/lib/`               | that domain's hooks and pure helpers, with tests in `lib/__tests__/`                                                                                                                                                 |
+| `features/<domain>/lib/validations.ts` | the zod schemas for that domain's forms: a schema per field (`PasswordSchema`) composed into one per form (`LoginSchema`). Messages are message keys. A rule the server also enforces imports the backend's constant |
+| `components/`                          | components that two or more features use, such as `panel.tsx`, `camera-view.tsx` and `command-menu.tsx`                                                                                                              |
+| `components/app-shell/`                | the shell: `AppSidebar` and its parts, `TopBar`, `TitleBar`, `BottomNav`                                                                                                                                             |
+| `services/<domain>/hooks.ts`           | one named hook per Convex function, such as `useEnrolledMembers` and `useRetrySheet`, plus that domain's types                                                                                                       |
+| `services/auth/client.ts`, `hooks.ts`  | the Better Auth client, and `signInWithUsername`, `signOut` and `useConvexAuth` over it                                                                                                                              |
+| `services/updates/hooks.ts`            | the desktop host bridge: `useUpdates`, `sendUpdateAction`, `switchChannel`                                                                                                                                           |
+| `lib/`                                 | pure helpers and cross-feature hooks: `i18n.tsx`, `errors.tsx`, `club-date.ts`, `device-settings.ts`, `desktop.ts`, `face/`                                                                                          |
+| `@workspace/ui/components/*`           | shadcn primitives from `packages/ui`. Build controls from them, and add a missing one to `packages/ui` first                                                                                                         |
 
 A feature folder is a domain, not a screen. The domains are `attendance`, `auth`, `device`, `members`, `sheets`, `staff` and `updates`. Before you add a folder under `features/`, name the domain whose data the code shows. If that domain has a folder, the code goes inside it. A new domain also gets its row in `FEATURE_DEPS` in the root `vite.config.ts`, and its Convex calls get `services/<domain>/hooks.ts`.
 

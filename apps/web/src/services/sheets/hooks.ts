@@ -15,6 +15,11 @@ export type SheetPreview = FunctionReturnType<typeof api.sheets.actions.preview>
 
 export const useSwitchSheet = () => useAction(api.sheets.actions.switchSheet);
 
+/** Everyone listed in the connected Sheet, read on demand because it goes to Google. */
+export const useSheetPeople = () => useAction(api.sheets.actions.people);
+
+export type SheetPerson = FunctionReturnType<typeof api.sheets.actions.people>[number];
+
 export const usePlanSheetPerson = () => useAction(api.sheets.actions.planPerson);
 
 export const useAddSheetPerson = () => useAction(api.sheets.actions.addPerson);

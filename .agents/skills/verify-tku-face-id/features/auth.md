@@ -26,13 +26,13 @@ Preconditions:
 - Baseline launch, `doctor` passes.
 
 - **Run the journey.** Run `node .agents/skills/verify-tku-face-id/scripts/verify.ts drive auth`. It prints `PASS auth evidence=<dir>`.
-- **Seed.** It creates usernames `verify_m<ms>` (`Verify Manager`) and `verify_a<ms>` (`Verify Staff`) with password `verify-password-123` through `staff/admin:createAccount`. Their stored email is the placeholder `<username>@staff.invalid`.
+- **Seed.** It creates usernames `verify_m<ms>` (`Verify Manager`) and `verify_a<ms>` (`Verify Staff`) with password `Verify-password-123!`, which passes the login `PasswordSchema`, through `staff/admin:createAccount`. Their stored email is the placeholder `<username>@staff.invalid`.
 - **Closed sign-up.** It POSTs a sign-up for `stranger-<ms>@example.test` with `Origin: http://localhost:3101` and requires HTTP 403.
 - **Gate.** Opens `/members`. Heading `Đăng nhập` appears. Screenshot `01`.
-- **Wrong password.** Fills `Tên đăng nhập` and `Mật khẩu` (exact) = `wrong-password`, chooses button `Đăng nhập` (exact). The toast `Sai tên đăng nhập hoặc mật khẩu.` appears. Screenshot `02`.
+- **Wrong password.** Fills `Tên đăng nhập` and `Mật khẩu` (exact) = `Wrong-password-1!` (valid shape, so the server answers), chooses button `Đăng nhập` (exact). The alert `Không đăng nhập được` with `Sai tên đăng nhập hoặc mật khẩu.` appears above the button. Screenshot `02`.
 - **Manager.** Signs in. Navigation `Chính`, heading `Điểm danh` (exact), and the button `Tài khoản: Verify Manager, Quản lý` appear; its menu shows `Verify Manager`. Screenshot `03`.
 - **Sign out.** Chooses menuitem `Đăng xuất`. Heading `Đăng nhập` returns. Screenshot `04`.
-- **Attendance role.** Signs in as the attendance account and opens `Người tập`. Heading `Người tập` shows, and there is no `Đăng ký Face ID` button. Screenshot `05`.
+- **Attendance role.** Signs in as the attendance account and opens `Thành viên`. Heading `Thành viên` shows, and there is no `Đăng ký Face ID` button. Screenshot `05`.
 - **Side effect.** Reads the `betterAuth` `user` table and requires that no `stranger-*` row exists.
 
 `auth-no-role` is not in the journey. To check it, create an account with `staff/admin:createAccount`, run `staff/admin:grant '{"username":"<name>","role":"attendance","active":false}'`, and sign in. The page shows `Tài khoản chưa được cấp quyền`.

@@ -9,11 +9,12 @@ import { requireStaff } from "../staff/access";
 
 /**
  * Marks a recognized member present for today. Idempotent per (club day, member): a repeat returns the
- * existing row, so a camera that keeps seeing the same face never writes twice.
+ * existing row, so a camera that keeps seeing the same face never writes twice. With `latest`, the existing row
+ * takes the new time instead (registering a Face ID re-checks the member in now).
  */
 export const mark = mutation({
-  args: { studentId: v.string() },
-  handler: async (ctx, { studentId }) => {
+  args: { studentId: v.string(), latest: v.optional(v.boolean()) },
+  handler: async (ctx, { studentId, latest }) => {
     const staff = await requireStaff(ctx);
     const member = await memberByStudentId(ctx, studentId);
 
@@ -25,6 +26,11 @@ export const mark = mutation({
       .query("attendance")
       .withIndex("by_date_student", (q) => q.eq("date", date).eq("studentId", studentId))
       .unique();
+
+    if (existing && latest) {
+      // The Sheet cell only holds a 1, so a new time needs no new Sheet write.
+      await ctx.db.patch(existing._id, { markedBy: staff.userId, markedAt: Date.now() });
+    }
 
     if (existing) return { id: existing._id, created: false };
 
