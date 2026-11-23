@@ -100,7 +100,7 @@ const SELECT_COLUMN: DataTableColumnDef<MemberRow> = {
   cell: ({ row }) => <MemberTableSelect row={row} />,
   enableSorting: false,
   enableHiding: false,
-  meta: { className: "w-11", pinned: "left" },
+  meta: { className: "w-10.5", pinned: "left" },
 };
 
 const nameColumn = (width: string): DataTableColumnDef<MemberRow> => ({

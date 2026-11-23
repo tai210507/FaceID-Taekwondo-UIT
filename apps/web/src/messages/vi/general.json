@@ -292,7 +292,7 @@
     "margin": "Cách biệt tối thiểu",
     "margin_hint": "Điểm phải hơn người giống thứ hai bao nhiêu.",
     "mark_on_register": "Điểm danh sau khi đăng ký Face ID",
-    "mark_on_register_hint": "Bật: thành viên vừa đăng ký được điểm danh hôm nay ngay. Tắt: hỏi bạn mỗi lần.",
+    "mark_on_register_hint": "Bật: tự động điểm danh khi đăng ký. Tắt: đặt câu hỏi sau mỗi lần đăng ký.",
     "no_members_warning": " Cảnh báo: chưa có thành viên nào.",
     "not_set_up": "Chưa cấu hình",
     "restore_defaults": "Khôi phục mặc định",

@@ -292,7 +292,7 @@
     "margin": "Minimum margin",
     "margin_hint": "How far the score must beat the second closest person.",
     "mark_on_register": "Check in after Face ID registration",
-    "mark_on_register_hint": "On: a newly registered member is checked in for today right away. Off: you're asked each time.",
+    "mark_on_register_hint": "On: automatically take attendace on register. Off: ask for permission to take attendance.",
     "no_members_warning": " Warning: there are no members yet.",
     "not_set_up": "Not set up",
     "restore_defaults": "Restore defaults",
