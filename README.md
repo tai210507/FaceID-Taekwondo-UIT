@@ -55,7 +55,7 @@ irm https://faceid.tku.io.vn/install.ps1 | iex
 The app updates itself after that. To install the nightly build instead, set `FACEID_CHANNEL=nightly` first.
 
 - On macOS or Linux, that is `curl -fsSL https://faceid.tku.io.vn/install.sh | FACEID_CHANNEL=nightly sh`.
-- In PowerShell, run `$env:FACEID_CHANNEL = 'nightly'` before the install command.
+- On Windows PowerShell, run `$env:FACEID_CHANNEL = 'nightly'` before the install command.
 
 ## Development
 
