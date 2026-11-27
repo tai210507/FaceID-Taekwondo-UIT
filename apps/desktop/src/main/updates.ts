@@ -2,9 +2,16 @@ import { closeSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { Updater, Utils } from "electrobun/main";
+import { app, shell } from "electron";
+import electronUpdater from "electron-updater";
 
-import { installerUrl, isChannel } from "./installer-url";
+import { installerUrl, isChannel, type Channel } from "./installer-url";
+
+const { autoUpdater } = electronUpdater;
+
+// scripts/build.ts defines both. FACEID_UPDATES_URL is the channel's folder, such as https://faceid.tku.io.vn/canary.
+declare const FACEID_CHANNEL: Channel | "dev";
+declare const FACEID_UPDATES_URL: string;
 
 /** apps/web/src/lib/updates.ts renders these. Keep both copies in step. */
 export type UpdateState =
@@ -78,79 +85,109 @@ async function downloadFile(
   renameSync(part, path);
 }
 
-function fromUpdateInfo(): UpdateState {
-  const { version, updateAvailable, updateReady, error } = Updater.updateInfo();
-  if (error) return { status: "error", message: error };
-  if (updateReady) return { status: "ready", version };
-  if (updateAvailable) return { status: "available", version };
-  return { status: "idle" };
-}
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
  * Checks for updates on a timer and runs the page's update actions. It never downloads or restarts on its own,
  * because staff may be in the middle of taking attendance. `push` receives every state change.
  */
-export async function startUpdates(
-  push: (app: AppInfo, update: UpdateState, switching: SwitchState) => void
-): Promise<Record<UpdateAction, (message: HostMessage) => unknown>> {
-  const { version, channel } = await Updater.getLocalInfo();
-  const app = { version, channel };
+export function startUpdates(
+  push: (updates: { app: AppInfo; update: UpdateState; switching: SwitchState }) => void,
+  beforeRestart: () => void
+): Record<UpdateAction, (message: HostMessage) => unknown> {
+  const channel = FACEID_CHANNEL;
+  const info = { version: app.getVersion(), channel };
   let state: UpdateState = { status: "idle" };
   let switching: SwitchState = { status: "idle" };
   let abortSwitch: AbortController | null = null;
   const set = (next: UpdateState) => {
     state = next;
-    push(app, state, switching);
+    push({ app: info, update: state, switching });
   };
   const setSwitching = (next: SwitchState) => {
     switching = next;
-    push(app, state, switching);
+    push({ app: info, update: state, switching });
   };
+
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
+  // Windows and macOS manifests carry no CPU in their name, so arm64 builds publish their own (scripts/build.ts).
+  if (process.arch === "arm64" && process.platform !== "linux") {
+    autoUpdater.channel = "latest-arm64";
+    autoUpdater.allowDowngrade = false;
+  }
 
   async function check(manual: boolean) {
     if (channel === "dev" || ["checking", "downloading", "ready"].includes(state.status)) return;
     const before = state;
     if (manual) set({ status: "checking" });
     const started = state;
-    await Updater.checkForUpdate();
+    let after: UpdateState;
+    try {
+      const result = await autoUpdater.checkForUpdates();
+      after = result?.isUpdateAvailable
+        ? { status: "available", version: result.updateInfo.version }
+        : { status: "idle" };
+    } catch (error) {
+      after = { status: "error", message: errorMessage(error) };
+    }
     // Another action, such as a download, took over while the check ran.
     if (state !== started) return;
-    const after = fromUpdateInfo();
     // A failed background check, such as when the club is offline, keeps quiet. The next poll tries again.
     set(after.status === "error" && !manual ? before : after);
   }
 
   async function download() {
-    if (state.status !== "available" && state.status !== "error") return;
+    if (channel === "dev" || (state.status !== "available" && state.status !== "error")) return;
+    // An unsigned macOS app cannot replace itself, so staff get the new disk image in the browser.
+    if (process.platform === "darwin") {
+      // A retry after a failed check has to find the update before there is a disk image to open.
+      if (state.status === "error") return check(true);
+      try {
+        await shell.openExternal(installerUrl(FACEID_UPDATES_URL, channel, "darwin", process.arch));
+      } catch (error) {
+        set({ status: "error", message: errorMessage(error) });
+      }
+      return;
+    }
+
     set({ status: "downloading", progress: 0 });
     try {
-      await Updater.downloadUpdate();
-      set(fromUpdateInfo());
+      // A retry after a failed check has nothing to download yet, so check first every time.
+      const result = await autoUpdater.checkForUpdates();
+      if (!result?.isUpdateAvailable) {
+        set({ status: "idle" });
+        return;
+      }
+      await autoUpdater.downloadUpdate();
+      set({ status: "ready", version: result.updateInfo.version });
     } catch (error) {
-      set({ status: "error", message: String(error) });
+      set({ status: "error", message: errorMessage(error) });
     }
   }
 
-  async function restart() {
+  function restart() {
     if (state.status !== "ready") return;
-    // On success Electrobun hands off to its update helper and quits, so this only returns on failure or cancel.
-    await Updater.applyUpdate();
-    const { error } = Updater.updateInfo();
-    if (error) set({ status: "error", message: error });
+    // Silent install, then relaunch. Staff already chose to restart, so the installer's pages add nothing.
+    // Only the AppImage starts the new version before this one quits. Elsewhere a failed hand-off keeps the app serving.
+    if (process.platform === "linux") beforeRestart();
+    autoUpdater.quitAndInstall(true, true);
   }
 
   async function switchChannel(target: unknown) {
-    if (!isChannel(target) || target === channel || switching.status === "downloading") return;
+    if (
+      channel === "dev" ||
+      !isChannel(target) ||
+      target === channel ||
+      switching.status === "downloading"
+    ) {
+      return;
+    }
     const abort = (abortSwitch = new AbortController());
     try {
-      const url = installerUrl(
-        (await Updater.getLocalInfo()).baseUrl,
-        target,
-        process.platform,
-        process.arch
-      );
+      const url = installerUrl(FACEID_UPDATES_URL, target, process.platform, process.arch);
       if (process.platform !== "win32") {
-        if (!Utils.openExternal(url)) throw new Error("Could not open the browser");
+        await shell.openExternal(url);
         setSwitching({ status: "opened" });
         return;
       }
@@ -160,9 +197,10 @@ export async function startUpdates(
         setSwitching({ status: "downloading", progress })
       );
       // Normal installer UI, not /S, so staff see what replaces this install.
-      if (!Utils.openPath(installer)) throw new Error("Could not start the installer");
+      const failure = await shell.openPath(installer);
+      if (failure) throw new Error(`Could not start the installer: ${failure}`);
       setSwitching({ status: "starting" });
-      setTimeout(() => Utils.quit(), QUIT_AFTER_LAUNCH_MS);
+      setTimeout(() => app.quit(), QUIT_AFTER_LAUNCH_MS);
     } catch (error) {
       console.log(`[updater] switch to ${target} failed: ${error}`);
       setSwitching(
@@ -171,21 +209,21 @@ export async function startUpdates(
           : {
               status: "error",
               reason: error instanceof NotPublished ? "not-published" : "failed",
-              message: error instanceof Error ? error.message : String(error),
+              message: errorMessage(error),
             }
       );
     }
   }
 
-  Updater.onStatusChange(({ status, message, details }) => {
-    console.log(`[updater] ${status}: ${message}`);
-    if (
-      status === "download-progress" &&
-      state.status === "downloading" &&
-      typeof details?.progress === "number"
-    ) {
-      set({ status: "downloading", progress: details.progress });
+  autoUpdater.on("download-progress", ({ percent }) => {
+    const progress = Math.floor(percent);
+    if (state.status === "downloading" && state.progress !== progress) {
+      set({ status: "downloading", progress });
     }
+  });
+  // quitAndInstall reports a failed hand-off to the installer only here.
+  autoUpdater.on("error", (error) => {
+    if (state.status === "ready") set({ status: "error", message: errorMessage(error) });
   });
 
   if (channel !== "dev") {
@@ -196,7 +234,7 @@ export async function startUpdates(
   }
 
   return {
-    state: () => push(app, state, switching),
+    state: () => push({ app: info, update: state, switching }),
     check: () => check(true),
     download,
     restart,

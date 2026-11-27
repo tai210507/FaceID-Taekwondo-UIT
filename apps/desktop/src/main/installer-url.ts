@@ -3,10 +3,10 @@ export type Channel = "stable" | "canary";
 export const isChannel = (value: unknown): value is Channel =>
   value === "stable" || value === "canary";
 
-/** The installer names as published to R2: .github/workflows/release.yml strips Electrobun's "<channel>-" prefix. */
+/** The installer names as published to R2. scripts/build.ts names the artifacts to match. */
 export function installerFile(channel: Channel, platform: string, arch: string): string {
   if (arch !== "x64" && arch !== "arm64") throw new Error(`Unsupported CPU: ${arch}`);
-  // Electrobun adds "-canary" to the app name of canary builds only.
+  // Only canary file names carry the channel. install.sh builds the same names.
   const app = channel === "canary" ? "TaekwondoUITFaceID-canary" : "TaekwondoUITFaceID";
   switch (platform) {
     case "win32":
@@ -14,7 +14,7 @@ export function installerFile(channel: Channel, platform: string, arch: string):
     case "darwin":
       return `macos-${arch}-${app}.dmg`;
     case "linux":
-      return `linux-${arch}-${app}-Setup.tar.gz`;
+      return `linux-${arch}-${app}.AppImage`;
     default:
       throw new Error(`Unsupported system: ${platform}`);
   }

@@ -10,17 +10,18 @@ import { TopBarBreadcrumb, TopBarToggle } from "@/components/app-shell/top-bar";
 import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
 import BrandMark from "@/components/brand";
 
-/** apps/desktop/src/bun/index.ts carries these out on the window. */
+/** apps/desktop/src/main/index.ts carries these out on the window. */
 type WindowAction = "minimize" | "toggle-maximize" | "close";
 
-const send = (action: WindowAction) => window.__electrobunSendToHost?.({ type: "window", action });
+const send = (action: WindowAction) => window.desktop?.send({ type: "window", action });
 
-// The host does not report maximize state. Without a native title bar a maximized page fills the work area.
+// The host does not report maximize state. Without a native title bar a maximized page fills the work area,
+// give or take the 1 px that a fractional display scale rounds away.
 const isMaximized = () =>
-  window.innerWidth >= screen.availWidth && window.innerHeight >= screen.availHeight;
+  window.innerWidth >= screen.availWidth - 1 && window.innerHeight >= screen.availHeight - 1;
 
 const CONTROL =
-  "electrobun-webkit-app-region-no-drag grid h-full w-11 place-items-center text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground";
+  "[-webkit-app-region:no-drag] grid h-full w-11 place-items-center text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground";
 
 /** The desktop window's one top row: sidebar toggle, brand and breadcrumb, then the window buttons. Renders nothing in a browser. */
 export function TitleBar({ children }: { children?: ReactNode }) {
@@ -41,14 +42,14 @@ export function TitleBar({ children }: { children?: ReactNode }) {
   return (
     <header
       className={cn(
-        "electrobun-webkit-app-region-drag flex h-10 shrink-0 items-center gap-3 border-b bg-background text-sm select-none",
-        // Room for the macOS traffic lights, which sit at x 16 (apps/desktop/src/bun/index.ts).
+        "[-webkit-app-region:drag] flex h-10 shrink-0 items-center gap-3 border-b bg-background text-sm select-none",
+        // Room for the macOS traffic lights, which sit at x 16 (apps/desktop/src/main/index.ts).
         IS_MAC ? "pl-18" : "pl-3"
       )}
       onDoubleClick={(e) => e.target === e.currentTarget && send("toggle-maximize")}
     >
       {inApp && (
-        <span className="electrobun-webkit-app-region-no-drag flex">
+        <span className="flex [-webkit-app-region:no-drag]">
           <TopBarToggle />
         </span>
       )}

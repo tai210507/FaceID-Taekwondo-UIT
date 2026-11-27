@@ -14,11 +14,23 @@ fail() {
   exit 1
 }
 
+# Downloads $base_url/$folder/$1 to $tmp/$1.
+download() {
+  printf 'Downloading %s\n' "$1"
+  if command -v curl > /dev/null; then
+    curl -fL --progress-bar "$base_url/$folder/$1" -o "$tmp/$1"
+  elif command -v wget > /dev/null; then
+    wget -q --show-progress "$base_url/$folder/$1" -O "$tmp/$1"
+  else
+    fail "needs curl or wget"
+  fi
+}
+
 # The whole script is parsed before main runs, so an installer that reads stdin cannot eat the rest of `curl | sh`.
 main() {
   case "${FACEID_CHANNEL:-stable}" in
-    stable) folder=stable suffix= ;;
-    nightly) folder=canary suffix=-canary ;;
+    stable) folder=stable suffix= name="Taekwondo UIT Face ID" ;;
+    nightly) folder=canary suffix=-canary name="Taekwondo UIT Face ID (Canary)" ;;
     *) fail "FACEID_CHANNEL must be stable or nightly, not \"$FACEID_CHANNEL\"" ;;
   esac
 
@@ -30,20 +42,22 @@ main() {
 
   case "$(uname -s)" in
     Darwin) file="macos-$arch-TaekwondoUITFaceID$suffix.dmg" ;;
-    Linux) file="linux-$arch-TaekwondoUITFaceID$suffix-Setup.tar.gz" ;;
+    Linux) file="linux-$arch-TaekwondoUITFaceID$suffix.AppImage" ;;
     *) fail "unsupported OS $(uname -s). On Windows, run: irm $base_url/install.ps1 | iex" ;;
   esac
 
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
 
-  printf 'Downloading %s\n' "$file"
-  if command -v curl > /dev/null; then
-    curl -fL --progress-bar "$base_url/$folder/$file" -o "$tmp/$file" || fail "download failed"
-  elif command -v wget > /dev/null; then
-    wget -q --show-progress "$base_url/$folder/$file" -O "$tmp/$file" || fail "download failed"
-  else
-    fail "needs curl or wget"
+  if ! download "$file"; then
+    # shortcut: this script goes live before the channel has an AppImage, so until then Linux gets the last
+    # Electrobun installer. Remove once both channels have published an Electron release.
+    [ "$(uname -s)" = Linux ] || fail "download failed"
+    file="linux-$arch-TaekwondoUITFaceID$suffix-Setup.tar.gz"
+    download "$file" || fail "download failed"
+    tar -xzf "$tmp/$file" -C "$tmp"
+    "$tmp/installer"
+    return
   fi
 
   if [ "$(uname -s)" = Darwin ]; then
@@ -59,8 +73,20 @@ main() {
     printf 'Installed %s\n' "$target"
     open "$target"
   else
-    tar -xzf "$tmp/$file" -C "$tmp"
-    "$tmp/installer"
+    # The app updates the AppImage in place, so it lives at one fixed path.
+    dest="${XDG_DATA_HOME:-$HOME/.local/share}/faceid"
+    apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    mkdir -p "$dest" "$apps"
+    app="$dest/TaekwondoUITFaceID$suffix.AppImage"
+    install -m 755 "$tmp/$file" "$app"
+    printf '[Desktop Entry]\nType=Application\nName=%s\nExec="%s"\nTerminal=false\nCategories=Office;\n' \
+      "$name" "$app" > "$apps/faceid$suffix.desktop"
+    printf 'Installed %s\n' "$app"
+    # AppImages mount through FUSE 2, which recent Ubuntu releases leave out.
+    # ldconfig sits in /sbin, which is not on every user's PATH.
+    { ldconfig -p || /sbin/ldconfig -p; } 2> /dev/null | grep -q libfuse.so.2 || printf 'If the app does not start, install FUSE 2: sudo apt install libfuse2t64\n'
+    # nohup keeps the app running once this terminal closes.
+    nohup "$app" > /dev/null 2>&1 &
   fi
 }
 
