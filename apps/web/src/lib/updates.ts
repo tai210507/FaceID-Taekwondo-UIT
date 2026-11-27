@@ -1,6 +1,6 @@
 import type { MessageKey } from "@/lib/i18n";
 
-/** apps/desktop/src/bun/updates.ts owns these and sends every change. Keep both copies in step. */
+/** apps/desktop/src/main/updates.ts owns these and sends every change. Keep both copies in step. */
 export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }

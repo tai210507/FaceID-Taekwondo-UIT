@@ -1,6 +1,3 @@
-.hutch/
 /artifacts/
 /build/
-.cottontail-tmp/
-tsconfig.bunbuild.json
-tsconfig.build.json
+/out/

@@ -46,7 +46,7 @@ export function BuildVersion() {
         )}
       </TooltipTrigger>
       {/* A commit build's expanded row already shows everything the tooltip would. */}
-      <TooltipContent side="right" hidden={!version && !collapsed}>
+      <TooltipContent side="right" hidden={!version || !collapsed}>
         {label}
       </TooltipContent>
     </Tooltip>

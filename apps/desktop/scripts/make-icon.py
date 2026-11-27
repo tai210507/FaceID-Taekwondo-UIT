@@ -86,7 +86,7 @@ canvas.alpha_composite(body, (PAD, PAD))
 icon = canvas.resize((1024, 1024), Image.LANCZOS)
 
 icon.resize((256, 256), Image.LANCZOS).save(ASSETS / "icon.png")
-# Electrobun rejects Windows icon entries above 256 px.
+# The .ico format tops out at 256 px.
 icon.save(ASSETS / "icon.ico", sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
 iconset = ASSETS / "icon.iconset"
 iconset.mkdir(exist_ok=True)

@@ -30,7 +30,7 @@ export function UpdateButton() {
       variant={update.status === "error" ? "destructive" : "default"}
       disabled={!action}
       onClick={action && (() => sendUpdateAction(action))}
-      className={cn("electrobun-webkit-app-region-no-drag tabular-nums", IS_MAC && "mr-3")}
+      className={cn("tabular-nums [-webkit-app-region:no-drag]", IS_MAC && "mr-3")}
     >
       <Icon
         data-icon="inline-start"

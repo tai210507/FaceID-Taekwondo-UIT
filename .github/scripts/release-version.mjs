@@ -8,7 +8,7 @@ const compareNightly = (a, b) =>
 
 /**
  * @param {{ channel: "nightly" | "stable", packageVersion: string, tags: { name: string, sha: string }[], headSha: string }} input
- * @returns {{ version: string, tag: string, sha: string, fileVersion: string, prerelease: boolean, nightlyTag?: string }}
+ * @returns {{ version: string, tag: string, sha: string, prerelease: boolean, nightlyTag?: string }}
  */
 export function planRelease({ channel, packageVersion, tags, headSha }) {
   const stables = new Set();
@@ -29,7 +29,6 @@ export function planRelease({ channel, packageVersion, tags, headSha }) {
       version,
       tag: `faceid@${version}`,
       sha: latest.sha,
-      fileVersion: `${version}.0`,
       prerelease: false,
       nightlyTag: latest.name,
     };
@@ -45,7 +44,6 @@ export function planRelease({ channel, packageVersion, tags, headSha }) {
       version,
       tag: latest.name,
       sha: headSha,
-      fileVersion: `${latest.base.join(".")}.${latest.n}`,
       prerelease: true,
     };
   }
@@ -63,7 +61,6 @@ export function planRelease({ channel, packageVersion, tags, headSha }) {
     version,
     tag: `faceid@${version}`,
     sha: headSha,
-    fileVersion: `${base.join(".")}.${n}`,
     prerelease: true,
   };
 }
@@ -120,7 +117,6 @@ if (import.meta.main) {
     version: plan.version,
     tag: plan.tag,
     sha: plan.sha,
-    file_version: plan.fileVersion,
     prerelease: String(plan.prerelease),
   };
   if (plan.nightlyTag) {

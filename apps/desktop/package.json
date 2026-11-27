@@ -2,21 +2,26 @@
   "name": "faceid",
   "version": "0.1.2",
   "private": true,
+  "description": "Face ID attendance for the Taekwondo UIT club.",
+  "author": "Taekwondo UIT",
   "type": "module",
+  "main": "out/main.js",
   "scripts": {
-    "start": "vp run --filter web build && electrobun dev",
-    "dev:hmr": "vp run --filter web build && concurrently \"bun run hmr\" \"electrobun dev --watch\"",
+    "start": "vp run --filter web build && bun scripts/build.ts dev && electron .",
+    "dev:hmr": "vp run --filter web build && bun scripts/build.ts dev && concurrently \"bun run hmr\" \"electron .\"",
     "hmr": "vp run -r --parallel dev",
-    "build": "vp run --filter web build && electrobun build",
-    "build:stable": "vp run --filter web build && electrobun build --env=stable",
-    "build:canary": "vp run --filter web build && electrobun build --env=canary",
-    "check-types": "electrobun prepare && tsc --noEmit"
+    "build": "vp run --filter web build && bun scripts/build.ts canary",
+    "build:stable": "vp run --filter web build && bun scripts/build.ts stable",
+    "build:canary": "vp run --filter web build && bun scripts/build.ts canary",
+    "check-types": "tsc --noEmit",
+    "test": "bun test"
   },
   "devDependencies": {
     "@types/bun": "^1.4.3",
     "concurrently": "^10.0.6",
-    "electrobun": "^2.0.2",
-    "rcedit": "^5.0.2",
+    "electron": "45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "typescript": "catalog:"
   }
 }

@@ -41,7 +41,6 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
       sha: ${{ steps.version.outputs.sha }}
-      file_version: ${{ steps.version.outputs.file_version }}
       matrix: ${{ steps.release.outputs.matrix }}
       publish: ${{ steps.release.outputs.publish }}
     steps:
@@ -191,44 +190,6 @@ jobs:
         env:
           UPDATES_URL: ${{ vars.UPDATES_URL }}
 
-      # Electrobun prefixes canary installers with "canary-", unlike stable ones.
-      - name: Name the installers by platform
-        shell: bash
-        working-directory: apps/desktop/artifacts
-        run: |
-          for file in "$CHANNEL-${{ matrix.platform }}-"*; do
-            case "$file" in
-              *.tar.zst | *.patch | *-update.json) ;;
-              *) mv "$file" "${file#"$CHANNEL-"}" ;;
-            esac
-          done
-
-      # Windows ships its own NSIS installer (per-user, shortcuts, uninstaller) instead of Electrobun's bootstrapper.
-      - name: Build the Windows installer
-        if: startsWith(matrix.platform, 'win-')
-        shell: pwsh
-        working-directory: apps/desktop
-        env:
-          FILE_VERSION: ${{ needs.plan.outputs.file_version }}
-        run: |
-          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue)?.Source
-          if (-not $makensis) {
-            choco install nsis -y --no-progress
-            $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-          }
-          $app = [regex]::Match((Get-Content electrobun.config.ts -Raw), 'name: "([^"]+)"').Groups[1].Value
-          # build/ holds only the launcher. The runtime ships inside the update tarball, so unpack that and bundle it.
-          $stage = Join-Path $env:RUNNER_TEMP 'app-stage'
-          New-Item -ItemType Directory -Force $stage | Out-Null
-          & "$env:SystemRoot\System32\tar.exe" -xf (Get-Item "artifacts\$env:CHANNEL-${{ matrix.platform }}-*.tar.zst").FullName -C $stage
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $src = (Get-ChildItem $stage -Directory | Select-Object -First 1).FullName
-          # Drop Electrobun's own bootstrapper so only our installer is uploaded.
-          Remove-Item "artifacts\${{ matrix.platform }}-*-Setup*" -ErrorAction SilentlyContinue
-          $out = Join-Path $PWD "artifacts\${{ matrix.platform }}-Taekwondo-UIT-Face-ID-Setup.exe"
-          & $makensis /V2 "/DAPP=$app" "/DVERSION=$env:VERSION" "/DFILE_VERSION=$env:FILE_VERSION" "/DCHANNEL=$env:CHANNEL" "/DSRC=$src" "/DICON=$PWD\assets\icon.ico" "/DSIDEBAR=$PWD\installer\welcome.bmp" "/DHEADER=$PWD\installer\header.bmp" "/DOUT=$out" installer\windows.nsi
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-
       - name: Stage to R2
         shell: bash
         working-directory: apps/desktop/artifacts
@@ -273,12 +234,14 @@ jobs:
           [ "$missing" = '[]' ] || { echo "::error::$TAG is missing installers: $missing"; exit 1; }
 
       # Manifests go last, so a client never reads a manifest that names a file not copied yet.
+      # Older update payloads go after them. Their blockmaps stay, because a differential update reads the installed version's.
       - name: Copy the staged files to the ${{ needs.plan.outputs.channel }} channel
         run: |
           src="s3://$R2_BUCKET/staging/$TAG/"
           dest="s3://$R2_BUCKET/$CHANNEL/"
-          aws s3 cp "$src" "$dest" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --exclude "*-update.json"
-          aws s3 cp "$src" "$dest" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --content-type application/json --exclude "*" --include "*-update.json"
+          aws s3 cp "$src" "$dest" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --exclude "*.yml"
+          aws s3 cp "$src" "$dest" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --content-type text/yaml --exclude "*" --include "*.yml"
+          aws s3 rm "$dest" --endpoint-url "$ENDPOINT" --recursive --exclude "*" --include "faceid-*" --exclude "*.blockmap" --exclude "faceid-$VERSION-*"
 
       - name: Publish the GitHub release
         run: |

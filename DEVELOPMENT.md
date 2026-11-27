@@ -4,13 +4,13 @@ This guide sets up the app on your machine, then covers club deployment, testing
 
 ## How the app fits together
 
-Staff sign in, and a manager registers members' faces. A camera session recognizes members and marks them present in the club's Google Sheet. Face detection and recognition use OpenCV Zoo's YuNet and SFace models on onnxruntime-web, in the browser. Convex stores staff roles, face embeddings, and attendance, and it writes the Sheet. The same web app runs in a browser and in the Electrobun desktop shell.
+Staff sign in, and a manager registers members' faces. A camera session recognizes members and marks them present in the club's Google Sheet. Face detection and recognition use OpenCV Zoo's YuNet and SFace models on onnxruntime-web, in the browser. Convex stores staff roles, face embeddings, and attendance, and it writes the Sheet. The same web app runs in a browser and in the Electron desktop shell.
 
 ```
 tku-face-id/
 ├── apps/
 │   ├── web/              # React + TanStack Router, on-device face pipeline in src/face
-│   └── desktop/          # Electrobun shell that serves the web bundle on localhost:47821
+│   └── desktop/          # Electron shell that serves the web bundle on localhost:47821
 ├── packages/
 │   ├── backend/          # Convex: staff roles, members, attendance, Google Sheets
 │   ├── ui/               # Shared shadcn/ui components and styles
@@ -159,7 +159,7 @@ A release is a GitHub draft plus its files staged in R2. It goes public only aft
 
 A failed run leaves a draft. Rerun the same workflow to resume it, and platforms that already have an installer are skipped.
 
-`apps/desktop/electrobun.config.ts` reads the app version from `apps/desktop/package.json`, so the desktop build always matches the release.
+electron-builder reads the app version from `apps/desktop/package.json`, so the desktop build always matches the release. `apps/desktop/scripts/build.ts` holds the packaging config for every OS.
 
 ## Customize the UI
 
@@ -206,7 +206,7 @@ Run standalone Node or Bun tools that use Varlock from the owning app's director
 | `bun run dev:web`              | Start only the web app                            |
 | `bun run dev:server`           | Start only the Convex backend                     |
 | `bun run dev:setup`            | Link and configure a Convex deployment            |
-| `bun run dev:desktop`          | Start the Electrobun desktop app with hot reload  |
+| `bun run dev:desktop`          | Start the Electron desktop app with hot reload    |
 | `bun run build`                | Build every app                                   |
 | `bun run build:desktop`        | Build the stable desktop app                      |
 | `bun run build:desktop:canary` | Build the canary desktop app                      |

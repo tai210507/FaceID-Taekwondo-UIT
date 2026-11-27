@@ -51,6 +51,7 @@
     "wrote_cell": "Đã ghi {cell}"
   },
   "camera": {
+    "disconnected": "Camera đã bị ngắt kết nối. Cắm lại camera để mở lại.",
     "faces_in_view": "Khuôn mặt đang thấy",
     "in_use": "Camera đang được ứng dụng khác sử dụng.",
     "model_load_failed": "Không tải được model AI. Kiểm tra kết nối và thử lại.",
@@ -338,7 +339,7 @@
     "total_present": "{total} có mặt",
     "unwritten": "{n} lượt chưa ghi",
     "version": "Phiên bản",
-    "version_full": "Phiên bản {version}, commit {build}"
+    "version_full": "Phiên bản {version}"
   },
   "sign_in": "Đăng nhập",
   "student_id": "MSSV",
@@ -376,11 +377,5 @@
     "update_to": "Cập nhật lên {version}",
     "version": "Phiên bản"
   },
-  "username": "Tên đăng nhập",
-  "window": {
-    "close": "Đóng",
-    "maximize": "Phóng to",
-    "minimize": "Thu nhỏ",
-    "restore": "Khôi phục"
-  }
+  "username": "Tên đăng nhập"
 }

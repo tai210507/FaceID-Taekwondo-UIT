@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[![Electrobun](https://assets.giabao.dev/badges/electrobun-badge.svg?t=1793589789)](https://electrobun.dev)
+[![Electron](https://shieldcn.dev/badge/Electron-47848F.svg?size=xs&logo=electron&logoColor=white&variant=branded)](https://www.electronjs.org)
 [![React](https://shieldcn.dev/badge/React-087EA4.svg?size=xs&logo=react&logoColor=white&variant=branded)](https://react.dev)
 [![Tailwind CSS](https://shieldcn.dev/badge/Tailwind_CSS-38BDF8.svg?size=xs&logo=tailwindcss&logoColor=white&variant=branded)](https://tailwindcss.com)
 [![shadcn/ui](https://shieldcn.dev/badge/shadcn%2Fui-000000.svg?size=xs&logo=shadcnui&logoColor=white&variant=branded)](https://ui.shadcn.com)

@@ -1,11 +1,11 @@
 ---
 name: verify-tku-face-id
-description: Launch, health-check, drive, and tear down the tku-face-id attendance app (React + TanStack Router web UI on a local Convex backend, also wrapped by the Electrobun desktop shell) to prove a change works through the real UI. Use when you need runtime evidence for auth, Face ID registration, attendance, or Google Sheets behavior, not just passing types or tests.
+description: Launch, health-check, drive, and tear down the tku-face-id attendance app (React + TanStack Router web UI on a local Convex backend, also wrapped by the Electron desktop shell) to prove a change works through the real UI. Use when you need runtime evidence for auth, Face ID registration, attendance, or Google Sheets behavior, not just passing types or tests.
 ---
 
 # Verify tku-face-id
 
-tku-face-id is a Taekwondo club attendance app. Staff sign in, register members' faces, then run a camera session that recognizes faces and marks attendance. The primary surface is the web UI in `apps/web`. The desktop app in `apps/desktop` loads the same built bundle inside Electrobun (CEF), so drive the web UI unless the change is desktop-only.
+tku-face-id is a Taekwondo club attendance app. Staff sign in, register members' faces, then run a camera session that recognizes faces and marks attendance. The primary surface is the web UI in `apps/web`. The desktop app in `apps/desktop` loads the same built bundle inside Electron, so drive the web UI unless the change is desktop-only.
 
 One helper does everything. Run it from the repo root with Node 23+ (it is TypeScript run by Node's type stripping):
 
@@ -92,13 +92,13 @@ Cleanup kills only the two PIDs recorded in `.verify/state.json`, each with its 
 
 ## Desktop surface
 
-The Electrobun app loads the same web bundle. In the dev channel, `apps/desktop/src/bun/index.ts` uses `http://localhost:3001` when a web dev server answers there. Otherwise it serves `apps/desktop/build/.../views/mainview` itself on `http://localhost:47821`, the desktop origin that `packages/backend/convex/auth/betterAuth.ts` trusts. Do not go back to `views://`. CEF gives it a `null` origin, so Better Auth refuses sign-in with `MISSING_OR_NULL_ORIGIN`, and it serves `.wasm` as JavaScript.
+The Electron app loads the same web bundle. Unpackaged, `apps/desktop/src/main/index.ts` uses `http://localhost:3001` when a web dev server answers there. Otherwise it serves `apps/web/dist` itself on `http://localhost:47821`, the desktop origin that `packages/backend/convex/auth/betterAuth.ts` trusts. A packaged build serves the copy in its `resources/mainview` folder. Do not load the bundle from `file://`. Its origin is `null`, so Better Auth refuses sign-in with `MISSING_OR_NULL_ORIGIN`.
 
 To drive it:
 
 1. Build the web bundle against the harness backend: from `apps/web`, run `VITE_CONVEX_URL=http://127.0.0.1:3210 VITE_CONVEX_SITE_URL=http://127.0.0.1:3211 ../../node_modules/.bin/vp build`. Leave `apps/web/.env` alone.
-2. With the harness running, start the shell from `apps/desktop`: `./node_modules/.bin/electrobun dev > ../../.verify/logs/desktop.log 2>&1 < /dev/null &`. Ready when the log shows `DevTools listening on ws://127.0.0.1:9222`. The first run downloads CEF.
+2. With the harness running, start the shell from `apps/desktop`: `bun scripts/build.ts dev && ./node_modules/.bin/electron . --remote-debugging-port=9222 > ../../.verify/logs/desktop.log 2>&1 < /dev/null &`. Ready when the log shows `Electron desktop shell started.`. An installed build takes the same `--remote-debugging-port=9222` flag.
 3. Connect with `chromium.connectOverCDP("http://127.0.0.1:9222")` and take `browser.contexts()[0].pages()[0]`. Drive it with the same selectors. Call `browser.close()` to disconnect, which does not quit the app.
-4. Stop it by killing the `electrobun.exe` tree you started (`taskkill /PID <pid> /T /F`). Cleanup does not know about it.
+4. Stop it by killing the `electron.exe` tree you started (`taskkill /PID <pid> /T /F`). Cleanup does not know about it.
 
 The desktop window uses the machine's real webcam, not a fixture. Treat anything captured there as personal data. Do not save screenshots of a live camera into evidence.

@@ -2,7 +2,7 @@ import { createTranslator } from "use-intl";
 import { describe, expect, test } from "vite-plus/test";
 
 import { MESSAGES, type Locale, type MessageKey } from "../i18n";
-import { installerFile, installerUrl, isChannel } from "../../../../desktop/src/bun/installer-url";
+import { installerFile, installerUrl, isChannel } from "../../../../desktop/src/main/installer-url";
 import {
   checkStatus,
   shortVersion,
@@ -154,14 +154,14 @@ describe("installer URL", () => {
       "stable",
       "linux",
       "x64",
-      "https://faceid.tku.io.vn/stable/linux-x64-TaekwondoUITFaceID-Setup.tar.gz",
+      "https://faceid.tku.io.vn/stable/linux-x64-TaekwondoUITFaceID.AppImage",
     ],
     [
       stable,
       "canary",
       "linux",
       "arm64",
-      "https://faceid.tku.io.vn/canary/linux-arm64-TaekwondoUITFaceID-canary-Setup.tar.gz",
+      "https://faceid.tku.io.vn/canary/linux-arm64-TaekwondoUITFaceID-canary.AppImage",
     ],
   ];
   test.each(cases)("%s -> %s on %s %s", (base, channel, platform, arch, expected) => {
