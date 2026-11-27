@@ -338,7 +338,7 @@
     "total_present": "{total} present",
     "unwritten": "{n, plural, one {# mark not written} other {# marks not written}}",
     "version": "Version",
-    "version_full": "Version {version}, commit {build}"
+    "version_full": "Version {version}"
   },
   "sign_in": "Sign in",
   "student_id": "Student ID",
