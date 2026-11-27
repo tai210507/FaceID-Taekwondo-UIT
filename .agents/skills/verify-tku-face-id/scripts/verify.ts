@@ -428,8 +428,10 @@ async function driveFace(dir: string) {
     const page = await a.newPage();
     await signIn(page, manager);
     await page.getByRole("link", { name: "Thành viên" }).click();
+    await page.getByRole("heading", { name: "Thành viên", exact: true }).waitFor();
     await page.getByRole("button", { name: "Đăng ký Face ID" }).click();
     const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Chưa có trong Sheet? Thêm thành viên mới" }).click();
     await dialog.getByLabel("Mã thành viên / MSSV").fill(studentId);
     await dialog.getByLabel("Họ và tên theo Google Sheet").fill(memberName);
     await dialog.getByRole("checkbox", { name: /đồng ý/ }).click();
@@ -511,8 +513,8 @@ async function driveFace(dir: string) {
     const confirm = page.getByRole("alertdialog");
     await confirm.getByText("Xóa 1 Face ID?").waitFor();
     await confirm.getByRole("button", { name: "Hủy" }).click();
-    await page.getByText("Đã chọn 20").waitFor();
-    await page.getByRole("button", { name: "Xóa đã chọn (20)" }).click();
+    await page.getByText("Đã chọn 1").waitFor();
+    await page.getByRole("button", { name: "Xóa đã chọn (1)" }).click();
     await confirm.getByRole("button", { name: "Xóa", exact: true }).click();
     await confirm.waitFor({ state: "hidden", timeout: 10_000 });
     await page.getByText("Đã xóa 1 Face ID.").waitFor();
@@ -770,8 +772,10 @@ async function driveFaceAuto(dir: string) {
     await shot(page, "auto-check-in-on");
 
     await page.getByRole("link", { name: "Thành viên" }).click();
+    await page.getByRole("heading", { name: "Thành viên", exact: true }).waitFor();
     await page.getByRole("button", { name: "Đăng ký Face ID" }).click();
     const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Chưa có trong Sheet? Thêm thành viên mới" }).click();
     await dialog.getByLabel("Mã thành viên / MSSV").fill(studentId);
     await dialog.getByLabel("Họ và tên theo Google Sheet").fill(memberName);
     await dialog.getByRole("checkbox", { name: /đồng ý/ }).click();

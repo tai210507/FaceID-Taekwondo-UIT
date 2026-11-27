@@ -68,10 +68,10 @@ const held = (view: View, target: "left" | "right" | "up" | "down", base: FacePo
 
 const base = facePose(viewed({}), frame);
 const edges = [
-  { dx: 0, dy: -0.15 },
-  { dx: 0, dy: 0.15 },
-  { dx: -0.15, dy: 0 },
-  { dx: 0.15, dy: 0 },
+  { dx: 0, dy: -0.2 },
+  { dx: 0, dy: 0.2 },
+  { dx: -0.2, dy: 0 },
+  { dx: 0.2, dy: 0 },
 ];
 const nod = (15 * Math.PI) / 180;
 const twitch = (6 * Math.PI) / 180;
@@ -84,11 +84,15 @@ test("a face-on head held anywhere in the frame reaches no turn", () => {
   }
 });
 
-test("a 15° nod reaches up or down anywhere in the frame and at any distance", () => {
-  for (const view of [...edges, { depth: 380 }, { depth: 470 }]) {
+test("a 15° nod reaches up or down across horizontal positions, distances, and natural vertical shift", () => {
+  const horizontal = [{ dx: -0.2, dy: 0 }, { dx: 0.2, dy: 0 }, { depth: 380 }, { depth: 470 }];
+  for (const view of horizontal) {
     expect(held({ ...view, pitch: nod }, "down", base)).toBe("hold");
     expect(held({ ...view, pitch: -nod }, "up", base)).toBe("hold");
   }
+  // Nodding pivots around the neck, so the face shifts down during a down nod and up during an up nod.
+  expect(held({ dy: 0.2, pitch: nod }, "down", base)).toBe("hold");
+  expect(held({ dy: -0.2, pitch: -nod }, "up", base)).toBe("hold");
 });
 
 test("a 6° twitch is not a nod", () => {

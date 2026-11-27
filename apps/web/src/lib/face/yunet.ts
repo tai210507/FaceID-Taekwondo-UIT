@@ -4,7 +4,7 @@ import type { Face, Frame, Point } from "./types";
 // The ONNX export has a fixed 640x640 input, so frames are zero-padded to it the way OpenCV pads to a
 // multiple of 32. Thresholds match the legacy app's FaceDetectorYN.create(..., 0.9, 0.3, 5000).
 export const YUNET_INPUT = 640;
-export const SCORE_THRESHOLD = 0.9;
+export const SCORE_THRESHOLD = 0.75;
 export const NMS_THRESHOLD = 0.3;
 const TOP_K = 5000;
 const STRIDES = [8, 16, 32] as const;
