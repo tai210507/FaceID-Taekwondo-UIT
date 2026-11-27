@@ -1,4 +1,12 @@
-import { closeSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
+import {
+  closeSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -6,6 +14,7 @@ import { app, shell } from "electron";
 import electronUpdater from "electron-updater";
 
 import { installerUrl, isChannel, type Channel } from "./installer-url";
+import { log } from "./log";
 
 const { autoUpdater } = electronUpdater;
 
@@ -41,7 +50,7 @@ export type UpdateAction =
   | "cancel-switch";
 
 /** What the page sends along with an action. The host validates every field. */
-export type HostMessage = { channel?: unknown };
+export type HostMessage = { channel?: unknown; dark?: unknown };
 
 const FIRST_CHECK_MS = 15_000;
 const CHECK_EVERY_MS = 10 * 60_000;
@@ -85,6 +94,24 @@ async function downloadFile(
   renameSync(part, path);
 }
 
+// The version staff chose to restart into. The next launch compares it with its own version.
+const pendingUpdatePath = () => join(app.getPath("userData"), "pending-update");
+
+/** An error state when the last restart did not install its update, so staff know to try again. */
+function notInstalled(): UpdateState | null {
+  let pending: string;
+  try {
+    pending = readFileSync(pendingUpdatePath(), "utf8");
+    rmSync(pendingUpdatePath(), { force: true });
+  } catch {
+    return null;
+  }
+
+  if (pending === app.getVersion()) return null;
+  log(`[updater] ${pending} did not install. Still on ${app.getVersion()}.`);
+  return { status: "error", message: `Version ${pending} did not install. Try the update again.` };
+}
+
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
@@ -97,7 +124,7 @@ export function startUpdates(
 ): Record<UpdateAction, (message: HostMessage) => unknown> {
   const channel = FACEID_CHANNEL;
   const info = { version: app.getVersion(), channel };
-  let state: UpdateState = { status: "idle" };
+  let state: UpdateState = notInstalled() ?? { status: "idle" };
   let switching: SwitchState = { status: "idle" };
   let abortSwitch: AbortController | null = null;
   const set = (next: UpdateState) => {
@@ -171,6 +198,11 @@ export function startUpdates(
     // Silent install, then relaunch. Staff already chose to restart, so the installer's pages add nothing.
     // Only the AppImage starts the new version before this one quits. Elsewhere a failed hand-off keeps the app serving.
     if (process.platform === "linux") beforeRestart();
+    try {
+      writeFileSync(pendingUpdatePath(), state.version);
+    } catch (error) {
+      log(`[updater] could not note the pending update: ${error}`);
+    }
     autoUpdater.quitAndInstall(true, true);
   }
 
@@ -202,7 +234,7 @@ export function startUpdates(
       setSwitching({ status: "starting" });
       setTimeout(() => app.quit(), QUIT_AFTER_LAUNCH_MS);
     } catch (error) {
-      console.log(`[updater] switch to ${target} failed: ${error}`);
+      log(`[updater] switch to ${target} failed: ${error}`);
       setSwitching(
         abort.signal.aborted
           ? { status: "idle" }
@@ -223,6 +255,7 @@ export function startUpdates(
   });
   // quitAndInstall reports a failed hand-off to the installer only here.
   autoUpdater.on("error", (error) => {
+    log(`[updater] ${errorMessage(error)}`);
     if (state.status === "ready") set({ status: "error", message: errorMessage(error) });
   });
 

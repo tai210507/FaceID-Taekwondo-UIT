@@ -51,6 +51,7 @@
     "wrote_cell": "Wrote {cell}"
   },
   "camera": {
+    "disconnected": "The camera was disconnected. Plug it back in and it reopens.",
     "faces_in_view": "Faces in view",
     "in_use": "The camera is in use by another app.",
     "model_load_failed": "Couldn't load the face recognition model. Check the connection and try again.",
@@ -376,11 +377,5 @@
     "update_to": "Update to {version}",
     "version": "Version"
   },
-  "username": "Username",
-  "window": {
-    "close": "Close",
-    "maximize": "Maximize",
-    "minimize": "Minimize",
-    "restore": "Restore down"
-  }
+  "username": "Username"
 }
