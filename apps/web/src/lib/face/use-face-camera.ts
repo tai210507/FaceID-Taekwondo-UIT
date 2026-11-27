@@ -51,6 +51,8 @@ export function useFaceCamera(cameraId: string | null, active: boolean) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [status, setStatus] = useState<CameraStatus>({ state: "off" });
+  // Bumped to open the camera again after it was unplugged or failed to start.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!active) return setStatus({ state: "off" });
@@ -69,6 +71,10 @@ export function useFaceCamera(cameraId: string | null, active: boolean) {
       .then(async (media) => {
         stream = media;
         if (cancelled) return media.getTracks().forEach((t) => t.stop());
+        // Fires when the camera is unplugged or the OS takes it back, never for this hook's own stop().
+        media.getVideoTracks()[0]?.addEventListener("ended", () => {
+          if (!cancelled) setStatus({ state: "error", message: "camera.disconnected" });
+        });
         const video = videoRef.current!;
         video.srcObject = media;
         await video.play();
@@ -80,7 +86,16 @@ export function useFaceCamera(cameraId: string | null, active: boolean) {
       stream?.getTracks().forEach((t) => t.stop());
       if (videoRef.current) videoRef.current.srcObject = null;
     };
-  }, [active, cameraId]);
+  }, [active, cameraId, attempt]);
+
+  // A camera plugged back in, or a new one, gets another try without staff reloading the page.
+  const failed = active && status.state === "error";
+  useEffect(() => {
+    if (!failed) return;
+    const retry = () => setAttempt((n) => n + 1);
+    navigator.mediaDevices.addEventListener("devicechange", retry);
+    return () => navigator.mediaDevices.removeEventListener("devicechange", retry);
+  }, [failed]);
 
   const captureFrame = useCallback((): Frame | null => {
     const video = videoRef.current;

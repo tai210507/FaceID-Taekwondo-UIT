@@ -51,6 +51,7 @@
     "wrote_cell": "Đã ghi {cell}"
   },
   "camera": {
+    "disconnected": "Camera đã bị ngắt kết nối. Cắm lại camera để mở lại.",
     "faces_in_view": "Khuôn mặt đang thấy",
     "in_use": "Camera đang được ứng dụng khác sử dụng.",
     "model_load_failed": "Không tải được model AI. Kiểm tra kết nối và thử lại.",
