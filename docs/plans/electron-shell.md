@@ -40,7 +40,7 @@ These are calls the operator can reverse. Each names what changes if reversed.
 - [x] `apps/desktop/src/main/index.ts` serves the bundle on `127.0.0.1:47821` with `.wasm` as `application/wasm`, an SPA fallback with `no-cache`, and a traversal guard. Evidence: CDP probe returned `application/wasm`, `WebAssembly.compileStreaming` succeeded, `/members/whatever` returned `index.html` with `no-cache`, and `/..%2f..%2fpackage.json` returned `index.html`.
 - [x] `src/main/preload.ts` exposes `window.desktop.send` and `window.desktop.onUpdates`. The host accepts messages only from the page's own origin. Evidence: CDP read `Object.keys(window.desktop)` as `send, onUpdates`, and a `state` request returned `{ app: { channel: "dev" } }`.
 - [x] The web app uses the bridge in `lib/desktop.ts`, `lib/external-links.ts`, `services/updates/hooks.ts`, and `components/app-shell/title-bar.tsx`. Drag regions use `[-webkit-app-region:drag]`. Evidence: computed `-webkit-app-region` on the title bar read `drag`.
-- [x] Maximize and restore through the title bar buttons. Fixed a 1 px rounding miss at 125 % display scale in `isMaximized`. Evidence: `.verify/electron-drive.mjs` passed its maximize and restore asserts.
+- [x] Window buttons. Windows and Linux draw their own through `titleBarOverlay`, which replaced the drawn buttons and their screen-size guess (see P10).
 - [x] Sign in through the Electron window against the local harness. Evidence: drive landed on `http://localhost:47821/` signed in as a manager, screenshot `2-signed-in.png`.
 - [x] Camera permission. Evidence: `getUserMedia({ video: true })` returned a live 640x480 track with no prompt. No frame was captured.
 - [ ] A full Face ID scan in Electron with a real member. Not run. The `face` journey drives Chrome with a fake camera, not this window.
@@ -97,8 +97,23 @@ These are calls the operator can reverse. Each names what changes if reversed.
 
 - [ ] Operator approves this plan.
 - [x] Fix confirmed review findings. The HKLM key is read in the 32-bit view. Install mode is forced per user. Removal moved to `customInstall` and reports failures. The wait loop is skipped when UAC is declined. Payloads are versioned on every platform. The AppImage name uses `x64` rather than electron-builder's `x86_64`. Old payloads are pruned on every platform. A bad URL escape gets a 400. On Linux, the lock and port are freed before an AppImage restart. A macOS retry after an error checks again and catches browser-open failures. `install.sh` checks `/sbin/ldconfig` and starts the app with `nohup`.
-- [ ] Commit on `feat/electron-shell` and open a PR to `canary`.
+- [x] Commit on `feat/electron-shell` and open a PR to `canary` (#42).
 - [ ] Prove the macOS and Linux builds on CI before the first nightly that ships Electron.
+
+### P10. Hardening borrowed from T3 Code
+
+Ideas from T3 Code's desktop app (MIT), rewritten in this repo's style. No code was copied. Evidence comes from the dev build on Windows at 125 % scale, driven over CDP, unless noted.
+
+- [x] A crashed page reloads after 500 ms, at most 3 times a minute. Evidence: CDP `Page.crash` logged `page crashed ... Reloading in 500 ms` and the page came back on `/login`. `planReload` has unit tests.
+- [x] Native window buttons through `titleBarOverlay`, colored for the page's theme. Evidence: `windowControlsOverlay.visible` was true, the header padded 145 px for 137 px of buttons, and screen captures showed dark symbols on light and light on dark.
+- [x] Navigation off the app's origin is blocked. Evidence: `location.href = "http://example.invalid/"` left the page on `/login`.
+- [x] The window shows after first paint on the remembered theme's background.
+- [x] Position, size, maximize and theme persist in `window-state.json`. A position off every screen falls back to the default. Evidence: 1000x700 at 200,150 survived two relaunches unchanged, a saved off-screen maximized window opened maximized on screen. Electron reports a hidden-title-bar window 6x7 px larger than it opened, which the save subtracts.
+- [x] A startup failure names the cause and offers Retry, Copy details, or Quit. Evidence: with port 47821 held, the dialog read "Port 47821 is taken. Another copy of Face ID may be running...".
+- [x] `logs/main.log` records startup, crashes, load failures and updater errors, rotating at 1 MB.
+- [x] A restart whose update did not install shows an update error on the next launch. Evidence: a planted `pending-update` of 9.9.8 gave `Version 9.9.8 did not install`.
+- [x] A second launch during startup focuses the window once it exists.
+- [x] An unplugged camera shows a message and reopens when a device is plugged in. Evidence: in the local harness, an `ended` event on the track showed the message, a `devicechange` event reopened the camera, and a closed scan stayed off.
 
 ## Risks
 

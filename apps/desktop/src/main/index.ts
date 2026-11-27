@@ -3,9 +3,11 @@ import { stat } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { extname, join, normalize } from "node:path";
 
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, clipboard, dialog, ipcMain, type BrowserWindow } from "electron";
 
+import { log } from "./log";
 import { startUpdates, type HostMessage } from "./updates";
+import { createMainWindow, openExternal } from "./window";
 
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth/betterAuth.ts.
@@ -25,6 +27,13 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 let bundleServer: Server | undefined;
+let mainWindow: BrowserWindow | undefined;
+
+class MissingBundle extends Error {
+  constructor(root: string) {
+    super(`The app's files are missing from ${root}`);
+  }
+}
 
 async function isFile(path: string) {
   try {
@@ -38,7 +47,9 @@ async function isFile(path: string) {
  * Serves the bundled web app on http://localhost:47821. Better Auth's CSRF check needs a real origin, and the
  * camera needs a secure context, which localhost is. Resolves once the port is open.
  */
-function serveBundle(root: string): Promise<string> {
+async function serveBundle(root: string): Promise<string> {
+  if (!(await isFile(join(root, "index.html")))) throw new MissingBundle(root);
+
   const server = createServer(async (request, response) => {
     let path: string;
     try {
@@ -75,10 +86,10 @@ async function mainViewUrl(): Promise<string> {
   if (!app.isPackaged) {
     try {
       await fetch(DEV_SERVER_URL, { method: "HEAD" });
-      console.log(`HMR enabled: Using web dev server at ${DEV_SERVER_URL}`);
+      log(`HMR enabled: Using web dev server at ${DEV_SERVER_URL}`);
       return DEV_SERVER_URL;
     } catch {
-      console.log("Web dev server not running. Run dev:hmr for live reload.");
+      log("Web dev server not running. Run dev:hmr for live reload.");
     }
   }
 
@@ -89,36 +100,14 @@ async function mainViewUrl(): Promise<string> {
   return serveBundle(root);
 }
 
-function openExternal(url: string) {
-  if (URL.parse(url)?.protocol === "https:") void shell.openExternal(url);
-}
-
 async function start() {
   const url = await mainViewUrl();
   const origin = new URL(url).origin;
-  const window = new BrowserWindow({
-    title: "Taekwondo UIT – Face ID",
-    width: 1366,
-    height: 820,
-    // apps/web/src/components/app-shell/title-bar.tsx draws the title bar and, off macOS, the window buttons.
-    titleBarStyle: "hidden",
-    trafficLightPosition: { x: 16, y: 13 },
-    webPreferences: { preload: join(import.meta.dirname, "preload.cjs") },
-  });
+  const { window, setDark } = createMainWindow(url);
+  mainWindow = window;
 
-  // Links that open a new window go to the default browser instead of an in-app popup.
-  window.webContents.setWindowOpenHandler(({ url: target }) => {
-    openExternal(target);
-    return { action: "deny" };
-  });
-
-  const windowActions: Record<string, () => unknown> = {
-    minimize: () => window.minimize(),
-    "toggle-maximize": () => (window.isMaximized() ? window.unmaximize() : window.maximize()),
-    close: () => window.close(),
-  };
   const actions: Record<string, Record<string, (message: HostMessage) => unknown>> = {
-    window: windowActions,
+    window: { theme: ({ dark }) => setDark(dark === true) },
     update: startUpdates(
       (updates) => {
         if (!window.isDestroyed()) window.webContents.send("updates", updates);
@@ -149,26 +138,56 @@ async function start() {
     }
   });
 
-  app.on("second-instance", () => {
-    if (window.isMinimized()) window.restore();
-    window.focus();
-  });
-
   // A page that redirects while loading rejects this, and the window still shows where it went.
-  window.loadURL(url).catch((error: unknown) => console.log(`[window] load: ${error}`));
-  console.log("Electron desktop shell started.");
+  window.loadURL(url).catch((error: unknown) => log(`[window] load: ${error}`));
+  log(`Started ${app.getVersion()}.`);
+}
+
+function describeStartupFailure(error: unknown) {
+  if (error instanceof MissingBundle) return `${error.message}. Reinstall the app.`;
+  if (error instanceof Error && "code" in error && error.code === "EADDRINUSE") {
+    return `Port ${DESKTOP_PORT} is taken. Another copy of Face ID may be running, such as the other channel or an older version. Close it, then retry.`;
+  }
+  return String(error);
+}
+
+/** Tells staff why the app could not start and lets them retry, copy the details, or quit. */
+async function failStartup(error: unknown) {
+  const detail = describeStartupFailure(error);
+  log(`[startup] ${error instanceof Error ? error.stack : error}`);
+
+  for (;;) {
+    const { response } = await dialog.showMessageBox({
+      type: "error",
+      title: "Taekwondo UIT Face ID",
+      message: "Taekwondo UIT Face ID could not start",
+      detail,
+      buttons: ["Retry", "Copy details", "Quit"],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    if (response === 1) {
+      clipboard.writeText(`${detail}\n\n${error instanceof Error ? error.stack : ""}`);
+      continue;
+    }
+    if (response === 0) app.relaunch();
+    app.exit(0);
+    return;
+  }
 }
 
 // A second copy would find the port taken, so it hands over to the running one and quits.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // Registered before startup, so a second launch while this one is still loading is not lost.
+  app.on("second-instance", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
   app.on("window-all-closed", () => app.quit());
-  app
-    .whenReady()
-    .then(start)
-    .catch((error: unknown) => {
-      dialog.showErrorBox("Taekwondo UIT Face ID could not start", String(error));
-      app.quit();
-    });
+  app.whenReady().then(start).catch(failStartup);
 }

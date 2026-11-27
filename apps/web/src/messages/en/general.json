@@ -377,11 +377,5 @@
     "update_to": "Update to {version}",
     "version": "Version"
   },
-  "username": "Username",
-  "window": {
-    "close": "Close",
-    "maximize": "Maximize",
-    "minimize": "Minimize",
-    "restore": "Restore down"
-  }
+  "username": "Username"
 }
