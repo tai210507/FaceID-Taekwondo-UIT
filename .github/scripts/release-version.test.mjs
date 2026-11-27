@@ -18,7 +18,6 @@ describe("nightly", () => {
       version: "0.1.2-nightly.1",
       tag: "faceid@0.1.2-nightly.1",
       sha: "head",
-      fileVersion: "0.1.2.1",
       prerelease: true,
     });
   });
@@ -27,7 +26,6 @@ describe("nightly", () => {
     expect(nightly({})).toMatchObject({
       version: "0.1.3-nightly.1",
       tag: "faceid@0.1.3-nightly.1",
-      fileVersion: "0.1.3.1",
     });
   });
 
@@ -41,7 +39,6 @@ describe("nightly", () => {
     ];
     expect(nightly({ tags })).toMatchObject({
       version: "0.1.3-nightly.11",
-      fileVersion: "0.1.3.11",
     });
   });
 
@@ -60,7 +57,6 @@ describe("nightly", () => {
     });
     expect(nightly({ tags, packageVersion: "0.2.0" })).toMatchObject({
       version: "0.2.0-nightly.1",
-      fileVersion: "0.2.0.1",
     });
   });
 
@@ -70,7 +66,6 @@ describe("nightly", () => {
       version: "0.1.3-nightly.2",
       tag: "faceid@0.1.3-nightly.2",
       sha: "head",
-      fileVersion: "0.1.3.2",
       prerelease: true,
     });
   });
@@ -100,7 +95,6 @@ describe("stable", () => {
       version: "0.1.3",
       tag: "faceid@0.1.3",
       sha: "n3",
-      fileVersion: "0.1.3.0",
       prerelease: false,
       nightlyTag: "faceid@0.1.3-nightly.3",
     });
