@@ -1,6 +1,6 @@
 # tku-face-id
 
-Face ID attendance for a taekwondo club. `apps/web` is the React app, `apps/desktop` wraps it in Electrobun, `packages/backend` is Convex, and `packages/ui` holds shadcn components. `GLOSSARY.md` defines the club's terms. Name code after them.
+Face ID attendance for a taekwondo club. `apps/web` is the React app, `apps/desktop` wraps it in Electron, `packages/backend` is Convex, and `packages/ui` holds shadcn components. `GLOSSARY.md` defines the club's terms. Name code after them.
 
 ## Before you write code
 
