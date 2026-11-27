@@ -212,6 +212,8 @@ export function RegisterDialog({
       held.current = 0;
       setCue("turn");
       const settled = meanPose(recent.current);
+      // Drop the finished angle's frames so they do not lag or fight the next angle (especially up -> down).
+      recent.current = [];
       const sample = Array.from(await engine.embed(frame, faces[0]!));
       if (round.current !== run) return [];
 

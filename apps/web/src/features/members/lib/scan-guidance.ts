@@ -10,7 +10,7 @@ export type ScanHint = "no_face" | "many_faces" | "closer" | "farther" | "center
 // Fractions of the frame width, of the box's longer side: a turned head narrows the box but keeps its height.
 const MIN_SIZE = 0.2;
 const MAX_SIZE = 0.65;
-const MAX_OFFSET = 0.18;
+const MAX_OFFSET = 0.22;
 
 /** What the person in front of the camera should change before a sample is taken, or "ready". */
 export function scanHint(
@@ -39,10 +39,10 @@ export type FacePose = { yaw: number; pitch: number };
 
 // A webcam spans about 70° across, so its focal length is about 0.75 frame widths.
 const FOCAL = 0.75;
-// How far each ratio moves per radian of head turn. Pitch is measured on YuNet's landmarks in real frames, which
-// move under half as far as a rigid 3D face's would, so a rigid-model value would erase a nod along with its shift.
+// How far each ratio moves per radian of head turn. Pitch uses a small position correction because YuNet's
+// 2D landmark pitch shifts much less with frame height than a rigid 3D model, so a larger term erases real down nods.
 const YAW_PER_RAD = 0.5;
-const PITCH_PER_RAD = 0.18;
+const PITCH_PER_RAD = 0.05;
 
 /**
  * Head angle relative to the camera, so the same head reads the same anywhere in the frame. An off-centre face is
@@ -54,16 +54,26 @@ export function facePose(
 ): FacePose {
   const eyeX = (rightEye[0] + leftEye[0]) / 2;
   const eyeY = (rightEye[1] + leftEye[1]) / 2;
+  const mouthX = (rightMouth[0] + leftMouth[0]) / 2;
   const mouthY = (rightMouth[1] + leftMouth[1]) / 2;
-  const eyeWidth = Math.hypot(leftEye[0] - rightEye[0], leftEye[1] - rightEye[1]);
+  const ex = leftEye[0] - rightEye[0];
+  const ey = leftEye[1] - rightEye[1];
+  const eyeWidth = Math.hypot(ex, ey);
+
+  // Project onto the eye-line basis so natural head roll does not leak into yaw or pitch.
+  const ux = ex / eyeWidth;
+  const uy = ey / eyeWidth;
+  const noseX = (nose[0] - eyeX) * ux + (nose[1] - eyeY) * uy;
+  const noseY = -(nose[0] - eyeX) * uy + (nose[1] - eyeY) * ux;
+  const mouthSpan = -(mouthX - eyeX) * uy + (mouthY - eyeY) * ux;
 
   const focal = FOCAL * frame.width;
   const sideways = Math.atan((box.x + box.width / 2 - frame.width / 2) / focal);
   const below = Math.atan((box.y + box.height / 2 - frame.height / 2) / focal);
 
   return {
-    yaw: (nose[0] - eyeX) / eyeWidth - YAW_PER_RAD * sideways,
-    pitch: (nose[1] - eyeY) / (mouthY - eyeY) - PITCH_PER_RAD * below,
+    yaw: noseX / eyeWidth - YAW_PER_RAD * sideways,
+    pitch: noseY / mouthSpan - PITCH_PER_RAD * below,
   };
 }
 
@@ -79,11 +89,12 @@ export function meanPose(poses: readonly FacePose[]): FacePose {
   return { yaw: sum.yaw / poses.length, pitch: sum.pitch / poses.length };
 }
 
-const STRAIGHT_YAW = 0.2;
+// Keep STRAIGHT_YAW <= TILT_MAX_YAW so a head facing straight at the camera never trips face_camera during tilts.
+const STRAIGHT_YAW = 0.12;
 const TURN_YAW = 0.15;
-const TILT_UP = 0.04;
+const TILT_UP = 0.035;
 const TILT_DOWN = 0.03;
-const TILT_MAX_YAW = TURN_YAW / 2;
+const TILT_MAX_YAW = TURN_YAW;
 
 export type ScanCue = Exclude<ScanHint, "ready"> | "turn" | "hold" | "face_camera";
 
