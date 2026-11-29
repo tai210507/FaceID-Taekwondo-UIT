@@ -97,8 +97,8 @@ The Electron app loads the same web bundle. Unpackaged, `apps/desktop/src/main/i
 To drive it:
 
 1. Build the web bundle against the harness backend: from `apps/web`, run `VITE_CONVEX_URL=http://127.0.0.1:3210 VITE_CONVEX_SITE_URL=http://127.0.0.1:3211 ../../node_modules/.bin/vp build`. Leave `apps/web/.env` alone.
-2. With the harness running, start the shell from `apps/desktop`: `bun scripts/build.ts dev && ./node_modules/.bin/electron . --remote-debugging-port=9222 > ../../.verify/logs/desktop.log 2>&1 < /dev/null &`. Ready when the log shows `Electron desktop shell started.`. An installed build takes the same `--remote-debugging-port=9222` flag.
+2. With the harness running, start the shell from `apps/desktop`: `bun scripts/build.ts dev --launch --remote-debugging-port=9222 > ../../.verify/logs/desktop.log 2>&1 < /dev/null &`. Ready when the log shows `Electron desktop shell started.`. An installed build takes the same `--remote-debugging-port=9222` flag.
 3. Connect with `chromium.connectOverCDP("http://127.0.0.1:9222")` and take `browser.contexts()[0].pages()[0]`. Drive it with the same selectors. Call `browser.close()` to disconnect, which does not quit the app.
-4. Stop it by killing the `electron.exe` tree you started (`taskkill /PID <pid> /T /F`). Cleanup does not know about it.
+4. Stop it by killing the process tree you started (`taskkill /PID <pid> /T /F`). On Windows the app runs as `TaekwondoUITFaceID-Dev.exe`. Cleanup does not know about it.
 
 The desktop window uses the machine's real webcam, not a fixture. Treat anything captured there as personal data. Do not save screenshots of a live camera into evidence.

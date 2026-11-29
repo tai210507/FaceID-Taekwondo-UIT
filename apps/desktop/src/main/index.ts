@@ -9,6 +9,10 @@ import { log } from "./log";
 import { startUpdates, type HostMessage } from "./updates";
 import { createMainWindow, openExternal } from "./window";
 
+// Dev runs from a renamed electron.exe, which app.isPackaged counts as packaged.
+declare const FACEID_CHANNEL: string;
+const DEV = FACEID_CHANNEL === "dev";
+
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth/betterAuth.ts.
 const DESKTOP_PORT = 47821;
@@ -83,7 +87,7 @@ async function serveBundle(root: string): Promise<string> {
 }
 
 async function mainViewUrl(): Promise<string> {
-  if (!app.isPackaged) {
+  if (DEV) {
     try {
       await fetch(DEV_SERVER_URL, { method: "HEAD" });
       log(`HMR enabled: Using web dev server at ${DEV_SERVER_URL}`);
@@ -94,9 +98,9 @@ async function mainViewUrl(): Promise<string> {
   }
 
   // scripts/build.ts copies apps/web/dist into the app's resources folder.
-  const root = app.isPackaged
-    ? join(process.resourcesPath, "mainview")
-    : join(app.getAppPath(), "../web/dist");
+  const root = DEV
+    ? join(app.getAppPath(), "../web/dist")
+    : join(process.resourcesPath, "mainview");
   return serveBundle(root);
 }
 

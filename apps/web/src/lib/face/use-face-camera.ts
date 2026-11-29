@@ -1,33 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { createFaceEngine, type FaceEngine } from "./engine";
 import type { Frame } from "./types";
 import { YUNET_INPUT } from "./yunet";
-
-let engine: Promise<FaceEngine> | null = null;
-
-/** Loads both ONNX models once per page; a failed load is retried on the next call. */
-export function loadFaceEngine(): Promise<FaceEngine> {
-  engine ??= (async () => {
-    const fetchModel = async (file: string) => {
-      const response = await fetch(`${import.meta.env.BASE_URL}models/${file}`);
-      if (!response.ok) {
-        console.error(`Failed to load model ${file} (HTTP ${response.status})`);
-        throw new Error("camera.model_load_failed");
-      }
-      return new Uint8Array(await response.arrayBuffer());
-    };
-    const [yunet, sface] = await Promise.all([
-      fetchModel("face_detection_yunet_2023mar.onnx"),
-      fetchModel("face_recognition_sface_2021dec.onnx"),
-    ]);
-    return createFaceEngine({ yunet, sface });
-  })().catch((error) => {
-    engine = null;
-    throw error;
-  });
-  return engine;
-}
 
 export type CameraStatus =
   | { state: "off" }
@@ -104,38 +78,51 @@ export function useFaceCamera(cameraId: string | null, active: boolean) {
     const width = Math.round(video.videoWidth * scale);
     const height = Math.round(video.videoHeight * scale);
     const canvas = (canvasRef.current ??= document.createElement("canvas"));
-    canvas.width = width;
-    canvas.height = height;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+
     const context = canvas.getContext("2d", { willReadFrequently: true })!;
     context.setTransform(-1, 0, 0, 1, width, 0);
     context.drawImage(video, 0, 0, width, height);
-    return context.getImageData(0, 0, width, height);
+    return { data: context.getImageData(0, 0, width, height).data, width, height };
   }, []);
 
-  return { videoRef, status, captureFrame };
+  const captureSnapshot = useCallback(
+    () => canvasRef.current?.toDataURL("image/jpeg", 0.8) ?? null,
+    []
+  );
+
+  return { videoRef, status, captureFrame, captureSnapshot };
 }
 
 /** Runs `step` on a fixed cadence while active, never overlapping two inferences. */
 export function useFrameLoop(active: boolean, fps: number, step: () => Promise<void>) {
   const stepRef = useRef(step);
+  const fpsRef = useRef(fps);
   stepRef.current = step;
+  fpsRef.current = fps;
+
   useEffect(() => {
     if (!active) return;
+
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
-    const period = 1000 / fps;
     const tick = async () => {
       const started = performance.now();
       try {
         await stepRef.current();
       } finally {
-        if (!stopped) timer = setTimeout(tick, Math.max(0, period - (performance.now() - started)));
+        if (!stopped) {
+          const period = 1000 / fpsRef.current;
+          timer = setTimeout(tick, Math.max(0, period - (performance.now() - started)));
+        }
       }
     };
+
     timer = setTimeout(tick, 0);
     return () => {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [active, fps]);
+  }, [active]);
 }

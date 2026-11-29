@@ -13,28 +13,37 @@ export interface FaceEngine {
   embed(frame: Frame, face: Face): Promise<Embedding>;
 }
 
-export type ModelSource = string | Uint8Array;
-
-// The engine wraps two ONNX sessions; one inference runs at a time per session, as in the legacy app.
+/** Creates two ONNX sessions for serial inference with a reusable YuNet input tensor. */
 export async function createFaceEngine(models: {
-  yunet: ModelSource;
-  sface: ModelSource;
+  yunet: Uint8Array;
+  sface: Uint8Array;
 }): Promise<FaceEngine> {
   const options: ort.InferenceSession.SessionOptions = {
     executionProviders: ["wasm"],
     graphOptimizationLevel: "all",
+    logSeverityLevel: 3,
   };
   const [detector, recognizer] = await Promise.all([
-    ort.InferenceSession.create(models.yunet as Uint8Array, options),
-    ort.InferenceSession.create(models.sface as Uint8Array, options),
+    ort.InferenceSession.create(models.yunet, options),
+    ort.InferenceSession.create(models.sface, options),
   ]);
   const sfaceIn = recognizer.inputNames[0]!;
   const sfaceOut = recognizer.outputNames[0]!;
+  const detectorData = new Float32Array(3 * YUNET_INPUT * YUNET_INPUT);
+  const detectorInput = new ort.Tensor("float32", detectorData, [1, 3, YUNET_INPUT, YUNET_INPUT]);
+  let lastWidth = 0;
+  let lastHeight = 0;
 
   return {
     async detect(frame) {
-      const input = new ort.Tensor("float32", yunetInput(frame), [1, 3, YUNET_INPUT, YUNET_INPUT]);
-      const result = await detector.run({ input });
+      if (frame.width !== lastWidth || frame.height !== lastHeight) {
+        detectorData.fill(0);
+        lastWidth = frame.width;
+        lastHeight = frame.height;
+      }
+
+      yunetInput(frame, detectorData);
+      const result = await detector.run({ input: detectorInput });
       const outputs = Object.fromEntries(
         detector.outputNames.map((name) => [name, result[name]!.data as Float32Array])
       );

@@ -1,11 +1,21 @@
 // Bundles the main process, then for canary and stable packages the app and collects what the release publishes.
-//   bun scripts/build.ts dev       bundles only, for `electron .`
+//   bun scripts/build.ts dev       bundles for a dev run. `--launch [electron args]` also starts it
 //   bun scripts/build.ts canary    also builds this OS's installer into artifacts/
 // UPDATES_URL is the update server's root, such as https://faceid.tku.io.vn. The channel folder goes under it.
-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, join, resolve } from "node:path";
 
-import { Arch, build, Platform, type Configuration } from "electron-builder";
+import type { Configuration } from "electron-builder";
 
 import pkg from "../package.json";
 
@@ -31,6 +41,7 @@ if (channel !== "dev" && channel !== "canary" && channel !== "stable") {
   throw new Error("Usage: bun scripts/build.ts <dev|canary|stable>");
 }
 const updatesUrl = process.env.UPDATES_URL ? `${process.env.UPDATES_URL}/${channel}` : "";
+const productName = CHANNELS[channel === "dev" ? "stable" : channel].productName;
 
 async function bundle(entry: string, format: "esm" | "cjs", naming: string) {
   const result = await Bun.build({
@@ -43,18 +54,66 @@ async function bundle(entry: string, format: "esm" | "cjs", naming: string) {
     define: {
       FACEID_CHANNEL: JSON.stringify(channel),
       FACEID_UPDATES_URL: JSON.stringify(updatesUrl),
+      FACEID_PRODUCT_NAME: JSON.stringify(productName),
     },
   });
   if (!result.success) throw new AggregateError(result.logs, `Could not bundle ${entry}`);
+}
+
+// Windows Task Manager reads the name and icon from the running exe, so a Windows dev run uses a rebranded copy.
+async function devElectron() {
+  const dist = join(ROOT, "node_modules/electron/dist");
+  const stock = join(dist, readFileSync(join(ROOT, "node_modules/electron/path.txt"), "utf8"));
+  if (process.platform !== "win32") return stock;
+
+  const exe = join(dist, "TaekwondoUITFaceID-Dev.exe");
+  const stampFile = join(dist, "faceid-dev.json");
+  const icon = join(ROOT, "assets/icon.ico");
+  const { size, mtimeMs } = statSync(stock);
+  const iconHash = createHash("sha256").update(readFileSync(icon)).digest("hex");
+  const stamp = JSON.stringify({ productName, iconHash, size, mtimeMs });
+  if (existsSync(exe) && existsSync(stampFile) && readFileSync(stampFile, "utf8") === stamp) {
+    return exe;
+  }
+
+  try {
+    copyFileSync(stock, exe);
+  } catch (error) {
+    if (!existsSync(exe) || (error as NodeJS.ErrnoException).code !== "EBUSY") throw error;
+    console.warn("The app is running, so its exe keeps the old name and icon until it is closed.");
+    return exe;
+  }
+  const { rcedit } = await import("rcedit");
+  await rcedit(exe, {
+    icon,
+    "version-string": {
+      FileDescription: productName,
+      ProductName: productName,
+      OriginalFilename: basename(exe),
+    },
+  });
+  writeFileSync(stampFile, stamp);
+  return exe;
 }
 
 rmSync(join(ROOT, "out"), { recursive: true, force: true });
 await bundle("index.ts", "esm", "main.js");
 // A sandboxed preload cannot be an ES module.
 await bundle("preload.ts", "cjs", "preload.cjs");
-if (channel === "dev") process.exit(0);
+if (channel === "dev") {
+  const electron = await devElectron();
+  const launch = process.argv.indexOf("--launch");
+  if (launch !== -1) {
+    const args = [electron, ".", ...process.argv.slice(launch + 1)];
+    const running = Bun.spawn(args, { cwd: ROOT, stdio: ["inherit", "inherit", "inherit"] });
+    process.exit(await running.exited);
+  }
+  process.exit(0);
+}
 
-const { productName, appId, fileSuffix, guid } = CHANNELS[channel];
+const { Arch, build, Platform } = await import("electron-builder");
+
+const { appId, fileSuffix, guid } = CHANNELS[channel];
 const other = CHANNELS[channel === "stable" ? "canary" : "stable"];
 const arch = process.arch === "arm64" ? "arm64" : "x64";
 const files = `TaekwondoUITFaceID${fileSuffix}`;
@@ -92,7 +151,10 @@ const config: Configuration = {
   // The install folder and the updater's cache take this name. Each channel needs its own, because installing one
   // channel runs the other's uninstaller, which keeps deleting files after it returns.
   extraMetadata: { name: `faceid${fileSuffix}` },
-  extraResources: [{ from: "../web/dist", to: "mainview" }],
+  extraResources: [
+    { from: "../web/dist", to: "mainview" },
+    { from: "assets", to: "assets", filter: ["icon.ico", "icon.png"] },
+  ],
   npmRebuild: false,
   publish: {
     provider: "generic",

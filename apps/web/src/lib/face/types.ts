@@ -18,7 +18,7 @@ export type Embedding = Float32Array;
 
 /** The subset of the DOM's ImageData the pipeline reads: RGBA, row-major. */
 export interface Frame {
-  data: Uint8ClampedArray;
+  data: Uint8ClampedArray<ArrayBuffer>;
   width: number;
   height: number;
 }

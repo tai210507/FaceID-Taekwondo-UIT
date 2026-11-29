@@ -13,7 +13,6 @@ import { useAppForm } from "@/components/form/hooks";
 import { useMarkAttendance } from "@/services/attendance/hooks";
 import { useRegisterMember } from "@/services/members/hooks";
 import { useAddSheetPerson, usePlanSheetPerson } from "@/services/sheets/hooks";
-import type { Frame } from "@/lib/face/types";
 import { useFaceSession } from "@/lib/face/use-face-session";
 import { useDeviceSettings } from "@/lib/device-settings";
 import { errorMessage, serverMessage, useServerText } from "@/lib/errors";
@@ -53,16 +52,6 @@ const OUTCOME: Record<RegisterStep["kind"], ScanOutcome | null> = {
   ask: "success",
   done: "success",
 };
-
-function frameToDataUrl(frame: Frame) {
-  const canvas = document.createElement("canvas");
-  canvas.width = frame.width;
-  canvas.height = frame.height;
-  canvas
-    .getContext("2d")!
-    .putImageData(new ImageData(new Uint8ClampedArray(frame.data), frame.width), 0, 0);
-  return canvas.toDataURL("image/jpeg", 0.8);
-}
 
 /** Manager flow: details and consent, a five-angle face scan, save, then the Sheet row and today's check-in. */
 export function RegisterDialog({
@@ -194,7 +183,7 @@ export function RegisterDialog({
     active: open && step.kind === "scan",
     cameraId: settings.cameraId,
     fps: settings.aiFps,
-    onFrame: async ({ frame, faces, engine }) => {
+    onFrame: async ({ frame, faces, embed, captureSnapshot }) => {
       const run = round.current;
       const taken = samples.current.length;
       if (taken >= SAMPLES) return [];
@@ -214,7 +203,7 @@ export function RegisterDialog({
       const settled = meanPose(recent.current);
       // Drop the finished angle's frames so they do not lag or fight the next angle (especially up -> down).
       recent.current = [];
-      const sample = Array.from(await engine.embed(frame, faces[0]!));
+      const sample = Array.from(await embed(faces[0]!));
       if (round.current !== run) return [];
 
       samples.current.push(sample);
@@ -226,7 +215,7 @@ export function RegisterDialog({
         return [];
       }
 
-      setSnapshot(frameToDataUrl(frame));
+      setSnapshot(captureSnapshot());
       void save();
       return [];
     },
