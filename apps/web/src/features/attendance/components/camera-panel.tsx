@@ -31,15 +31,11 @@ export function CameraPanel({ paused = false }: { paused?: boolean }) {
     active: active && !paused,
     cameraId: settings.cameraId,
     fps: settings.aiFps,
-    onFrame: async ({ frame, faces, engine }) => {
+    onFrame: async ({ faces, embed }) => {
       const overlays: FaceOverlay[] = [];
       const seen = new Set<string>();
       for (const face of faces) {
-        const match = index?.match(
-          await engine.embed(frame, face),
-          settings.threshold,
-          settings.margin
-        );
+        const match = index?.match(await embed(face), settings.threshold, settings.margin);
         if (!match) {
           overlays.push({ face, label: t("attendance_page.unknown_face"), tone: "unknown" });
           continue;

@@ -9,15 +9,14 @@ export const NMS_THRESHOLD = 0.3;
 const TOP_K = 5000;
 const STRIDES = [8, 16, 32] as const;
 
-/** BGR planar float32 tensor data of the frame, zero-padded to 640x640. */
-export function yunetInput(frame: Frame): Float32Array {
+/** Writes the frame as BGR planar float32 data, leaving the supplied buffer's padding alone. */
+export function yunetInput(frame: Frame, out: Float32Array) {
   if (frame.width > YUNET_INPUT || frame.height > YUNET_INPUT) {
     throw new Error(
       `frame ${frame.width}x${frame.height} exceeds ${YUNET_INPUT}px; downscale before detecting`
     );
   }
   const plane = YUNET_INPUT * YUNET_INPUT;
-  const out = new Float32Array(3 * plane);
   for (let y = 0; y < frame.height; y++) {
     for (let x = 0; x < frame.width; x++) {
       const src = (y * frame.width + x) * 4;
@@ -27,7 +26,6 @@ export function yunetInput(frame: Frame): Float32Array {
       out[2 * plane + dst] = frame.data[src]!;
     }
   }
-  return out;
 }
 
 export type YunetOutputs = Record<

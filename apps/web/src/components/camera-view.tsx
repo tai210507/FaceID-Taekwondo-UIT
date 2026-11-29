@@ -27,8 +27,9 @@ export function CameraView({
   useEffect(() => {
     const canvas = overlayRef.current;
     if (!canvas || !frameSize) return;
-    canvas.width = frameSize.width;
-    canvas.height = frameSize.height;
+    if (canvas.width !== frameSize.width) canvas.width = frameSize.width;
+    if (canvas.height !== frameSize.height) canvas.height = frameSize.height;
+
     const context = canvas.getContext("2d")!;
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.lineWidth = 2;
