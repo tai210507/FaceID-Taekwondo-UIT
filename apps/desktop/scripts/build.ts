@@ -5,7 +5,7 @@
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { Arch, build, Platform, type Configuration } from "electron-builder";
+import type { Configuration } from "electron-builder";
 
 import pkg from "../package.json";
 
@@ -53,6 +53,8 @@ await bundle("index.ts", "esm", "main.js");
 // A sandboxed preload cannot be an ES module.
 await bundle("preload.ts", "cjs", "preload.cjs");
 if (channel === "dev") process.exit(0);
+
+const { Arch, build, Platform } = await import("electron-builder");
 
 const { productName, appId, fileSuffix, guid } = CHANNELS[channel];
 const other = CHANNELS[channel === "stable" ? "canary" : "stable"];
