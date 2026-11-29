@@ -82,6 +82,9 @@ const titleBarOverlay = (dark: boolean) => ({
   height: TITLE_BAR_HEIGHT,
 });
 
+declare const FACEID_CHANNEL: string;
+declare const FACEID_PRODUCT_NAME: string;
+
 /**
  * Opens the app's one window on `url`. It remembers its position and theme, keeps the page on `url`'s origin,
  * and reloads the page after a crash.
@@ -98,9 +101,13 @@ export function createMainWindow(url: string) {
       ? state.bounds
       : { width: 1366, height: 820 };
 
+  const iconRoot = FACEID_CHANNEL === "dev" ? app.getAppPath() : process.resourcesPath;
+  const icon = join(iconRoot, "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
+
   const window = new BrowserWindow({
     ...bounds,
-    title: "Taekwondo UIT – Face ID",
+    title: FACEID_PRODUCT_NAME,
+    icon,
     minWidth: 800,
     minHeight: 600,
     show: false,
@@ -119,6 +126,7 @@ export function createMainWindow(url: string) {
   const extraWidth = opened.width - bounds.width;
   const extraHeight = opened.height - bounds.height;
 
+  window.on("page-title-updated", (event) => event.preventDefault());
   window.once("ready-to-show", () => {
     if (state.maximized) window.maximize();
     window.show();
