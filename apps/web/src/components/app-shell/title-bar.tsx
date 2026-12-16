@@ -1,3 +1,4 @@
+import { useSidebar } from "@workspace/ui/components/sidebar";
 import { cn } from "@workspace/ui/lib/utils";
 import { useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
@@ -12,42 +13,63 @@ import BrandMark from "@/components/brand";
 const OVERLAY_INSET =
   "calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.5rem)";
 
-/** The desktop window's one top row: sidebar toggle, brand and breadcrumb, then room for the window buttons. Renders nothing in a browser. */
-export function TitleBar({ children }: { children?: ReactNode }) {
+function leftInsetClass(standalone: boolean, macCollapsedToggle: boolean) {
+  if (standalone) return IS_MAC ? "pl-18" : "pl-3";
+  if (macCollapsedToggle) return "pl-10";
+  return IS_MAC ? "pl-18 md:pl-3" : "pl-3";
+}
+
+/** The desktop window's top row. `standalone` renders only on signed-out screens; inside the app, the sidebar owns the left title bar and this bar sits over the main pane. */
+export function TitleBar({
+  children,
+  standalone = false,
+}: {
+  children?: ReactNode;
+  standalone?: boolean;
+}) {
   const { me } = useMe();
   const { resolvedTheme } = useTheme();
+  const collapsed = useSidebar().state === "collapsed";
   // The shell colors its window buttons and launch background to match.
   useEffect(() => {
+    if (!standalone) return;
     window.desktop?.send({ type: "window", action: "theme", dark: resolvedTheme === "dark" });
-  }, [resolvedTheme]);
+  }, [resolvedTheme, standalone]);
   if (!IS_DESKTOP) return null;
 
-  // The sign-in and no-access screens have no sidebar or page to name.
+  // The sign-in and no-access screens have no sidebar, so only the standalone bar renders there.
   const inApp = !!me?.role;
+  if (standalone && inApp) return null;
+
+  const macCollapsedToggle = !standalone && IS_MAC && collapsed;
 
   return (
     <header
       className={cn(
-        "[-webkit-app-region:drag] flex h-10 shrink-0 items-center gap-3 border-b bg-background text-sm select-none",
-        // Room for the macOS traffic lights, which sit at x 16 (apps/desktop/src/main/index.ts).
-        IS_MAC ? "pl-18" : "pl-3"
+        "flex h-10 shrink-0 items-center gap-3 border-b bg-background text-sm select-none [-webkit-app-region:drag]",
+        leftInsetClass(standalone, macCollapsedToggle)
       )}
       style={IS_MAC ? undefined : { paddingRight: OVERLAY_INSET }}
     >
-      {inApp && (
-        <span className="flex [-webkit-app-region:no-drag]">
+      {macCollapsedToggle && (
+        <span className="hidden [-webkit-app-region:no-drag] md:flex">
           <TopBarToggle />
         </span>
       )}
 
-      <span className="pointer-events-none flex shrink-0 items-center gap-2">
+      <span
+        className={cn(
+          "pointer-events-none flex shrink-0 items-center gap-2",
+          !standalone && "md:hidden"
+        )}
+      >
         <BrandMark className="size-5" />
         <span className="font-medium">Taekwondo UIT</span>
       </span>
 
-      {inApp && (
+      {!standalone && (
         <span className="pointer-events-none flex min-w-0 items-center gap-3">
-          <span className="h-4 w-px shrink-0 bg-border" aria-hidden />
+          <span className="h-4 w-px shrink-0 bg-border md:hidden" aria-hidden />
           <TopBarBreadcrumb club={false} />
         </span>
       )}

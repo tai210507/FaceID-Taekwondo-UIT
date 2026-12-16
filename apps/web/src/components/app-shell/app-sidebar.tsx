@@ -18,10 +18,11 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { SidebarBackdrop } from "@/components/app-shell/sidebar-backdrop";
+import { TopBarToggle } from "@/components/app-shell/top-bar";
 import BrandMark from "@/components/brand";
 import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import { Brackets } from "@/components/brackets";
-import { IS_DESKTOP } from "@/lib/desktop";
+import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
 import { useUpdates } from "@/services/updates/hooks";
@@ -49,39 +50,56 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
 
 /** The app's sidebar, a rail when collapsed. The route fills it with the parts below and the features' rows. */
 export function AppSidebar({ children }: { children: ReactNode }) {
-  return (
-    <Sidebar collapsible="icon" className={cn(IS_DESKTOP && "top-10 h-[calc(100svh-2.5rem)]!")}>
-      {children}
-    </Sidebar>
-  );
+  return <Sidebar collapsible="icon">{children}</Sidebar>;
 }
 
-/** The club's mark and name, linking home. Canary builds render the blueprint backdrop with the plain white emblem. */
+/** The club's mark and name, linking home. On desktop this row is the sidebar's title bar; canary builds render the blueprint backdrop with the plain white emblem. */
 export function AppSidebarHeader() {
   const canary = useUpdates()?.app.channel === "canary";
+  const collapsed = useSidebar().state === "collapsed";
+
+  if (IS_DESKTOP) {
+    const padding = collapsed ? "justify-center px-0" : undefined;
+    const expandedPadding = IS_MAC ? "pr-2 pl-18" : "px-2";
+
+    return (
+      <SidebarHeader
+        className={cn(
+          "relative h-10 shrink-0 flex-row items-center gap-2 py-0 select-none [-webkit-app-region:drag]",
+          !canary && "border-b",
+          padding ?? expandedPadding
+        )}
+      >
+        {canary && <SidebarBackdrop />}
+        {(!IS_MAC || !collapsed) && (
+          <span className="relative z-10 flex shrink-0 [-webkit-app-region:no-drag]">
+            <TopBarToggle
+              className={canary ? "text-white hover:bg-white/15 hover:text-white" : undefined}
+            />
+          </span>
+        )}
+        <Link
+          to="/"
+          aria-label="Taekwondo UIT"
+          className={cn(
+            "relative z-10 flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden [-webkit-app-region:no-drag]",
+            canary && "text-white"
+          )}
+        >
+          <BrandMark plain={canary} className="size-5 shrink-0" />
+          <span className="truncate text-sm font-semibold">Taekwondo UIT</span>
+        </Link>
+      </SidebarHeader>
+    );
+  }
 
   return (
-    <SidebarHeader
-      className={cn(
-        "relative h-14 shrink-0 flex-row items-center px-2 py-0",
-        !canary && "border-b"
-      )}
-    >
-      {canary && <SidebarBackdrop />}
-      <Link
-        to="/"
-        aria-label="Taekwondo UIT"
-        className={cn("relative z-10 flex min-w-0 items-center gap-3", canary && "text-white")}
-      >
-        <BrandMark plain={canary} />
+    <SidebarHeader className="h-14 shrink-0 flex-row items-center border-b px-2 py-0">
+      <Link to="/" aria-label="Taekwondo UIT" className="flex min-w-0 items-center gap-3">
+        <BrandMark />
         <span className="min-w-0 leading-tight whitespace-nowrap group-data-[collapsible=icon]:hidden">
           <span className="block truncate text-sm font-semibold">Taekwondo UIT</span>
-          <span
-            className={cn(
-              "block truncate text-xs",
-              canary ? "text-white/75" : "text-muted-foreground"
-            )}
-          >
+          <span className="block truncate text-xs text-muted-foreground">
             <T k="subtitle" />
           </span>
         </span>

@@ -12,6 +12,7 @@ import {
   AppSidebarNav,
   AppSidebarSearch,
 } from "@/components/app-shell/app-sidebar";
+import { TitleBar } from "@/components/app-shell/title-bar";
 import { TopBar } from "@/components/app-shell/top-bar";
 import { TodayPanel, TodayRail } from "@/features/attendance/components/today-panel";
 import { MembersCount } from "@/features/members/components/members-count";
@@ -19,6 +20,7 @@ import { SheetMissingDot, SheetStatus } from "@/features/sheets/components/sheet
 import { StaffGate } from "@/features/staff/components/staff-gate";
 import { StaffMenu } from "@/features/staff/components/staff-menu";
 import { BuildVersion } from "@/features/updates/components/build-version";
+import { UpdateButton } from "@/features/updates/components/update-button";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
@@ -48,6 +50,9 @@ function AppLayout() {
             </AppSidebarFooter>
           </AppSidebar>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <TitleBar>
+              <UpdateButton />
+            </TitleBar>
             <TopBar>
               <StaffMenu compact />
             </TopBar>
