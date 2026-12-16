@@ -17,12 +17,15 @@ import { Search } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { SidebarBackdrop } from "@/components/app-shell/sidebar-backdrop";
+import { TopBarToggle } from "@/components/app-shell/top-bar";
 import BrandMark from "@/components/brand";
 import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import { Brackets } from "@/components/brackets";
-import { IS_DESKTOP } from "@/lib/desktop";
+import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
+import { useUpdates } from "@/services/updates/hooks";
 
 const COLLAPSED_KEY = "tku-face-id:sidebar-collapsed";
 
@@ -47,15 +50,47 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
 
 /** The app's sidebar, a rail when collapsed. The route fills it with the parts below and the features' rows. */
 export function AppSidebar({ children }: { children: ReactNode }) {
-  return (
-    <Sidebar collapsible="icon" className={cn(IS_DESKTOP && "top-10 h-[calc(100svh-2.5rem)]!")}>
-      {children}
-    </Sidebar>
-  );
+  return <Sidebar collapsible="icon">{children}</Sidebar>;
 }
 
-/** The club's mark and name, linking home. */
+/** The club's mark and name, linking home. On desktop this row is the sidebar's title bar; canary and dev builds render the blueprint backdrop with the plain white emblem. */
 export function AppSidebarHeader() {
+  const channel = useUpdates()?.app.channel;
+  const backdrop = channel === "canary" || channel === "dev";
+  const collapsed = useSidebar().state === "collapsed";
+
+  if (IS_DESKTOP) {
+    return (
+      <SidebarHeader
+        className={cn(
+          "relative h-10 shrink-0 flex-row items-center gap-2 py-0 select-none [-webkit-app-region:drag]",
+          !backdrop && "border-b",
+          IS_MAC ? "pl-18" : "pl-2.25"
+        )}
+      >
+        {backdrop && <SidebarBackdrop />}
+        {(!IS_MAC || !collapsed) && (
+          <span className="relative z-10 flex shrink-0 [-webkit-app-region:no-drag]">
+            <TopBarToggle
+              className={backdrop ? "text-white hover:bg-white/15 hover:text-white" : undefined}
+            />
+          </span>
+        )}
+        <Link
+          to="/"
+          aria-label="Taekwondo UIT"
+          className={cn(
+            "relative z-10 flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden [-webkit-app-region:no-drag]",
+            backdrop && "text-white"
+          )}
+        >
+          <BrandMark plain={backdrop} className="size-5 shrink-0" />
+          <span className="truncate text-sm font-semibold">Taekwondo UIT</span>
+        </Link>
+      </SidebarHeader>
+    );
+  }
+
   return (
     <SidebarHeader className="h-14 shrink-0 flex-row items-center border-b px-2 py-0">
       <Link to="/" aria-label="Taekwondo UIT" className="flex min-w-0 items-center gap-3">

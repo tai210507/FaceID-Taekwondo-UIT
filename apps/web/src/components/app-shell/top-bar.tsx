@@ -2,6 +2,7 @@ import { useLocation } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
 import { useSidebar } from "@workspace/ui/components/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
+import { cn } from "@workspace/ui/lib/utils";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -12,7 +13,7 @@ import { T } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
 import BrandMark from "@/components/brand";
 
-export function TopBarToggle() {
+export function TopBarToggle({ className }: { className?: string } = {}) {
   const { open, toggleSidebar } = useSidebar();
   const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
   const t = useTranslations("general");
@@ -25,7 +26,7 @@ export function TopBarToggle() {
           <Button
             variant="ghost"
             size="icon-sm"
-            className="hidden text-muted-foreground md:inline-flex"
+            className={cn("hidden text-muted-foreground md:inline-flex", className)}
             aria-label={toggleLabel}
             onClick={toggleSidebar}
             aria-keyshortcuts="Control+B Meta+B"

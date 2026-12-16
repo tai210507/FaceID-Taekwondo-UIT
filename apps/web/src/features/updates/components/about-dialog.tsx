@@ -28,7 +28,7 @@ import { checkStatus, switchStatus, type Channel } from "@/lib/updates";
 
 const CHANNEL_LABELS: Record<string, MessageKey> = {
   stable: "updates.stable",
-  canary: "updates.nightly",
+  canary: "updates.canary",
   dev: "updates.dev",
 };
 

@@ -46,7 +46,7 @@ function RootComponent() {
         >
           <TooltipProvider>
             <AppSidebarProvider>
-              <TitleBar>
+              <TitleBar standalone>
                 <UpdateButton />
               </TitleBar>
               <div className="min-h-0 flex-1 overflow-y-auto">

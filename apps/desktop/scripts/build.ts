@@ -144,8 +144,8 @@ const config: Configuration = {
   appId,
   productName,
   copyright: "© Taekwondo UIT",
-  // Windows keeps only four numbers, so 0.1.3-nightly.4 becomes 0.1.3.4.
-  buildVersion: pkg.version.replace("-nightly.", "."),
+  // Windows keeps only four numbers, so 0.1.3-canary.4 becomes 0.1.3.4.
+  buildVersion: pkg.version.replace(/-(?:canary|nightly)\./, "."),
   directories: { output: "build", buildResources: "assets" },
   files: ["out/**/*", "package.json"],
   // The install folder and the updater's cache take this name. Each channel needs its own, because installing one
