@@ -52,10 +52,10 @@ On Windows, run this in PowerShell:
 irm https://faceid.tku.io.vn/install.ps1 | iex
 ```
 
-The app updates itself after that. To install the nightly build instead, set `FACEID_CHANNEL=nightly` first.
+The app updates itself after that. To install the canary build instead, set `FACEID_CHANNEL=canary` first.
 
-- On macOS or Linux, that is `curl -fsSL https://faceid.tku.io.vn/install.sh | FACEID_CHANNEL=nightly sh`.
-- On Windows PowerShell, run `$env:FACEID_CHANNEL = 'nightly'` before the install command.
+- On macOS or Linux, that is `curl -fsSL https://faceid.tku.io.vn/install.sh | FACEID_CHANNEL=canary sh`.
+- On Windows PowerShell, run `$env:FACEID_CHANNEL = 'canary'` before the install command.
 
 ## Development
 
