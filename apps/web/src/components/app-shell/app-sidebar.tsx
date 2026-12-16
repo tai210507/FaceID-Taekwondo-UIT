@@ -60,15 +60,12 @@ export function AppSidebarHeader() {
   const collapsed = useSidebar().state === "collapsed";
 
   if (IS_DESKTOP) {
-    const padding = collapsed ? "justify-center px-0" : undefined;
-    const expandedPadding = IS_MAC ? "pr-2 pl-18" : "px-2";
-
     return (
       <SidebarHeader
         className={cn(
           "relative h-10 shrink-0 flex-row items-center gap-2 py-0 select-none [-webkit-app-region:drag]",
           !backdrop && "border-b",
-          padding ?? expandedPadding
+          IS_MAC ? "pl-18" : "pl-2.25"
         )}
       >
         {backdrop && <SidebarBackdrop />}
