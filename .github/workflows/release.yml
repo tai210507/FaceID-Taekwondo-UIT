@@ -11,9 +11,9 @@ on:
         description: Release channel
         type: choice
         options:
-          - nightly
+          - canary
           - stable
-        default: nightly
+        default: canary
 
 concurrency:
   group: release
@@ -32,10 +32,11 @@ env:
 
 jobs:
   plan:
-    name: Plan the ${{ inputs.channel || 'nightly' }} release
+    name: Plan the ${{ inputs.channel || 'canary' }} release
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     outputs:
       channel: ${{ inputs.channel == 'stable' && 'stable' || 'canary' }}
       tag: ${{ steps.version.outputs.tag }}
@@ -72,7 +73,7 @@ jobs:
         id: version
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bun .github/scripts/release-version.mjs "${{ inputs.channel || 'nightly' }}"
+        run: bun .github/scripts/release-version.mjs "${{ inputs.channel || 'canary' }}"
 
       - name: Draft the release and find platforms missing an installer
         id: release
@@ -82,7 +83,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           SHA: ${{ steps.version.outputs.sha }}
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
-          NIGHTLY_TAG: ${{ steps.version.outputs.nightly_tag }}
+          CANARY_TAG: ${{ steps.version.outputs.canary_tag }}
           NOTES_FILE: ${{ steps.version.outputs.notes_file }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -113,11 +114,11 @@ jobs:
           fi
           if [ -z "$release" ]; then
             if [ "$PRERELEASE" = true ]; then
-              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "Nightly $VERSION (${SHA::7})" --generate-notes
+              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "Canary $VERSION (${SHA::7})" --generate-notes
             else
-              # The version step left HEAD on the nightly's commit, so compare against the branch.
-              git merge-base --is-ancestor "$SHA" "origin/$GITHUB_REF_NAME" || { echo "::error::$NIGHTLY_TAG is not on $GITHUB_REF_NAME"; exit 1; }
-              [ "$(missing "$NIGHTLY_TAG")" = '[]' ] || { echo "::error::$NIGHTLY_TAG is not published on every platform"; exit 1; }
+              # The version step left HEAD on the canary's commit, so compare against the branch.
+              git merge-base --is-ancestor "$SHA" "origin/$GITHUB_REF_NAME" || { echo "::error::$CANARY_TAG is not on $GITHUB_REF_NAME"; exit 1; }
+              [ "$(missing "$CANARY_TAG")" = '[]' ] || { echo "::error::$CANARY_TAG is not published on every platform"; exit 1; }
               notes=(--generate-notes)
               if [ -n "$NOTES_FILE" ]; then notes=(--notes-file "$NOTES_FILE"); fi
               gh release create "$TAG" --draft --target "$SHA" --title "$TAG" "${notes[@]}"
@@ -215,6 +216,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       CHANNEL: ${{ needs.plan.outputs.channel }}

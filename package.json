@@ -30,7 +30,7 @@
     "format": "vp fmt",
     "staged": "vp staged",
     "hooks:setup": "vp config",
-    "release:nightly": "gh workflow run release.yml --ref canary -f channel=nightly",
+    "release:canary": "gh workflow run release.yml --ref canary -f channel=canary",
     "release:stable": "gh workflow run release.yml --ref canary -f channel=stable",
     "deploy:convex:dev": "vp run --filter @workspace/backend deploy:dev",
     "deploy:convex:prod": "vp run --filter @workspace/backend deploy:prod",

@@ -1,47 +1,46 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const TAG = /^faceid@(\d+)\.(\d+)\.(\d+)(?:-nightly\.(\d+))?$/;
+const TAG = /^faceid@(\d+)\.(\d+)\.(\d+)(?:-(?:canary|nightly)\.(\d+))?$/;
 
-const compareNightly = (a, b) =>
+const comparePrerelease = (a, b) =>
   a.base[0] - b.base[0] || a.base[1] - b.base[1] || a.base[2] - b.base[2] || a.n - b.n;
 
 /**
- * @param {{ channel: "nightly" | "stable", packageVersion: string, tags: { name: string, sha: string }[], headSha: string }} input
- * @returns {{ version: string, tag: string, sha: string, prerelease: boolean, nightlyTag?: string }}
+ * @param {{ channel: "canary" | "stable", packageVersion: string, tags: { name: string, sha: string }[], headSha: string }} input
+ * @returns {{ version: string, tag: string, sha: string, prerelease: boolean, canaryTag?: string }}
  */
 export function planRelease({ channel, packageVersion, tags, headSha }) {
   const stables = new Set();
-  const nightlies = [];
+  const canaries = [];
   for (const { name, sha } of tags) {
     const m = TAG.exec(name);
     if (!m) continue;
     const base = m.slice(1, 4).map(Number);
     if (m[4] === undefined) stables.add(base.join("."));
-    else nightlies.push({ name, sha, base, n: Number(m[4]) });
+    else canaries.push({ name, sha, base, n: Number(m[4]) });
   }
-  const latest = nightlies.sort(compareNightly).at(-1);
+  const latest = canaries.sort(comparePrerelease).at(-1);
 
   if (channel === "stable") {
-    if (!latest) throw new Error("No nightly to promote: there is no faceid@*-nightly.* tag");
+    if (!latest) throw new Error("No canary to promote: there is no faceid@*-canary.* tag");
     const version = latest.base.join(".");
     return {
       version,
       tag: `faceid@${version}`,
       sha: latest.sha,
       prerelease: false,
-      nightlyTag: latest.name,
+      canaryTag: latest.name,
     };
   }
-  if (channel !== "nightly") {
-    throw new Error(`Unknown channel "${channel}", expected nightly or stable`);
+  if (channel !== "canary") {
+    throw new Error(`Unknown channel "${channel}", expected canary or stable`);
   }
 
-  // The workflow then skips this nightly, or builds only its missing installers.
+  // The workflow then skips this canary, or builds only its missing installers.
   if (latest?.sha === headSha) {
-    const version = `${latest.base.join(".")}-nightly.${latest.n}`;
     return {
-      version,
+      version: latest.name.replace(/^faceid@/, ""),
       tag: latest.name,
       sha: headSha,
       prerelease: true,
@@ -54,9 +53,8 @@ export function planRelease({ channel, packageVersion, tags, headSha }) {
   }
   while (stables.has(base.join("."))) base[2] += 1;
   const n =
-    1 +
-    Math.max(0, ...nightlies.filter((t) => t.base.join(".") === base.join(".")).map((t) => t.n));
-  const version = `${base.join(".")}-nightly.${n}`;
+    1 + Math.max(0, ...canaries.filter((t) => t.base.join(".") === base.join(".")).map((t) => t.n));
+  const version = `${base.join(".")}-canary.${n}`;
   return {
     version,
     tag: `faceid@${version}`,
@@ -105,8 +103,8 @@ if (import.meta.main) {
     if (exitCode !== 0) throw new Error("changeset version failed");
   };
 
-  // Pending changesets decide the next nightly's base version. Stable versions at the nightly's commit below.
-  if (channel === "nightly") changesetVersion();
+  // Pending changesets decide the next canary's base version. Stable versions at the canary's commit below.
+  if (channel === "canary") changesetVersion();
   const plan = planRelease({
     channel,
     packageVersion: JSON.parse(readFileSync("apps/desktop/package.json", "utf8")).version,
@@ -119,8 +117,8 @@ if (import.meta.main) {
     sha: plan.sha,
     prerelease: String(plan.prerelease),
   };
-  if (plan.nightlyTag) {
-    outputs.nightly_tag = plan.nightlyTag;
+  if (plan.canaryTag) {
+    outputs.canary_tag = plan.canaryTag;
     git("checkout", "--detach", plan.sha);
     changesetVersion();
     const notes = changelogSection(readFileSync("apps/desktop/CHANGELOG.md", "utf8"), plan.version);

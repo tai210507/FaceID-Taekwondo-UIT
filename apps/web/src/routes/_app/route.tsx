@@ -32,7 +32,7 @@ function AppLayout() {
         <div className="flex h-full overflow-hidden">
           <AppSidebar>
             <AppSidebarHeader />
-            <SidebarContent>
+            <SidebarContent className="relative z-10">
               <AppSidebarSearch />
               <AppSidebarNav
                 badges={{ "/members": <MembersCount />, "/settings": <SheetMissingDot /> }}

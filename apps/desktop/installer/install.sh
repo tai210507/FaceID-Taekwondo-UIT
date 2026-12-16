@@ -4,7 +4,7 @@
 #   curl -fsSL https://faceid.tku.io.vn/install.sh | sh
 #
 # Environment:
-#   FACEID_CHANNEL  stable (default) or nightly
+#   FACEID_CHANNEL  stable (default) or canary
 set -eu
 
 base_url="https://faceid.tku.io.vn"
@@ -30,8 +30,8 @@ download() {
 main() {
   case "${FACEID_CHANNEL:-stable}" in
     stable) folder=stable suffix= name="Taekwondo UIT Face ID" ;;
-    nightly) folder=canary suffix=-canary name="Taekwondo UIT Face ID (Canary)" ;;
-    *) fail "FACEID_CHANNEL must be stable or nightly, not \"$FACEID_CHANNEL\"" ;;
+    canary | nightly) folder=canary suffix=-canary name="Taekwondo UIT Face ID (Canary)" ;;
+    *) fail "FACEID_CHANNEL must be stable or canary, not \"$FACEID_CHANNEL\"" ;;
   esac
 
   case "$(uname -m)" in

@@ -1,11 +1,8 @@
-import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 import { useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
-import { useTranslations } from "use-intl";
 
 import { useMe } from "@/services/staff/hooks";
-import { useUpdates } from "@/services/updates/hooks";
 import { TopBarBreadcrumb, TopBarToggle } from "@/components/app-shell/top-bar";
 import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
 import BrandMark from "@/components/brand";
@@ -17,9 +14,7 @@ const OVERLAY_INSET =
 
 /** The desktop window's one top row: sidebar toggle, brand and breadcrumb, then room for the window buttons. Renders nothing in a browser. */
 export function TitleBar({ children }: { children?: ReactNode }) {
-  const t = useTranslations("general");
   const { me } = useMe();
-  const updates = useUpdates();
   const { resolvedTheme } = useTheme();
   // The shell colors its window buttons and launch background to match.
   useEffect(() => {
@@ -49,12 +44,6 @@ export function TitleBar({ children }: { children?: ReactNode }) {
         <BrandMark className="size-5" />
         <span className="font-medium">Taekwondo UIT</span>
       </span>
-
-      {updates?.app.channel === "canary" && (
-        <Badge variant="secondary" className="pointer-events-none">
-          {t("updates.nightly")}
-        </Badge>
-      )}
 
       {inApp && (
         <span className="pointer-events-none flex min-w-0 items-center gap-3">

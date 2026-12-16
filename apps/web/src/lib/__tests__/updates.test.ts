@@ -26,9 +26,10 @@ const text = (line: { key: MessageKey; values: Record<string, string | number> }
 };
 
 describe("shortVersion", () => {
-  test("folds the nightly number into a fourth part", () => {
+  test("folds the canary or legacy nightly number into a fourth part", () => {
+    expect(shortVersion("0.1.3-canary.4")).toBe("0.1.3.4");
+    expect(shortVersion("0.1.3-canary.12")).toBe("0.1.3.12");
     expect(shortVersion("0.1.3-nightly.4")).toBe("0.1.3.4");
-    expect(shortVersion("0.1.3-nightly.12")).toBe("0.1.3.12");
   });
 
   test("keeps a stable version as it is", () => {
@@ -43,9 +44,9 @@ describe("update button", () => {
   });
 
   test("offers the new version and downloads it on click", () => {
-    const update = { status: "available", version: "0.1.3-nightly.5" } as const;
-    expect(buttonText(update)).toBe("Update to 0.1.3-nightly.5");
-    expect(buttonText(update, "vi")).toBe("Cập nhật lên 0.1.3-nightly.5");
+    const update = { status: "available", version: "0.1.3-canary.5" } as const;
+    expect(buttonText(update)).toBe("Update to 0.1.3-canary.5");
+    expect(buttonText(update, "vi")).toBe("Cập nhật lên 0.1.3-canary.5");
     expect(updateButton(update)?.action).toBe("download");
   });
 
@@ -56,7 +57,7 @@ describe("update button", () => {
   });
 
   test("restarts only when the update is ready", () => {
-    const update = { status: "ready", version: "0.1.3-nightly.5" } as const;
+    const update = { status: "ready", version: "0.1.3-canary.5" } as const;
     expect(buttonText(update)).toBe("Restart to update");
     expect(updateButton(update)?.action).toBe("restart");
   });
@@ -74,13 +75,13 @@ describe("About dialog update line", () => {
     [{ status: "idle" }, true, "You are up to date."],
     [{ status: "checking" }, true, "Checking for updates..."],
     [
-      { status: "available", version: "0.1.3-nightly.7" },
+      { status: "available", version: "0.1.3-canary.7" },
       true,
-      "Version 0.1.3-nightly.7 is available. Use the Update button in the title bar to download it.",
+      "Version 0.1.3-canary.7 is available. Use the Update button in the title bar to download it.",
     ],
     [{ status: "downloading", progress: 7 }, true, "Downloading 7%"],
     [
-      { status: "ready", version: "0.1.3-nightly.7" },
+      { status: "ready", version: "0.1.3-canary.7" },
       true,
       "The update is ready. Use Restart to update in the title bar.",
     ],

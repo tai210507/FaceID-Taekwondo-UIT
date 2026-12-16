@@ -17,12 +17,14 @@ import { Search } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { SidebarBackdrop } from "@/components/app-shell/sidebar-backdrop";
 import BrandMark from "@/components/brand";
 import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import { Brackets } from "@/components/brackets";
 import { IS_DESKTOP } from "@/lib/desktop";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
+import { useUpdates } from "@/services/updates/hooks";
 
 const COLLAPSED_KEY = "tku-face-id:sidebar-collapsed";
 
@@ -54,15 +56,32 @@ export function AppSidebar({ children }: { children: ReactNode }) {
   );
 }
 
-/** The club's mark and name, linking home. */
+/** The club's mark and name, linking home. Canary builds render the blueprint backdrop with the plain white emblem. */
 export function AppSidebarHeader() {
+  const canary = useUpdates()?.app.channel === "canary";
+
   return (
-    <SidebarHeader className="h-14 shrink-0 flex-row items-center border-b px-2 py-0">
-      <Link to="/" aria-label="Taekwondo UIT" className="flex min-w-0 items-center gap-3">
-        <BrandMark />
+    <SidebarHeader
+      className={cn(
+        "relative h-14 shrink-0 flex-row items-center px-2 py-0",
+        !canary && "border-b"
+      )}
+    >
+      {canary && <SidebarBackdrop />}
+      <Link
+        to="/"
+        aria-label="Taekwondo UIT"
+        className={cn("relative z-10 flex min-w-0 items-center gap-3", canary && "text-white")}
+      >
+        <BrandMark plain={canary} />
         <span className="min-w-0 leading-tight whitespace-nowrap group-data-[collapsible=icon]:hidden">
           <span className="block truncate text-sm font-semibold">Taekwondo UIT</span>
-          <span className="block truncate text-xs text-muted-foreground">
+          <span
+            className={cn(
+              "block truncate text-xs",
+              canary ? "text-white/75" : "text-muted-foreground"
+            )}
+          >
             <T k="subtitle" />
           </span>
         </span>

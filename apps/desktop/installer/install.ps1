@@ -3,7 +3,7 @@
 #   irm https://faceid.tku.io.vn/install.ps1 | iex
 #
 # Environment:
-#   FACEID_CHANNEL  stable (default) or nightly
+#   FACEID_CHANNEL  stable (default) or canary
 
 & {
   $ErrorActionPreference = 'Stop'
@@ -12,8 +12,8 @@
   $channel = if ($env:FACEID_CHANNEL) { $env:FACEID_CHANNEL } else { 'stable' }
   $folder = switch ($channel) {
     'stable' { 'stable' }
-    'nightly' { 'canary' }
-    default { throw "FACEID_CHANNEL must be stable or nightly, not `"$channel`"" }
+    { $_ -in 'canary', 'nightly' } { 'canary' }
+    default { throw "FACEID_CHANNEL must be stable or canary, not `"$channel`"" }
   }
 
   # An x64 PowerShell on an ARM64 machine sees AMD64 here and the real CPU in PROCESSOR_ARCHITEW6432.

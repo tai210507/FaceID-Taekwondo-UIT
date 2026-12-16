@@ -23,8 +23,8 @@ export type Updates = { app: AppInfo; update: UpdateState; switching: SwitchStat
 
 export type Channel = "stable" | "canary";
 
-/** 0.1.3-nightly.4 becomes 0.1.3.4, which fits the sidebar. The Nightly pill carries the channel. */
-export const shortVersion = (version: string) => version.replace("-nightly.", ".");
+/** 0.1.3-canary.4 becomes 0.1.3.4, which fits the sidebar. The canary backdrop carries the channel. */
+export const shortVersion = (version: string) => version.replace(/-(?:canary|nightly)\./, ".");
 
 export type UpdateButton = {
   key: MessageKey;
