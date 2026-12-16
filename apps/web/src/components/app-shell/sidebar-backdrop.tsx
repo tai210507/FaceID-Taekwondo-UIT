@@ -2,7 +2,7 @@ import { useId } from "react";
 
 const VIEW_BOX = "0 0 8192 96";
 
-/** Blueprint backdrop rendered behind the sidebar header on the canary channel. */
+/** Blueprint backdrop rendered behind the sidebar header on canary and dev builds. */
 export function SidebarBackdrop() {
   const idPrefix = useId().replaceAll(":", "");
   const paperId = `${idPrefix}-bp-paper`;

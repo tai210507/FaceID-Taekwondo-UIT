@@ -53,9 +53,10 @@ export function AppSidebar({ children }: { children: ReactNode }) {
   return <Sidebar collapsible="icon">{children}</Sidebar>;
 }
 
-/** The club's mark and name, linking home. On desktop this row is the sidebar's title bar; canary builds render the blueprint backdrop with the plain white emblem. */
+/** The club's mark and name, linking home. On desktop this row is the sidebar's title bar; canary and dev builds render the blueprint backdrop with the plain white emblem. */
 export function AppSidebarHeader() {
-  const canary = useUpdates()?.app.channel === "canary";
+  const channel = useUpdates()?.app.channel;
+  const backdrop = channel === "canary" || channel === "dev";
   const collapsed = useSidebar().state === "collapsed";
 
   if (IS_DESKTOP) {
@@ -66,15 +67,15 @@ export function AppSidebarHeader() {
       <SidebarHeader
         className={cn(
           "relative h-10 shrink-0 flex-row items-center gap-2 py-0 select-none [-webkit-app-region:drag]",
-          !canary && "border-b",
+          !backdrop && "border-b",
           padding ?? expandedPadding
         )}
       >
-        {canary && <SidebarBackdrop />}
+        {backdrop && <SidebarBackdrop />}
         {(!IS_MAC || !collapsed) && (
           <span className="relative z-10 flex shrink-0 [-webkit-app-region:no-drag]">
             <TopBarToggle
-              className={canary ? "text-white hover:bg-white/15 hover:text-white" : undefined}
+              className={backdrop ? "text-white hover:bg-white/15 hover:text-white" : undefined}
             />
           </span>
         )}
@@ -83,10 +84,10 @@ export function AppSidebarHeader() {
           aria-label="Taekwondo UIT"
           className={cn(
             "relative z-10 flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden [-webkit-app-region:no-drag]",
-            canary && "text-white"
+            backdrop && "text-white"
           )}
         >
-          <BrandMark plain={canary} className="size-5 shrink-0" />
+          <BrandMark plain={backdrop} className="size-5 shrink-0" />
           <span className="truncate text-sm font-semibold">Taekwondo UIT</span>
         </Link>
       </SidebarHeader>
