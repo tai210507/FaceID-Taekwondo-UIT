@@ -24,6 +24,19 @@
     ExecWait '$0'
     ${If} ${Errors}
       MessageBox MB_OK|MB_ICONEXCLAMATION "Could not remove $1. Remove it in Settings > Apps, because both copies use the same port." /SD IDOK
+    ${Else}
+      ; An NSIS uninstaller reruns from a TEMP copy and returns at once. That copy deletes the key last.
+      StrCpy $1 0
+      ${Do}
+        ClearErrors
+        ReadRegStr $0 HKCU "${KEY}" "DisplayName"
+        ${If} ${Errors}
+        ${OrIf} $1 >= 60
+          ${Break}
+        ${EndIf}
+        IntOp $1 $1 + 1
+        Sleep 500
+      ${Loop}
     ${EndIf}
   ${EndIf}
 !macroend
@@ -59,4 +72,12 @@
     ${EndIf}
   ${EndIf}
   SetRegView lastused
+
+  ; The installer makes the Start Menu shortcut before this macro, and the Electrobun canary uninstaller deletes a
+  ; shortcut with the same name. An update never recreates a missing shortcut, so check on every install.
+  ${IfNot} ${FileExists} "$newStartMenuLink"
+    CreateShortCut "$newStartMenuLink" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
+    ClearErrors
+    WinShell::SetLnkAUMI "$newStartMenuLink" "${APP_ID}"
+  ${EndIf}
 !macroend

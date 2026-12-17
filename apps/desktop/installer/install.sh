@@ -79,8 +79,17 @@ main() {
     mkdir -p "$dest" "$apps"
     app="$dest/TaekwondoUITFaceID$suffix.AppImage"
     install -m 755 "$tmp/$file" "$app"
-    printf '[Desktop Entry]\nType=Application\nName=%s\nExec="%s"\nTerminal=false\nCategories=Office;\n' \
-      "$name" "$app" > "$apps/faceid$suffix.desktop"
+    # Launchers show the entry's icon, which the AppImage carries inside. Extracting it needs no FUSE.
+    inner="usr/share/icons/hicolor/256x256/apps/faceid$suffix.png"
+    icon="$dest/faceid$suffix.png"
+    (cd "$tmp" && "$app" --appimage-extract "$inner" > /dev/null 2>&1) && install -m 644 "$tmp/squashfs-root/$inner" "$icon" || icon=
+    {
+      printf '[Desktop Entry]\nType=Application\nName=%s\n' "$name"
+      printf 'Comment=Face ID attendance for the Taekwondo UIT club.\nExec="%s"\n' "$app"
+      [ -z "$icon" ] || printf 'Icon=%s\n' "$icon"
+      # Matches the window's class, so the dock groups the running app under this entry.
+      printf 'StartupWMClass=%s\nTerminal=false\nCategories=Office;\n' "$name"
+    } > "$apps/faceid$suffix.desktop"
     printf 'Installed %s\n' "$app"
     # AppImages mount through FUSE 2, which recent Ubuntu releases leave out.
     # ldconfig sits in /sbin, which is not on every user's PATH.
