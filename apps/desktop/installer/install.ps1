@@ -38,4 +38,17 @@
   } finally {
     Remove-Item $out -ErrorAction SilentlyContinue
   }
+
+  # The installer runs the uninstallers of the Electrobun app that 0.1.3 and earlier installed. They leave its data
+  # behind. A channel still registered was not removed, for example because the installer was cancelled.
+  $legacy = Join-Path $env:LOCALAPPDATA 'vn.taekwondouit.faceid'
+  foreach ($channel in 'stable', 'canary') {
+    $registered = Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\vn.taekwondouit.faceid.$channel"
+    if (-not $registered -and (Test-Path "$legacy\$channel")) {
+      Remove-Item "$legacy\$channel" -Recurse -Force -ErrorAction SilentlyContinue
+      Write-Host "Removed the old version's files at $legacy\$channel"
+    }
+  }
+  # Development runs keep their own folder here.
+  if ((Test-Path $legacy) -and -not (Get-ChildItem $legacy -Force)) { Remove-Item $legacy }
 }
