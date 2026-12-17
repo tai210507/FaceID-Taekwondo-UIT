@@ -358,6 +358,7 @@
     "dev": "Development",
     "downloading": "Downloading {progress}%",
     "failed": "Update failed: {message}",
+    "not_published": "No update has been published on this channel yet. Check again later.",
     "ready_hint": "The update is ready. Use Restart to update in the title bar.",
     "restart": "Restart to update",
     "retry": "Update failed. Retry",

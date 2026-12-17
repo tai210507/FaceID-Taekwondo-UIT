@@ -26,6 +26,7 @@ declare const FACEID_UPDATES_URL: string;
 export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
+  | { status: "unpublished" }
   | { status: "available"; version: string }
   | { status: "downloading"; progress: number }
   | { status: "ready"; version: string }
@@ -112,7 +113,17 @@ function notInstalled(): UpdateState | null {
   return { status: "error", message: `Version ${pending} did not install. Try the update again.` };
 }
 
-const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+// electron-updater's messages go on to the stack and the response headers. The "error" event logs all of it.
+function errorMessage(error: unknown) {
+  const [firstLine = ""] = (error instanceof Error ? error.message : String(error)).split("\n");
+  return firstLine;
+}
+
+/** The state after a failed check. A channel with no manifest yet has no release, which is not a failure. */
+const checkFailed = (error: unknown): UpdateState =>
+  (error as { code?: unknown } | null)?.code === "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND"
+    ? { status: "unpublished" }
+    : { status: "error", message: errorMessage(error) };
 
 /**
  * Checks for updates on a timer and runs the page's update actions. It never downloads or restarts on its own,
@@ -156,7 +167,7 @@ export function startUpdates(
         ? { status: "available", version: result.updateInfo.version }
         : { status: "idle" };
     } catch (error) {
-      after = { status: "error", message: errorMessage(error) };
+      after = checkFailed(error);
     }
     // Another action, such as a download, took over while the check ran.
     if (state !== started) return;
@@ -189,7 +200,7 @@ export function startUpdates(
       await autoUpdater.downloadUpdate();
       set({ status: "ready", version: result.updateInfo.version });
     } catch (error) {
-      set({ status: "error", message: errorMessage(error) });
+      set(checkFailed(error));
     }
   }
 

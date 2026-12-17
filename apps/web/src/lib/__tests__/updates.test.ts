@@ -62,6 +62,10 @@ describe("update button", () => {
     expect(updateButton(update)?.action).toBe("restart");
   });
 
+  test("shows no button while the channel has no release", () => {
+    expect(updateButton({ status: "unpublished" })).toBeNull();
+  });
+
   test("retries the download after an error", () => {
     const update = { status: "error", message: "Failed to download update: offline" } as const;
     expect(buttonText(update)).toBe("Update failed. Retry");
@@ -86,6 +90,11 @@ describe("About dialog update line", () => {
       "The update is ready. Use Restart to update in the title bar.",
     ],
     [{ status: "error", message: "offline" }, true, "Update failed: offline"],
+    [
+      { status: "unpublished" },
+      true,
+      "No update has been published on this channel yet. Check again later.",
+    ],
   ];
   test.each(states)("%j after asking=%s", (update, asked, expected) => {
     expect(text(checkStatus(update, asked))).toBe(expected);

@@ -23,8 +23,16 @@
   $file = "win-$arch-Taekwondo-UIT-Face-ID-Setup.exe"
   $out = Join-Path ([IO.Path]::GetTempPath()) $file
 
+  $url = "https://faceid.tku.io.vn/$folder/$file"
   Write-Host "Downloading $file"
-  Invoke-WebRequest "https://faceid.tku.io.vn/$folder/$file" -OutFile $out -UseBasicParsing
+  # curl.exe ships with Windows 10 1803 and later and draws a progress bar. Invoke-WebRequest's own bar slows the
+  # download badly in Windows PowerShell, so it stays off. Plain `curl` is an alias for Invoke-WebRequest there.
+  if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
+    curl.exe -fL --progress-bar $url -o $out
+    if ($LASTEXITCODE -ne 0) { throw "Could not download $url" }
+  } else {
+    Invoke-WebRequest $url -OutFile $out -UseBasicParsing
+  }
   try {
     Start-Process $out -Wait
   } finally {
