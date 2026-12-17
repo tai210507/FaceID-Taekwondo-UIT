@@ -184,7 +184,8 @@ const config: Configuration = {
   },
   mac: {
     target: ["dmg", "zip"],
-    icon: "assets/icon.iconset/icon_512x512@2x.png",
+    // A ready .icns, because converting a PNG spawns process.execPath, and the conversion never finishes under Bun.
+    icon: "assets/icon.icns",
     category: "public.app-category.education",
     // Ad-hoc signed: Apple Silicon refuses to launch an unsigned app, and the club has no Developer ID.
     identity: "-",

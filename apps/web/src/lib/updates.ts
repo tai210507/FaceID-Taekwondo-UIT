@@ -4,6 +4,7 @@ import type { MessageKey } from "@/lib/i18n";
 export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
+  | { status: "unpublished" }
   | { status: "available"; version: string }
   | { status: "downloading"; progress: number }
   | { status: "ready"; version: string }
@@ -55,6 +56,8 @@ export function checkStatus(update: UpdateState, asked: boolean): Text | null {
   switch (update.status) {
     case "checking":
       return { key: "updates.checking", values: {} };
+    case "unpublished":
+      return { key: "updates.not_published", values: {} };
     case "available":
       return { key: "updates.available_hint", values: { version: update.version } };
     case "downloading":

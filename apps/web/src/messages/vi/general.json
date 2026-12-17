@@ -358,6 +358,7 @@
     "dev": "Phát triển",
     "downloading": "Đang tải {progress}%",
     "failed": "Cập nhật lỗi: {message}",
+    "not_published": "Kênh này chưa phát hành bản cập nhật nào. Hãy kiểm tra lại sau.",
     "ready_hint": "Bản cập nhật đã sẵn sàng. Dùng nút Khởi động lại để cập nhật trên thanh tiêu đề.",
     "restart": "Khởi động lại để cập nhật",
     "retry": "Cập nhật lỗi. Thử lại",
