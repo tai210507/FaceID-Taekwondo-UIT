@@ -188,6 +188,13 @@ jobs:
         shell: bash
         working-directory: apps/desktop
 
+      # electron-builder picks up release-notes.md from buildResources for every update manifest.
+      - name: Copy the draft release notes into the update feed
+        run: gh release view "$TAG" --json body --jq .body > apps/desktop/assets/release-notes.md
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - run: bun run build:${{ env.CHANNEL }}
         working-directory: apps/desktop
         env:

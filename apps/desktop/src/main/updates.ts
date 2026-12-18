@@ -18,9 +18,9 @@ export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "unpublished" }
-  | { status: "available"; version: string }
-  | { status: "downloading"; progress: number }
-  | { status: "ready"; version: string }
+  | { status: "available"; version: string; releaseNotes?: string }
+  | { status: "downloading"; progress: number; version?: string; releaseNotes?: string }
+  | { status: "ready"; version: string; releaseNotes?: string }
   | { status: "error"; message: string };
 
 export type AppInfo = { version: string; channel: string };
@@ -85,6 +85,12 @@ const checkFailed = (error: unknown): UpdateState =>
     ? { status: "unpublished" }
     : { status: "error", message: errorMessage(error) };
 
+function offered({ version, releaseNotes }: { version: string; releaseNotes?: unknown }) {
+  if (typeof releaseNotes !== "string" || !releaseNotes.trim()) return { version };
+
+  return { version, releaseNotes };
+}
+
 function install(version: string) {
   try {
     writeFileSync(pendingUpdatePath(), version);
@@ -140,7 +146,7 @@ export function startUpdates(
       const result = await autoUpdater.checkForUpdates();
       set(
         result?.isUpdateAvailable
-          ? { status: "available", version: result.updateInfo.version }
+          ? { status: "available", ...offered(result.updateInfo) }
           : { status: "idle" }
       );
     } catch (error) {
@@ -165,7 +171,8 @@ export function startUpdates(
       return;
     }
 
-    set({ status: "downloading", progress: 0 });
+    const known = state.status === "available" ? offered(state) : undefined;
+    set({ status: "downloading", progress: 0, ...known });
     try {
       // A retry after a failed check has nothing to download yet, so check first every time.
       const result = await autoUpdater.checkForUpdates();
@@ -173,8 +180,13 @@ export function startUpdates(
         set({ status: "idle" });
         return;
       }
+
+      const update = offered(result.updateInfo);
+      if (known?.version !== update.version || known.releaseNotes !== update.releaseNotes) {
+        set({ status: "downloading", progress: 0, ...update });
+      }
       await autoUpdater.downloadUpdate();
-      set({ status: "ready", version: result.updateInfo.version });
+      set({ status: "ready", ...update });
     } catch (error) {
       set(checkFailed(error));
     }
@@ -251,7 +263,7 @@ export function startUpdates(
       return;
     }
     if (state.status === "downloading" && state.progress !== progress) {
-      set({ status: "downloading", progress });
+      set({ ...state, progress });
     }
   });
   // quitAndInstall reports a failed hand-off to the installer only here.
