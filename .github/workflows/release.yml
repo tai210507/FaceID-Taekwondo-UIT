@@ -115,7 +115,7 @@ jobs:
             release=
           fi
           if [ -z "$release" ]; then
-            # Bilingual notes from the pending changesets, else GitHub's generated notes.
+            # Canary notes always exist. Stable falls back to GitHub's generated notes when its changelog section is missing.
             notes=(--generate-notes)
             if [ -n "$NOTES_FILE" ]; then notes=(--notes-file "$NOTES_FILE"); fi
             if [ "$PRERELEASE" = true ]; then

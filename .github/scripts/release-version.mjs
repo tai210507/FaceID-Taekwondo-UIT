@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { canaryNotes } from "./canary-notes.mjs";
 import { releaseNotes } from "./check-changesets.mjs";
 
 const TAG = /^faceid@(\d+)\.(\d+)\.(\d+)(?:-(?:canary|nightly)\.(\d+))?$/;
@@ -7,20 +8,40 @@ const TAG = /^faceid@(\d+)\.(\d+)\.(\d+)(?:-(?:canary|nightly)\.(\d+))?$/;
 const comparePrerelease = (a, b) =>
   a.base[0] - b.base[0] || a.base[1] - b.base[1] || a.base[2] - b.base[2] || a.n - b.n;
 
+// n is undefined for a stable tag.
+function parseTags(tags) {
+  return tags.flatMap(({ name, sha }) => {
+    const m = TAG.exec(name);
+    if (!m) return [];
+    return [{ name, sha, base: m.slice(1, 4).map(Number), n: m[4] && Number(m[4]) }];
+  });
+}
+
+/**
+ * The newest canary or nightly tag reachable from HEAD that is not on HEAD itself, so a rerun keeps the same range.
+ * Falls back to the newest reachable stable tag, then to undefined for the whole history.
+ * @param {{ name: string, sha: string }[]} tags
+ * @param {string} headSha
+ * @param {(sha: string) => boolean} isAncestor
+ */
+export function previousRelease(tags, headSha, isAncestor) {
+  const earlier = parseTags(tags).filter((tag) => tag.sha !== headSha);
+  const newest = (list) => list.sort(comparePrerelease).findLast((tag) => isAncestor(tag.sha));
+
+  return (
+    newest(earlier.filter((tag) => tag.n !== undefined)) ??
+    newest(earlier.filter((tag) => tag.n === undefined))
+  );
+}
+
 /**
  * @param {{ channel: "canary" | "stable", packageVersion: string, tags: { name: string, sha: string }[], headSha: string }} input
  * @returns {{ version: string, tag: string, sha: string, prerelease: boolean, canaryTag?: string }}
  */
 export function planRelease({ channel, packageVersion, tags, headSha }) {
-  const stables = new Set();
-  const canaries = [];
-  for (const { name, sha } of tags) {
-    const m = TAG.exec(name);
-    if (!m) continue;
-    const base = m.slice(1, 4).map(Number);
-    if (m[4] === undefined) stables.add(base.join("."));
-    else canaries.push({ name, sha, base, n: Number(m[4]) });
-  }
+  const parsed = parseTags(tags);
+  const stables = new Set(parsed.filter((t) => t.n === undefined).map((t) => t.base.join(".")));
+  const canaries = parsed.filter((t) => t.n !== undefined);
   const latest = canaries.sort(comparePrerelease).at(-1);
 
   if (channel === "stable") {
@@ -104,17 +125,22 @@ if (import.meta.main) {
     if (exitCode !== 0) throw new Error("changeset version failed");
   };
 
-  // Read the notes at the release commit before Changesets consumes the files.
+  const tags = parseLsRemote(git("ls-remote", "--tags", "origin", "refs/tags/faceid@*"));
+  const headSha = git("rev-parse", "HEAD");
+  const isAncestor = (sha) =>
+    Bun.spawnSync(["git", "merge-base", "--is-ancestor", sha, headSha]).exitCode === 0;
+
+  // A canary lists the commits since the previous published release; Changesets then bumps the version.
   let notes;
   if (channel === "canary") {
-    notes = await releaseNotes();
+    notes = canaryNotes(previousRelease(tags, headSha, isAncestor)?.sha, git);
     changesetVersion();
   }
   const plan = planRelease({
     channel,
     packageVersion: JSON.parse(readFileSync("apps/desktop/package.json", "utf8")).version,
-    tags: parseLsRemote(git("ls-remote", "--tags", "origin", "refs/tags/faceid@*")),
-    headSha: git("rev-parse", "HEAD"),
+    tags,
+    headSha,
   });
   const outputs = {
     version: plan.version,

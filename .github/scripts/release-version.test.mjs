@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { changelogSection, parseLsRemote, planRelease } from "./release-version.mjs";
+import {
+  changelogSection,
+  parseLsRemote,
+  planRelease,
+  previousRelease,
+} from "./release-version.mjs";
 
 const tag = (name, sha = `sha-${name}`) => ({ name: `faceid@${name}`, sha });
 const shipped = [tag("0.1.0"), tag("0.1.1"), tag("0.1.2")];
@@ -136,5 +141,35 @@ describe("changelogSection", () => {
 
   test("returns undefined when the section is missing", () => {
     expect(changelogSection(changelog, "0.1.4")).toBeUndefined();
+  });
+});
+
+describe("previousRelease", () => {
+  const tags = [
+    tag("0.1.3-nightly.9", "nightly"),
+    tag("0.2.0", "stable"),
+    tag("0.2.1-canary.1", "c1"),
+    tag("0.2.1-canary.2", "c2"),
+  ];
+  const reachable =
+    (...shas) =>
+    (sha) =>
+      shas.includes(sha);
+
+  test("picks the newest reachable canary", () => {
+    expect(previousRelease(tags, "head", reachable("nightly", "stable", "c1", "c2"))?.name).toBe(
+      "faceid@0.2.1-canary.2"
+    );
+  });
+
+  test("skips a canary on another branch and the rerun's own tag", () => {
+    expect(previousRelease(tags, "c2", reachable("nightly", "c2"))?.name).toBe(
+      "faceid@0.1.3-nightly.9"
+    );
+  });
+
+  test("falls back to stable, then to the whole history", () => {
+    expect(previousRelease(tags, "head", reachable("stable"))?.name).toBe("faceid@0.2.0");
+    expect(previousRelease(tags, "head", reachable())).toBeUndefined();
   });
 });
