@@ -1,5 +1,13 @@
 # faceid
 
+## 0.2.1
+
+### Patch Changes
+
+- [#47](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/47) [`bad1c06`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/bad1c0680b6a4ae613057b23f60dea862162d06c) Thanks [@gbaolt](https://github.com/gbaolt)! - fix(sidebar): restore command menu clicks and show blueprint backdrop on web
+
+- [#48](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/48) [`7fa06e9`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/7fa06e9901ba9fb0e0fabe1fe01d033629feca8e) Thanks [@gbaolt](https://github.com/gbaolt)! - Switch between Stable and Canary on Windows without running the setup wizard. The app reuses downloaded files when possible and restarts automatically. Existing Canary users may need to sign in once when they move to the shared Windows profile.
+
 ## 0.2.0
 
 ### Minor Changes
