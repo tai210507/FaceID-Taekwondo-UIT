@@ -1,0 +1,2 @@
+#!/bin/sh
+bun .github/scripts/conventional.mjs --file "$1"
