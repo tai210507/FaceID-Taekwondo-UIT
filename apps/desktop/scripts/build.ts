@@ -24,16 +24,14 @@ const CHANNELS = {
     productName: "Taekwondo UIT Face ID",
     appId: "vn.taekwondouit.faceid",
     fileSuffix: "",
-    // Fixed so each channel's installer can find the other's uninstall entry (installer/installer.nsh).
-    guid: "d0e1224e-26ba-4d95-a45e-40a69e44ffc3",
   },
   canary: {
     productName: "Taekwondo UIT Face ID (Canary)",
     appId: "vn.taekwondouit.faceid.canary",
     fileSuffix: "-canary",
-    guid: "00af2e52-0c36-4985-b7e4-7eae51e0bca4",
   },
 } as const;
+const SHARED_WINDOWS_GUID = "d0e1224e-26ba-4d95-a45e-40a69e44ffc3";
 
 const ROOT = resolve(import.meta.dir, "..");
 const channel = process.argv[2];
@@ -113,44 +111,32 @@ if (channel === "dev") {
 
 const { Arch, build, Platform } = await import("electron-builder");
 
-const { appId, fileSuffix, guid } = CHANNELS[channel];
-const other = CHANNELS[channel === "stable" ? "canary" : "stable"];
+const { fileSuffix } = CHANNELS[channel];
+const identity = CHANNELS[process.platform === "win32" ? "stable" : channel];
 const arch = process.arch === "arm64" ? "arm64" : "x64";
 const files = `TaekwondoUITFaceID${fileSuffix}`;
 // Names spell the CPU themselves: electron-builder's own ${arch} gives an x64 AppImage "x86_64".
 // Update payloads carry the version, so publishing a release never changes a file an older manifest names, and each
 // Windows blockmap keeps its own URL for differential updates.
 const payload = (os: string, ext: string) => `faceid-${pkg.version}-${os}-${arch}.${ext}`;
-// The version-less copies that install.ps1, install.sh and the channel switch download (src/main/installer-url.ts).
+// The version-less copies that install.ps1, install.sh and the Linux channel switch download (src/main/installer-url.ts).
 const INSTALLER_COPIES: Partial<Record<NodeJS.Platform, [string, string]>> = {
   win32: [payload("win", "exe"), `win-${arch}-Taekwondo-UIT-Face-ID-Setup.exe`],
   linux: [payload("linux", "AppImage"), `linux-${arch}-${files}.AppImage`],
 };
 
-// makensis resolves an !include against its own working directory, so the generated file names the static one absolutely.
 rmSync(join(ROOT, "build"), { recursive: true, force: true, maxRetries: 3 });
-mkdirSync(join(ROOT, "build"));
-const include = join(ROOT, "build/installer.nsh");
-writeFileSync(
-  include,
-  [
-    `!define OTHER_UNINSTALL_KEY "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${other.guid}"`,
-    `!include "${join(ROOT, "installer/installer.nsh")}"`,
-    "",
-  ].join("\n")
-);
 
 const config: Configuration = {
-  appId,
-  productName,
+  appId: identity.appId,
+  productName: identity.productName,
   copyright: "© Taekwondo UIT",
   // Windows keeps only four numbers, so 0.1.3-canary.4 becomes 0.1.3.4.
   buildVersion: pkg.version.replace(/-(?:canary|nightly)\./, "."),
   directories: { output: "build", buildResources: "assets" },
   files: ["out/**/*", "package.json"],
-  // The install folder and the updater's cache take this name. Each channel needs its own, because installing one
-  // channel runs the other's uninstaller, which keeps deleting files after it returns.
-  extraMetadata: { name: `faceid${fileSuffix}` },
+  // electron-builder derives the install folder and updater cache from the package name.
+  extraMetadata: { name: `faceid${identity.fileSuffix}` },
   extraResources: [
     { from: "../web/dist", to: "mainview" },
     { from: "assets", to: "assets", filter: ["icon.ico", "icon.png"] },
@@ -170,7 +156,7 @@ const config: Configuration = {
     perMachine: false,
     allowToChangeInstallationDirectory: false,
     createDesktopShortcut: false,
-    guid,
+    guid: SHARED_WINDOWS_GUID,
     artifactName: payload("win", "exe"),
     installerIcon: "assets/icon.ico",
     uninstallerIcon: "assets/icon.ico",
@@ -180,7 +166,7 @@ const config: Configuration = {
     multiLanguageInstaller: true,
     installerLanguages: ["en_US", "vi_VN"],
     displayLanguageSelector: true,
-    include,
+    include: join(ROOT, "installer/installer.nsh"),
   },
   mac: {
     target: ["dmg", "zip"],
