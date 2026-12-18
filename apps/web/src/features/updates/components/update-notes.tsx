@@ -1,11 +1,12 @@
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { useId, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import {
   parseReleaseNotes,
   previewNotes,
+  selectLanguage,
   type NoteBlock,
   type NoteSpan,
 } from "../lib/release-notes";
@@ -91,7 +92,8 @@ export function UpdateNotes({ markdown }: { markdown?: string }) {
   const t = useTranslations("general");
   const regionId = useId();
   const [expanded, setExpanded] = useState(false);
-  const blocks = parseReleaseNotes(markdown);
+  const locale = useLocale();
+  const blocks = selectLanguage(parseReleaseNotes(markdown), locale);
   const preview = previewNotes(blocks, PREVIEW_CHANGES);
   const shown = expanded ? blocks : preview.visible;
 

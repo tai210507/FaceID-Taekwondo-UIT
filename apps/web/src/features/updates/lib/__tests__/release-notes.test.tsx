@@ -5,7 +5,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { MESSAGES, type Locale } from "@/lib/i18n";
 
 import { UpdateNotes } from "../../components/update-notes";
-import { parseReleaseNotes, parseSpans, previewNotes } from "../release-notes";
+import { parseReleaseNotes, parseSpans, previewNotes, selectLanguage } from "../release-notes";
 
 const render = (markdown: string | undefined, locale: Locale = "en") =>
   renderToStaticMarkup(
@@ -198,5 +198,52 @@ describe("release notes", () => {
       MESSAGES.vi.general.updates.more_notes.replace("{n}", "1")
     );
     expect(render("- one\n- two\n- three")).not.toContain("aria-expanded");
+  });
+});
+
+const bilingual = (english: string[], vietnamese: string[]) =>
+  ["## English", ...english, "", `## ${MESSAGES.vi.general.shell.language_vi}`, ...vietnamese].join(
+    "\n"
+  );
+
+const viTitle = MESSAGES.vi.general.attendance;
+const viDescription = MESSAGES.vi.general.updates.ready_hint;
+const FEED = bilingual(
+  ["- **Attendance:** Download the list.", "- Two", "- Three", "- Four"],
+  [`- **${viTitle}:** ${viDescription}`, "- B", "- C", "- D"]
+);
+
+describe("bilingual release notes", () => {
+  test("shows only the selected language with a bold title and colon", () => {
+    const en = render(FEED);
+    const vi = render(FEED, "vi");
+
+    expect(en).toMatch(/<strong[^>]*>Attendance:<\/strong> Download the list\.<\/li>/);
+    expect(en).not.toContain(viTitle);
+    expect(vi).toContain(`>${viTitle}:</strong> ${viDescription}</li>`);
+    expect(vi).not.toContain("Download the list.");
+    expect(en + vi).not.toContain("<h4");
+  });
+
+  test("counts hidden changes within the chosen language only", () => {
+    expect(render(FEED)).toContain("and 1 more change…");
+    expect(render(FEED, "vi")).toContain(
+      MESSAGES.vi.general.updates.more_notes.replace("{n}", "1")
+    );
+  });
+
+  test("falls back when the selected translation is missing or empty", () => {
+    expect(render("## English\n- Works.", "vi")).toContain(">Works.</li>");
+    expect(render(bilingual(["- Works."], []), "vi")).toContain(">Works.</li>");
+    expect(render(bilingual([], ["- Fallback."]))).toContain(">Fallback.</li>");
+  });
+
+  test("keeps shared lines and unsectioned notes", () => {
+    const blocks = parseReleaseNotes("### Patch Changes\n- one\n- two");
+
+    expect(selectLanguage(blocks, "vi")).toEqual(blocks);
+    expect(render(`Intro.\n\n${bilingual(["- one"], ["- B"])}`, "vi")).toMatch(
+      /<p[^>]*>Intro\.<\/p>.*>B<\/li>/
+    );
   });
 });

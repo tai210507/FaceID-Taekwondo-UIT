@@ -1,3 +1,5 @@
+import { LOCALES, MESSAGES, type Locale } from "@/lib/i18n";
+
 export type NoteSpan = { style: "text" | "strong" | "em" | "code"; text: string };
 
 export type NoteBlock =
@@ -120,4 +122,33 @@ export function previewNotes(blocks: NoteBlock[], limit: number): NotesPreview {
   while (visible.at(-1)?.kind === "heading") visible.pop();
 
   return { visible, hidden: starts.length - limit };
+}
+
+const LANGUAGE_HEADINGS = MESSAGES.en.general.shell;
+
+const languageOf = (block: NoteBlock) => {
+  if (block.kind !== "heading") return undefined;
+
+  const title = block.spans
+    .map((span) => span.text)
+    .join("")
+    .trim();
+  return LOCALES.find((locale) => LANGUAGE_HEADINGS[`language_${locale}`] === title);
+};
+
+/** Keeps shared notes and the preferred translation, falling back to the other language. */
+export function selectLanguage(blocks: NoteBlock[], locale: Locale): NoteBlock[] {
+  const shared: NoteBlock[] = [];
+  const sections: Record<Locale, NoteBlock[]> = { en: [], vi: [] };
+  let current = shared;
+  for (const block of blocks) {
+    const language = languageOf(block);
+    if (language) current = sections[language];
+    else current.push(block);
+  }
+
+  if (current === shared) return blocks;
+
+  const fallback = locale === "vi" ? "en" : "vi";
+  return shared.concat(sections[locale].length ? sections[locale] : sections[fallback]);
 }
