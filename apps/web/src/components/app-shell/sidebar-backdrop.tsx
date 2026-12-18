@@ -18,7 +18,7 @@ export function SidebarBackdrop() {
   return (
     <div
       aria-hidden
-      className="sidebar-stage-backdrop pointer-events-none absolute inset-x-0 top-0 z-0 h-20 overflow-hidden select-none"
+      className="sidebar-stage-backdrop pointer-events-none absolute inset-x-0 top-0 z-0 h-20 overflow-hidden select-none [-webkit-app-region:initial]"
     >
       <svg
         data-stage-art="blueprint"

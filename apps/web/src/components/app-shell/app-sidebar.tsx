@@ -92,12 +92,17 @@ export function AppSidebarHeader() {
   }
 
   return (
-    <SidebarHeader className="h-14 shrink-0 flex-row items-center border-b px-2 py-0">
-      <Link to="/" aria-label="Taekwondo UIT" className="flex min-w-0 items-center gap-3">
-        <BrandMark />
+    <SidebarHeader className="relative h-14 shrink-0 flex-row items-center px-2 py-0">
+      <SidebarBackdrop />
+      <Link
+        to="/"
+        aria-label="Taekwondo UIT"
+        className="relative z-10 flex min-w-0 items-center gap-3 text-white"
+      >
+        <BrandMark plain />
         <span className="min-w-0 leading-tight whitespace-nowrap group-data-[collapsible=icon]:hidden">
           <span className="block truncate text-sm font-semibold">Taekwondo UIT</span>
-          <span className="block truncate text-xs text-muted-foreground">
+          <span className="block truncate text-xs text-white/80">
             <T k="subtitle" />
           </span>
         </span>
