@@ -104,8 +104,8 @@ describe("About dialog update line", () => {
 describe("About dialog switch line", () => {
   const states: [SwitchState, string | null][] = [
     [{ status: "idle" }, null],
-    [{ status: "downloading", progress: 40 }, "Downloading the installer 40%"],
-    [{ status: "starting" }, "Starting the installer. The app will close."],
+    [{ status: "downloading", progress: 40 }, "Downloading update 40%"],
+    [{ status: "starting" }, "Restarting to switch channels…"],
     [
       { status: "error", reason: "not-published", message: "Not published yet: x" },
       "That channel has no installer published yet. This app stays on its current channel.",

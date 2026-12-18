@@ -57,6 +57,7 @@ export function AboutDialog({
   const channelLabel = (channel: string) => t(CHANNEL_LABELS[channel] ?? "updates.dev");
   const busy = switching.status === "downloading" || switching.status === "starting";
   const checking = ["checking", "downloading", "ready"].includes(update.status);
+  const switchDisabled = busy || (IS_WINDOWS && checking);
   const check = checkStatus(update, asked);
   const switched = switchStatus(switching);
 
@@ -86,7 +87,7 @@ export function AboutDialog({
           <div className="flex items-center gap-3">
             <Button
               variant="outline"
-              disabled={checking}
+              disabled={checking || busy}
               onClick={() => {
                 setAsked(true);
                 sendUpdateAction("check");
@@ -107,13 +108,14 @@ export function AboutDialog({
               <p className="font-medium">{t("updates.switch_label")}</p>
               <Segmented
                 label={t("updates.switch_label")}
+                disabled={switchDisabled}
                 options={(["stable", "canary"] as const).map((id) => ({
                   id,
                   label: channelLabel(id),
                 }))}
                 value={asking ? target : app.channel}
                 onChange={(id) => {
-                  if (id === app.channel || busy) return;
+                  if (id === app.channel) return;
                   setTarget(id);
                   setAsking(true);
                 }}
@@ -151,6 +153,7 @@ export function AboutDialog({
           <AlertDialogFooter>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              disabled={switchDisabled}
               onClick={() => {
                 switchChannel(target);
                 setAsking(false);
