@@ -12,7 +12,7 @@ export type UpdateState =
 
 export type AppInfo = { version: string; channel: string };
 
-/** The other channel's installer. Windows downloads and runs it, so it reports progress. */
+/** Windows switches in place. Other platforms open the installer download in the browser. */
 export type SwitchState =
   | { status: "idle" }
   | { status: "downloading"; progress: number }
