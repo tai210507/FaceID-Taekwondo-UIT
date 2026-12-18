@@ -166,7 +166,9 @@ function UpdateControl({ update }: { update: Shown }) {
             <div className="mt-0.5 text-muted-foreground">{t(key, values)}</div>
           )}
         </div>
-        {update.status !== "error" && <UpdateNotes markdown={update.releaseNotes} />}
+        {update.status !== "error" && (
+          <UpdateNotes key={update.version} markdown={update.releaseNotes} />
+        )}
       </PopoverContent>
     </Popover>
   );

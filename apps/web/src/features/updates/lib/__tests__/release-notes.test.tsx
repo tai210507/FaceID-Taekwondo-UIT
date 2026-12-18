@@ -5,7 +5,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { MESSAGES, type Locale } from "@/lib/i18n";
 
 import { UpdateNotes } from "../../components/update-notes";
-import { parseReleaseNotes, parseSpans } from "../release-notes";
+import { parseReleaseNotes, parseSpans, previewNotes } from "../release-notes";
 
 const render = (markdown: string | undefined, locale: Locale = "en") =>
   renderToStaticMarkup(
@@ -132,5 +132,71 @@ describe("release notes", () => {
     expect(render(undefined)).toContain("No release notes for this version.");
     expect(render("", "vi")).toContain(MESSAGES.vi.general.updates.no_notes);
     expect(render(undefined)).toContain('aria-label="Release notes"');
+  });
+
+  test("previews the first three changes with their nested details and counts the rest", () => {
+    const blocks = parseReleaseNotes(
+      [
+        "### Features",
+        "- one",
+        "  - detail",
+        "- two",
+        "### Fixes",
+        "- three",
+        "- four",
+        "- five",
+      ].join("\n")
+    );
+
+    const { visible, hidden } = previewNotes(blocks, 3);
+
+    expect(hidden).toBe(2);
+    expect(visible.map((block) => block.kind)).toEqual([
+      "heading",
+      "item",
+      "item",
+      "item",
+      "heading",
+      "item",
+    ]);
+  });
+
+  test("drops a heading whose changes are all hidden", () => {
+    const blocks = parseReleaseNotes("- one\n- two\n- three\n### Fixes\n- four");
+
+    const { visible, hidden } = previewNotes(blocks, 3);
+
+    expect(hidden).toBe(1);
+    expect(visible.at(-1)).toEqual({
+      kind: "item",
+      depth: 0,
+      spans: [{ style: "text", text: "three" }],
+    });
+  });
+
+  test("counts paragraphs as changes when the notes have no bullets", () => {
+    const blocks = parseReleaseNotes("First.\n\nSecond.\n\nThird.\n\nFourth.");
+
+    expect(previewNotes(blocks, 3)).toEqual({ visible: blocks.slice(0, 3), hidden: 1 });
+  });
+
+  test("shows every block when there are three changes or fewer", () => {
+    const blocks = parseReleaseNotes("Intro.\n\n- one\n- two\n- three\n\nThanks!");
+
+    expect(previewNotes(blocks, 3)).toEqual({ visible: blocks, hidden: 0 });
+  });
+
+  test("offers the hidden changes in the staff's language", () => {
+    const many = render("- one\n- two\n- three\n- four\n- five");
+    const one = render("- one\n- two\n- three\n- four");
+
+    expect(many.match(/<li/g)).toHaveLength(3);
+    expect(many).toContain("and 2 more changes…");
+    expect(many).toContain('aria-expanded="false"');
+    expect(one).toContain("and 1 more change…");
+    expect(render("- one\n- two\n- three\n- four", "vi")).toContain(
+      MESSAGES.vi.general.updates.more_notes.replace("{n}", "1")
+    );
+    expect(render("- one\n- two\n- three")).not.toContain("aria-expanded");
   });
 });

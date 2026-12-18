@@ -1,7 +1,14 @@
+import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
+import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 
-import { parseReleaseNotes, type NoteBlock, type NoteSpan } from "../lib/release-notes";
+import {
+  parseReleaseNotes,
+  previewNotes,
+  type NoteBlock,
+  type NoteSpan,
+} from "../lib/release-notes";
 
 const SPAN_CLASS: Record<NoteSpan["style"], string | undefined> = {
   text: undefined,
@@ -11,6 +18,8 @@ const SPAN_CLASS: Record<NoteSpan["style"], string | undefined> = {
 };
 
 const INDENT = ["ml-4", "ml-8", "ml-12"];
+
+const PREVIEW_CHANGES = 3;
 
 function Spans({ spans }: { spans: NoteSpan[] }) {
   return spans.map((span, index) => {
@@ -77,22 +86,46 @@ function Block({ block }: { block: Group }) {
   );
 }
 
-/** Renders release notes Markdown as React text, so a release body can never inject markup. Says so when there are none. */
+/** Previews the release and expands the full notes in place. */
 export function UpdateNotes({ markdown }: { markdown?: string }) {
   const t = useTranslations("general");
+  const regionId = useId();
+  const [expanded, setExpanded] = useState(false);
   const blocks = parseReleaseNotes(markdown);
+  const preview = previewNotes(blocks, PREVIEW_CHANGES);
+  const shown = expanded ? blocks : preview.visible;
 
   return (
-    <div
-      tabIndex={0}
-      role="region"
-      aria-label={t("updates.notes")}
-      className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 leading-5 wrap-anywhere focus-visible:outline-ring focus-visible:-outline-offset-2"
-    >
-      {blocks.length === 0 ? (
-        <p className="text-muted-foreground">{t("updates.no_notes")}</p>
-      ) : (
-        groupItems(blocks).map((block, index) => <Block key={index} block={block} />)
+    <div className="flex min-h-0 flex-col">
+      <div
+        id={regionId}
+        tabIndex={0}
+        role="region"
+        aria-label={t("updates.notes")}
+        className={cn(
+          "min-h-0 overflow-y-auto overscroll-contain px-4 leading-5 wrap-anywhere focus-visible:outline-ring focus-visible:-outline-offset-2",
+          preview.hidden > 0 && !expanded ? "pb-1" : "pb-4"
+        )}
+      >
+        {blocks.length === 0 ? (
+          <p className="text-muted-foreground">{t("updates.no_notes")}</p>
+        ) : (
+          groupItems(shown).map((block, index) => <Block key={index} block={block} />)
+        )}
+      </div>
+      {preview.hidden > 0 && (
+        <div className={cn("shrink-0 px-4", expanded ? "order-first pb-1" : "pb-3")}>
+          <Button
+            variant="link"
+            size="xs"
+            aria-expanded={expanded}
+            aria-controls={regionId}
+            onClick={() => setExpanded(!expanded)}
+            className="h-auto px-0 py-1"
+          >
+            {expanded ? t("updates.notes_less") : t("updates.more_notes", { n: preview.hidden })}
+          </Button>
+        </div>
       )}
     </div>
   );

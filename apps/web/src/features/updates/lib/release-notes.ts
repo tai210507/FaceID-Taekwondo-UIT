@@ -55,9 +55,9 @@ export function parseReleaseNotes(markdown: string | undefined): NoteBlock[] {
   const close = () => {
     if (!open) return;
     const spans = parseSpans(open.raw.trim());
-    if (open.kind === "item")
+    if (open.kind === "item") {
       blocks.push({ kind: "item", depth: open.depth, ordinal: open.ordinal, spans });
-    else blocks.push({ kind: "paragraph", spans });
+    } else blocks.push({ kind: "paragraph", spans });
     open = null;
   };
 
@@ -101,4 +101,23 @@ export function parseReleaseNotes(markdown: string | undefined): NoteBlock[] {
   if (fenced) blocks.push({ kind: "code", text: fenced.join("\n") });
 
   return blocks;
+}
+
+export type NotesPreview = { visible: NoteBlock[]; hidden: number };
+
+const isTopItem = (block: NoteBlock) => block.kind === "item" && block.depth === 0;
+
+/** Keeps the first `limit` changes with their nested details and drops headings left with nothing under them. A change is a top-level bullet, or a paragraph when the notes have no bullets. */
+export function previewNotes(blocks: NoteBlock[], limit: number): NotesPreview {
+  const startsChange = blocks.some(isTopItem)
+    ? isTopItem
+    : (block: NoteBlock) => block.kind === "paragraph";
+  const starts = blocks.flatMap((block, index) => (startsChange(block) ? [index] : []));
+
+  if (starts.length <= limit) return { visible: blocks, hidden: 0 };
+
+  const visible = blocks.slice(0, starts[limit]);
+  while (visible.at(-1)?.kind === "heading") visible.pop();
+
+  return { visible, hidden: starts.length - limit };
 }
