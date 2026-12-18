@@ -243,6 +243,9 @@ jobs:
         run: |
           src="s3://$R2_BUCKET/staging/$TAG/"
           dest="s3://$R2_BUCKET/$CHANNEL/"
+          # electron-updater looks for both versions' blockmaps beside the target installer on a channel switch.
+          if [ "$CHANNEL" = stable ]; then other=canary; else other=stable; fi
+          aws s3 cp "$src" "s3://$R2_BUCKET/$other/" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --exclude "*" --include "faceid-*-win-*.exe.blockmap"
           aws s3 cp "$src" "$dest" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --exclude "*.yml"
           aws s3 cp "$src" "$dest" --endpoint-url "$ENDPOINT" --recursive --metadata-directive REPLACE --cache-control no-cache --content-type text/yaml --exclude "*" --include "*.yml"
           aws s3 rm "$dest" --endpoint-url "$ENDPOINT" --recursive --exclude "*" --include "faceid-*" --exclude "*.blockmap" --exclude "faceid-$VERSION-*"
