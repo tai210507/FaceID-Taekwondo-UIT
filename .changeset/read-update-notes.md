@@ -2,4 +2,6 @@
 "faceid": patch
 ---
 
-Hover over the update button or focus it with the keyboard to preview the first three changes. Select the remaining count to read the full changelog in the app. The ring around the button shows download progress.
+EN: **Update preview:** Hover over the update button to see the first three changes in your language. Expand the list to read the rest.
+
+VI: **Xem trước bản cập nhật:** Di chuột đến nút cập nhật để xem ba thay đổi đầu tiên bằng ngôn ngữ đã chọn. Mở rộng danh sách để xem phần còn lại.

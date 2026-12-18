@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { releaseNotes } from "./check-changesets.mjs";
 
 const TAG = /^faceid@(\d+)\.(\d+)\.(\d+)(?:-(?:canary|nightly)\.(\d+))?$/;
 
@@ -103,8 +104,12 @@ if (import.meta.main) {
     if (exitCode !== 0) throw new Error("changeset version failed");
   };
 
-  // Pending changesets decide the next canary's base version. Stable versions at the canary's commit below.
-  if (channel === "canary") changesetVersion();
+  // Read the notes at the release commit before Changesets consumes the files.
+  let notes;
+  if (channel === "canary") {
+    notes = await releaseNotes();
+    changesetVersion();
+  }
   const plan = planRelease({
     channel,
     packageVersion: JSON.parse(readFileSync("apps/desktop/package.json", "utf8")).version,
@@ -120,13 +125,16 @@ if (import.meta.main) {
   if (plan.canaryTag) {
     outputs.canary_tag = plan.canaryTag;
     git("checkout", "--detach", plan.sha);
+    notes = await releaseNotes();
     changesetVersion();
-    const notes = changelogSection(readFileSync("apps/desktop/CHANGELOG.md", "utf8"), plan.version);
-    if (notes) {
-      outputs.notes_file = join(process.env.RUNNER_TEMP ?? ".", "release-notes.md");
-      writeFileSync(outputs.notes_file, `${notes}\n`);
-    }
+    notes ??= changelogSection(readFileSync("apps/desktop/CHANGELOG.md", "utf8"), plan.version);
   }
+
+  if (notes) {
+    outputs.notes_file = join(process.env.RUNNER_TEMP ?? ".", "release-notes.md");
+    writeFileSync(outputs.notes_file, `${notes}\n`);
+  }
+
   const text = Object.entries(outputs)
     .map(([key, value]) => `${key}=${value}\n`)
     .join("");
