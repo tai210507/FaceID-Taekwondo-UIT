@@ -4,7 +4,7 @@ Only the desktop app `faceid` is versioned. Run `bunx changeset`, choose a versi
 
 ```md
 ---
-"faceid": patch
+"faceid": minor
 ---
 
 EN: **Attendance export:** Download the selected class as a spreadsheet.
