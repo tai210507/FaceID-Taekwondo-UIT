@@ -25,7 +25,8 @@
     "build": "vp run --filter faceid build",
     "start": "vp run --filter faceid start",
     "check-types": "vp run -r check-types",
-    "check": "vp lint && vp fmt",
+    "check": "bun run check:changesets && vp lint && vp fmt",
+    "check:changesets": "bun .github/scripts/check-changesets.mjs",
     "lint": "vp lint",
     "format": "vp fmt",
     "staged": "vp staged",
@@ -50,6 +51,7 @@
   "devDependencies": {
     "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
+    "@changesets/read": "^1.0.1",
     "@types/node": "^26.4.1",
     "@workspace/config": "workspace:*",
     "oxfmt": "^0.74.0",

@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { afterAll, beforeEach, describe, expect, jest, mock, test } from "bun:test";
 
-import type { SwitchState } from "./updates";
+import type { SwitchState, UpdateState } from "./updates";
 
 const userData = mkdtempSync(join(tmpdir(), "faceid-updates-"));
 const openExternal = mock(async (_url: string) => {});
@@ -31,9 +31,10 @@ class FakeUpdater extends EventEmitter {
   channel: string | null = null;
   feeds: Feed[] = [];
   offered = "0.3.0-canary.1";
+  notes: string | null = null;
   checkForUpdates = mock(async () => ({
     isUpdateAvailable: true,
-    updateInfo: { version: this.offered },
+    updateInfo: { version: this.offered, ...(this.notes && { releaseNotes: this.notes }) },
   }));
   downloadUpdate = mock(async (_token?: FakeToken) => [] as string[]);
   quitAndInstall = mock((_isSilent: boolean, _isForceRunAfter: boolean) => {});
@@ -66,13 +67,15 @@ const setPlatform = (value: string) => Object.defineProperty(process, "platform"
 
 function start() {
   const switches: SwitchState[] = [];
+  const updates: UpdateState[] = [];
   const actions = startUpdates(
-    ({ switching }) => {
+    ({ update, switching }) => {
       if (switches.at(-1) !== switching) switches.push(switching);
+      if (updates.at(-1) !== update) updates.push(update);
     },
     () => {}
   );
-  return { actions, switches };
+  return { actions, switches, updates };
 }
 
 beforeEach(() => {
@@ -88,6 +91,7 @@ beforeEach(() => {
   autoUpdater.feeds = [];
   autoUpdater.allowDowngrade = false;
   autoUpdater.offered = "0.3.0-canary.1";
+  autoUpdater.notes = null;
   autoUpdater.checkForUpdates.mockClear();
   autoUpdater.downloadUpdate.mockClear();
   autoUpdater.quitAndInstall.mockClear();
@@ -242,4 +246,54 @@ test("opens the other channel's installer in the browser on Linux", async () => 
   );
   expect(switches).toEqual([{ status: "opened" }]);
   expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+});
+
+describe("release notes", () => {
+  test("follow the update from available through download to ready", async () => {
+    const { actions, updates } = start();
+    autoUpdater.offered = "0.2.1";
+    autoUpdater.notes = "## Fixes\n- Faster check-in";
+    autoUpdater.downloadUpdate.mockImplementationOnce(async () => {
+      autoUpdater.emit("download-progress", { percent: 55.2 });
+      return [];
+    });
+
+    await actions.check({});
+    await actions.download({});
+
+    const notes = { version: "0.2.1", releaseNotes: "## Fixes\n- Faster check-in" };
+    expect(updates).toEqual([
+      { status: "checking" },
+      { status: "available", ...notes },
+      { status: "downloading", progress: 0, ...notes },
+      { status: "downloading", progress: 55, ...notes },
+      { status: "ready", ...notes },
+    ]);
+  });
+
+  test("replaces old notes if the offer changes before download", async () => {
+    const { actions, updates } = start();
+    autoUpdater.notes = "Old notes";
+    await actions.check({});
+
+    autoUpdater.offered = "0.3.0-canary.2";
+    autoUpdater.notes = "New notes";
+    await actions.download({});
+
+    const latest = { version: "0.3.0-canary.2", releaseNotes: "New notes" };
+    expect(updates.at(-2)).toEqual({ status: "downloading", progress: 0, ...latest });
+    expect(updates.at(-1)).toEqual({ status: "ready", ...latest });
+  });
+
+  test("clears the previous release's notes when a later manifest has none", async () => {
+    const { actions, updates } = start();
+    autoUpdater.notes = "First";
+    await actions.check({});
+
+    autoUpdater.offered = "0.3.0-canary.2";
+    autoUpdater.notes = null;
+    await actions.check({});
+
+    expect(updates.at(-1)).toEqual({ status: "available", version: "0.3.0-canary.2" });
+  });
 });

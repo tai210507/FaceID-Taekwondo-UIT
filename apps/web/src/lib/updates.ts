@@ -5,9 +5,9 @@ export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "unpublished" }
-  | { status: "available"; version: string }
-  | { status: "downloading"; progress: number }
-  | { status: "ready"; version: string }
+  | { status: "available"; version: string; releaseNotes?: string }
+  | { status: "downloading"; progress: number; version?: string; releaseNotes?: string }
+  | { status: "ready"; version: string; releaseNotes?: string }
   | { status: "error"; message: string };
 
 export type AppInfo = { version: string; channel: string };

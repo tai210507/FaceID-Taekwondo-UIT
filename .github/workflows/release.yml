@@ -2,9 +2,9 @@
 name: Release
 
 on:
-  # 03:00 in Vietnam (UTC+7); GitHub cron is UTC.
+  # 03:00, 09:00, 15:00 and 21:00 in Vietnam (UTC+7).
   schedule:
-    - cron: "0 20 * * *"
+    - cron: "0 2,8,14,20 * * *"
   workflow_dispatch:
     inputs:
       channel:
@@ -31,7 +31,26 @@ env:
     ]
 
 jobs:
+  changes:
+    name: Check for changes since the last canary
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        if: github.event_name == 'schedule'
+        run: node .github/scripts/canary-changes.mjs
+
   plan:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.changed == 'true'
     name: Plan the ${{ inputs.channel || 'canary' }} release
     runs-on: ubuntu-latest
     permissions:
@@ -57,6 +76,8 @@ jobs:
       - run: bun install --frozen-lockfile --ignore-scripts
 
       - run: bun test ./.github/scripts
+
+      - run: bun run check:changesets
 
       - name: Publish the install scripts to ${{ vars.UPDATES_URL }}
         env:
@@ -114,14 +135,12 @@ jobs:
           fi
           if [ -z "$release" ]; then
             if [ "$PRERELEASE" = true ]; then
-              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "Canary $VERSION (${SHA::7})" --generate-notes
+              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "Canary $VERSION (${SHA::7})" --notes-file "$NOTES_FILE"
             else
               # The version step left HEAD on the canary's commit, so compare against the branch.
               git merge-base --is-ancestor "$SHA" "origin/$GITHUB_REF_NAME" || { echo "::error::$CANARY_TAG is not on $GITHUB_REF_NAME"; exit 1; }
               [ "$(missing "$CANARY_TAG")" = '[]' ] || { echo "::error::$CANARY_TAG is not published on every platform"; exit 1; }
-              notes=(--generate-notes)
-              if [ -n "$NOTES_FILE" ]; then notes=(--notes-file "$NOTES_FILE"); fi
-              gh release create "$TAG" --draft --target "$SHA" --title "$TAG" "${notes[@]}"
+              gh release create "$TAG" --draft --target "$SHA" --title "$TAG" --notes-file "$NOTES_FILE"
             fi
           fi
           printf 'matrix=%s\npublish=true\n' "$(missing "$TAG")" >> "$GITHUB_OUTPUT"
@@ -187,6 +206,13 @@ jobs:
         run: bun pm pkg set "version=$VERSION"
         shell: bash
         working-directory: apps/desktop
+
+      # electron-builder picks up release-notes.md from buildResources for every update manifest.
+      - name: Copy the draft release notes into the update feed
+        run: gh release view "$TAG" --json body --jq .body > apps/desktop/assets/release-notes.md
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - run: bun run build:${{ env.CHANNEL }}
         working-directory: apps/desktop

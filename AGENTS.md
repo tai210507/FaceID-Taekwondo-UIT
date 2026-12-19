@@ -21,6 +21,13 @@ Lint enforces braces on multi-line bodies, no nested ternaries, no `any`, no par
 - **Why comments.** A comment says what the code cannot show: a constraint, a units choice, a reason. One line. Exported functions get a one-line `/** */` naming what they guarantee.
 - **Fix the shape.** When lint flags a nested ternary or a deep branch, rewrite it as guard clauses or a lookup table. A disable comment needs a `shortcut:` reason and the condition for removing it.
 
+## Releases
+
+- Use Conventional Commits for commit subjects and PR titles. CI requires at least one new `faceid` Changeset for `feat`, `fix` and `perf` PRs. For internal-only work, the `no-release-note` label waives that requirement.
+- Run `bunx changeset` once per user-facing change. A PR can include several files. Choose the bump for each change. Changesets applies the highest bump once.
+- Follow the [Changeset guide](.changeset/README.md). Write `EN: **Short title:** Description.`, a blank line, then `VI: **Tiêu đề ngắn:** Mô tả.` Keep each translation on one line and describe what changes for staff. Run `bun run check:changesets`.
+- Canary lists new notes since the previous canary. Stable includes all pending notes at the promoted commit. Let the release workflow update the desktop version and changelog.
+
 ## Done
 
 Run `bun run check`, `bun run check-types` and the tests of each package you touched (`vp test run` in that package). The backend tests can time out on the first cold run; rerun once before you debug.
