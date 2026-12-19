@@ -3,7 +3,7 @@ name: Conventional
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
   push:
     branches: [canary]
 
@@ -51,6 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
@@ -61,4 +62,9 @@ jobs:
 
       - run: bun test ./.github/scripts
 
-      - run: bun run check:changesets
+      - run: bun .github/scripts/check-changesets.mjs --pr
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          EXEMPT: ${{ contains(github.event.pull_request.labels.*.name, 'no-release-note') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}

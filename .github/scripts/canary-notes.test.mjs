@@ -3,7 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { canaryNotes, subjectEntry } from "./canary-notes.mjs";
+import {
+  addedChangesets,
+  checkPullRequest,
+  readReleaseEntries,
+  releaseNotes,
+} from "./check-changesets.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "faceid-canary-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -30,64 +35,48 @@ git("init", "-q", "-b", "canary");
 git("config", "user.name", "test");
 git("config", "user.email", "test@example.com");
 git("config", "commit.gpgsign", "false");
-const released = commit("feat(web): shipped in the previous canary");
-commit("fix(web): scan faces in dim light (#12)");
-commit("chore(release): faceid@0.2.1");
-commit("feat(desktop): export attendance", {
-  ".changeset/export.md": changeset("**Export:** Old draft.", "**Xuất:** Bản nháp."),
+const released = commit("feat: earlier change", {
+  ".changeset/old.md": changeset("**Earlier:** Old.", "**Trước đây:** Cũ."),
 });
-git("checkout", "-q", "-b", "feature");
-commit("wip: child commit that must not appear");
-git("checkout", "-q", "canary");
-git(
-  "merge",
-  "--no-ff",
-  "-q",
-  "feature",
-  "-m",
-  "Merge pull request #48 from someone/feature\n\nfeat(sidebar): show the *blueprint* backdrop"
-);
-commit("Merge branch 'canary' into feature");
-commit("update the readme", {
-  ".changeset/export.md": changeset("**Export:** Download a class.", "**Xuất:** Tải một lớp."),
+const internal = commit("refactor: internal details", {
+  ".changeset/old.md": changeset("**Earlier:** Edited.", "**Trước đây:** Đã sửa."),
+  ".changeset/README.md": "Instructions",
+  ".changeset/web.md": "---\nweb: patch\n---\n\nOther package",
+});
+commit("feat: developer title", {
+  ".changeset/export.md": changeset(
+    "**Export:** Download a class.",
+    "**Xuất:** Tải một lớp."
+  ).replace("patch", "minor"),
+  ".changeset/fix.md": changeset("**Camera:** Retry.", "**Camera:** Thử lại."),
 });
 
-test("lists one item per first-parent commit after the previous release, newest first", async () => {
-  expect(await canaryNotes(released, git, root)).toBe(
-    [
-      "## English",
-      "",
-      "- **Other:** Update the readme.",
-      "- **Sidebar:** Show the \\*blueprint\\* backdrop.",
-      "- **Export:** Download a class.",
-      "- **Web app:** Scan faces in dim light.",
-      "",
-      "## Tiếng Việt",
-      "",
-      "- **Khác:** Update the readme.",
-      "- **Thanh bên:** Show the \\*blueprint\\* backdrop.",
-      "- **Xuất:** Tải một lớp.",
-      "- **Ứng dụng web:** Scan faces in dim light.",
-    ].join("\n")
-  );
+test("one PR can publish two bilingual entries without older notes or commit subjects", async () => {
+  const notes = await releaseNotes(root, released + "..HEAD");
+  expect(notes.match(/^- /gm)).toHaveLength(4);
+  for (const text of ["Download a class.", "Tải một lớp.", "Retry.", "Thử lại."]) {
+    expect(notes).toContain(text);
+  }
+  expect(notes).not.toMatch(/Earlier|Trước đây|internal details|developer title/);
+  expect(await releaseNotes(root)).toContain("Earlier");
 });
 
-test("a canary with only release automation gets a maintenance note, not GitHub's", async () => {
-  const before = git("rev-parse", "HEAD");
-  commit("chore(release): faceid@0.3.0");
-  const notes = await canaryNotes(before, git, root);
-
-  expect(notes).toContain("- **Maintenance:** Internal updates with no visible changes.");
-  expect(notes).toContain("## Tiếng Việt");
+test("internal releases get bilingual maintenance notes", async () => {
+  const notes = await releaseNotes(root, released + ".." + internal);
+  expect(notes).toContain("**Maintenance:**");
+  expect(notes).toContain("**Bảo trì:**");
+  expect(notes).not.toContain("internal details");
 });
 
-test("labels by scope, then type, and keeps punctuation", () => {
-  expect(subjectEntry({ subject: "perf: start faster!", body: "" })).toEqual({
-    en: "**Performance:** Start faster!",
-    vi: "**Hiệu năng:** Start faster!",
-  });
-  expect(subjectEntry({ subject: "fix(face-worker): stop leaks", body: "" })?.en).toBe(
-    "**Face worker:** Stop leaks."
-  );
-  expect(subjectEntry({ subject: "Version Packages", body: "" })).toBeUndefined();
+test.each(["feat", "fix", "perf"])("%s needs a new faceid note unless exempt", async (type) => {
+  const title = type + "(web)!: update";
+  const entries = await readReleaseEntries(root);
+  const unrelated = addedChangesets(released + "..." + internal, root);
+  expect(() => checkPullRequest(title, false, entries, unrelated)).toThrow("no-release-note");
+  checkPullRequest(title, true, entries, unrelated);
+  checkPullRequest(title, false, entries, addedChangesets(released + "...HEAD", root));
+});
+
+test("internal PRs need no note", () => {
+  checkPullRequest("refactor: simplify", false, new Map(), new Set());
 });

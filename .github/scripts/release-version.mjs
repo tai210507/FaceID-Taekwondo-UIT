@@ -1,6 +1,5 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { canaryNotes } from "./canary-notes.mjs";
 import { releaseNotes } from "./check-changesets.mjs";
 
 const TAG = /^faceid@(\d+)\.(\d+)\.(\d+)(?:-(?:canary|nightly)\.(\d+))?$/;
@@ -98,19 +97,6 @@ export function parseLsRemote(text) {
   return [...tags].map(([name, sha]) => ({ name, sha }));
 }
 
-/** The body of the "## <version>" section of a changesets CHANGELOG.md, or undefined when it is missing or empty. */
-export function changelogSection(markdown, version) {
-  const lines = markdown.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.trim() === `## ${version}`);
-  if (start === -1) return undefined;
-  const end = lines.findIndex((line, i) => i > start && line.startsWith("## "));
-  const body = lines
-    .slice(start + 1, end === -1 ? undefined : end)
-    .join("\n")
-    .trim();
-  return body || undefined;
-}
-
 if (import.meta.main) {
   const channel = process.argv[2];
   const git = (...args) => {
@@ -130,10 +116,10 @@ if (import.meta.main) {
   const isAncestor = (sha) =>
     Bun.spawnSync(["git", "merge-base", "--is-ancestor", sha, headSha]).exitCode === 0;
 
-  // A canary lists the commits since the previous published release; Changesets then bumps the version.
   let notes;
   if (channel === "canary") {
-    notes = await canaryNotes(previousRelease(tags, headSha, isAncestor)?.sha, git);
+    const base = previousRelease(tags, headSha, isAncestor)?.sha;
+    notes = await releaseNotes(".", base && base + "..HEAD");
     changesetVersion();
   }
   const plan = planRelease({
@@ -153,13 +139,10 @@ if (import.meta.main) {
     git("checkout", "--detach", plan.sha);
     notes = await releaseNotes();
     changesetVersion();
-    notes ??= changelogSection(readFileSync("apps/desktop/CHANGELOG.md", "utf8"), plan.version);
   }
 
-  if (notes) {
-    outputs.notes_file = join(process.env.RUNNER_TEMP ?? ".", "release-notes.md");
-    writeFileSync(outputs.notes_file, `${notes}\n`);
-  }
+  outputs.notes_file = join(process.env.RUNNER_TEMP ?? ".", "release-notes.md");
+  writeFileSync(outputs.notes_file, notes + "\n");
 
   const text = Object.entries(outputs)
     .map(([key, value]) => `${key}=${value}\n`)

@@ -161,7 +161,7 @@ A release is a GitHub draft plus its files staged in R2. It goes public only aft
 - **Canary.** Publishes at 03:00 UTC+7 when `canary` has a new commit. Pending changesets set the version, so a minor changeset after `0.1.3` makes the next canary `0.2.0-canary.1`. To force one, run `bun run release:canary`.
 - **Stable.** Run `bun run release:stable`. It promotes the latest canary's commit and its changelog entry. The workflow then commits the version bump and `apps/desktop/CHANGELOG.md` to `canary`. There is no version PR.
 
-Canary notes cover changes since the previous published canary, newest first. A merged PR appears once. A new Changeset takes priority over the PR title or direct commit subject. Without one, the app localizes known labels and keeps the original description. For example, `fix(desktop): restore channel switching (#48)` becomes **Desktop app:** Restore channel switching. Stable notes use all pending Changesets at the promoted commit.
+Canary notes include new bilingual Changesets since the previous published canary. Stable notes include all pending Changesets at the promoted commit. Both channels use a bilingual maintenance message when there are no entries.
 
 A failed run leaves a draft. Rerun the same workflow to resume it, and platforms that already have an installer are skipped.
 

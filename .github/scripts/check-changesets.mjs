@@ -1,4 +1,6 @@
 import { readChangesets } from "@changesets/read";
+import { execFileSync } from "node:child_process";
+import { parseSubject } from "./conventional.mjs";
 
 const ENTRY = /^\*\*([^*:\r\n]+):\*\* (\S.*)$/;
 
@@ -45,12 +47,54 @@ export function formatReleaseNotes(entries) {
   return `${section("English", "en")}\n\n${section("Tiếng Việt", "vi")}`;
 }
 
-/** The notes of every pending desktop changeset, or undefined when there is none. */
-export async function releaseNotes(root = ".") {
+/** Returns files added in a release or PR, excluding edits to older notes. */
+export function addedChangesets(range, root = ".") {
+  const paths = execFileSync(
+    "git",
+    ["diff", "--name-only", "-z", "--diff-filter=A", range, "--", ".changeset"],
+    { cwd: root, encoding: "utf8" }
+  );
+  return new Set(paths.split("\0").filter(Boolean));
+}
+
+/** Returns bilingual notes for both channels, limited to new files for canaries. */
+export async function releaseNotes(root = ".", range) {
   const entries = await readReleaseEntries(root);
-  return entries.size ? formatReleaseNotes([...entries.values()]) : undefined;
+  const added = range && addedChangesets(range, root);
+  const selected = [...entries]
+    .filter(([file]) => !added || added.has(file))
+    .map(([, note]) => note);
+  if (selected.length) return formatReleaseNotes(selected);
+
+  return formatReleaseNotes([
+    {
+      en: "**Maintenance:** Internal improvements with no user-facing changes.",
+      vi: "**Bảo trì:** Cải tiến nội bộ, không có thay đổi đối với người dùng.",
+    },
+  ]);
+}
+
+/** Requires a new validated desktop note for feature, fix and performance PRs. */
+export function checkPullRequest(title, exempt, entries, added) {
+  const type = parseSubject(title)?.type;
+  if (exempt || !["feat", "fix", "perf"].includes(type)) return;
+  if ([...added].some((file) => entries.has(file))) return;
+
+  throw new Error(
+    type +
+      " PRs require a new bilingual faceid Changeset. Run bunx changeset or use the no-release-note label for internal work. See .changeset/README.md."
+  );
 }
 
 if (import.meta.main) {
-  await readReleaseEntries();
+  const entries = await readReleaseEntries();
+  if (process.argv[2] === "--pr") {
+    const { PR_TITLE, EXEMPT, BASE_SHA, HEAD_SHA } = process.env;
+    checkPullRequest(
+      PR_TITLE,
+      EXEMPT === "true",
+      entries,
+      addedChangesets(BASE_SHA + "..." + HEAD_SHA)
+    );
+  }
 }

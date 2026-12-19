@@ -115,16 +115,13 @@ jobs:
             release=
           fi
           if [ -z "$release" ]; then
-            # Canary notes always exist. Stable falls back to GitHub's generated notes when its changelog section is missing.
-            notes=(--generate-notes)
-            if [ -n "$NOTES_FILE" ]; then notes=(--notes-file "$NOTES_FILE"); fi
             if [ "$PRERELEASE" = true ]; then
-              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "Canary $VERSION (${SHA::7})" "${notes[@]}"
+              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "Canary $VERSION (${SHA::7})" --notes-file "$NOTES_FILE"
             else
               # The version step left HEAD on the canary's commit, so compare against the branch.
               git merge-base --is-ancestor "$SHA" "origin/$GITHUB_REF_NAME" || { echo "::error::$CANARY_TAG is not on $GITHUB_REF_NAME"; exit 1; }
               [ "$(missing "$CANARY_TAG")" = '[]' ] || { echo "::error::$CANARY_TAG is not published on every platform"; exit 1; }
-              gh release create "$TAG" --draft --target "$SHA" --title "$TAG" "${notes[@]}"
+              gh release create "$TAG" --draft --target "$SHA" --title "$TAG" --notes-file "$NOTES_FILE"
             fi
           fi
           printf 'matrix=%s\npublish=true\n' "$(missing "$TAG")" >> "$GITHUB_OUTPUT"

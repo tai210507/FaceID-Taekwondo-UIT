@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  changelogSection,
-  parseLsRemote,
-  planRelease,
-  previousRelease,
-} from "./release-version.mjs";
+import { parseLsRemote, planRelease, previousRelease } from "./release-version.mjs";
 
 const tag = (name, sha = `sha-${name}`) => ({ name: `faceid@${name}`, sha });
 const shipped = [tag("0.1.0"), tag("0.1.1"), tag("0.1.2")];
@@ -127,20 +122,6 @@ describe("parseLsRemote", () => {
       { name: "faceid@0.1.0", sha: "ccc" },
       { name: "faceid@0.1.3-canary.1", sha: "bbb" },
     ]);
-  });
-});
-
-describe("changelogSection", () => {
-  const changelog =
-    "# faceid\n\n## 0.1.3\n\n### Patch Changes\n\n- Fix a thing.\n\n## 0.1.2\n\n- Older.\n";
-
-  test("returns the body of the version's section", () => {
-    expect(changelogSection(changelog, "0.1.3")).toBe("### Patch Changes\n\n- Fix a thing.");
-    expect(changelogSection(changelog, "0.1.2")).toBe("- Older.");
-  });
-
-  test("returns undefined when the section is missing", () => {
-    expect(changelogSection(changelog, "0.1.4")).toBeUndefined();
   });
 });
 
