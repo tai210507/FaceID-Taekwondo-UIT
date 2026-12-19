@@ -150,12 +150,18 @@ The legacy embeddings work as they are. The TypeScript pipeline matches OpenCV's
 
 [Changesets](https://github.com/changesets/changesets) versions the desktop app, `faceid` in `apps/desktop`. No other package gets a version.
 
-In your PR, run `bunx changeset`. Pick `faceid` and a bump, and describe the change for users.
+Use Conventional Commits for PR titles and commit subjects. For example, write `fix(desktop): restore channel switching`. The scope is optional. Add `!` before the colon for a breaking change. Allowed types are `feat`, `fix`, `perf`, `refactor`, `build`, `ci`, `docs`, `style`, `test`, `chore` and `revert`.
+
+Run `bun run hooks:setup` to check messages locally. CI checks the title and every non-merge commit in a PR, plus non-merge commits pushed to `canary`. Squash any temporary fixup commits before submitting.
+
+For a user-facing change, run `bunx changeset`. Pick `faceid` and a bump, then write one [English and Vietnamese entry](.changeset/README.md) for the change. Run `bun run check:changesets` to check the format. CI runs the same check on PRs. Changesets determine the version bump, so a `feat` title alone won't raise the minor version.
 
 A release is a GitHub draft plus its files staged in R2. It goes public only after every platform built and lint, format and typecheck passed. The `release.yml` workflow runs both channels.
 
 - **Canary.** Publishes at 03:00 UTC+7 when `canary` has a new commit. Pending changesets set the version, so a minor changeset after `0.1.3` makes the next canary `0.2.0-canary.1`. To force one, run `bun run release:canary`.
 - **Stable.** Run `bun run release:stable`. It promotes the latest canary's commit and its changelog entry. The workflow then commits the version bump and `apps/desktop/CHANGELOG.md` to `canary`. There is no version PR.
+
+Canary notes cover changes since the previous published canary, newest first. A merged PR appears once. A new Changeset takes priority over the PR title or direct commit subject. Without one, the app localizes known labels and keeps the original description. For example, `fix(desktop): restore channel switching (#48)` becomes **Desktop app:** Restore channel switching. Stable notes use all pending Changesets at the promoted commit.
 
 A failed run leaves a draft. Rerun the same workflow to resume it, and platforms that already have an installer are skipped.
 

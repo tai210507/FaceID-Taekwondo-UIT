@@ -34,7 +34,7 @@ const released = commit("feat(web): shipped in the previous canary");
 commit("fix(web): scan faces in dim light (#12)");
 commit("chore(release): faceid@0.2.1");
 commit("feat(desktop): export attendance", {
-  ".changeset/export.md": changeset("**Export:** Download a class.", "**Xuất:** Tải một lớp."),
+  ".changeset/export.md": changeset("**Export:** Old draft.", "**Xuất:** Bản nháp."),
 });
 git("checkout", "-q", "-b", "feature");
 commit("wip: child commit that must not appear");
@@ -48,10 +48,12 @@ git(
   "Merge pull request #48 from someone/feature\n\nfeat(sidebar): show the *blueprint* backdrop"
 );
 commit("Merge branch 'canary' into feature");
-commit("update the readme");
+commit("update the readme", {
+  ".changeset/export.md": changeset("**Export:** Download a class.", "**Xuất:** Tải một lớp."),
+});
 
-test("lists one item per first-parent commit after the previous release, newest first", () => {
-  expect(canaryNotes(released, git)).toBe(
+test("lists one item per first-parent commit after the previous release, newest first", async () => {
+  expect(await canaryNotes(released, git, root)).toBe(
     [
       "## English",
       "",
@@ -70,10 +72,10 @@ test("lists one item per first-parent commit after the previous release, newest 
   );
 });
 
-test("a canary with only release automation gets a maintenance note, not GitHub's", () => {
+test("a canary with only release automation gets a maintenance note, not GitHub's", async () => {
   const before = git("rev-parse", "HEAD");
   commit("chore(release): faceid@0.3.0");
-  const notes = canaryNotes(before, git);
+  const notes = await canaryNotes(before, git, root);
 
   expect(notes).toContain("- **Maintenance:** Internal updates with no visible changes.");
   expect(notes).toContain("## Tiếng Việt");

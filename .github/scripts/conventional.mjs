@@ -17,8 +17,8 @@ const TYPES = new Set([
 
 const SUBJECT = /^([a-z]+)(?:\(([^()\s]+)\))?(!)?: (\S.*)$/;
 
-// Git writes these subjects itself; autosquash prefixes vanish on rebase.
-const GIT_SUBJECT = /^(Merge |(fixup|squash|amend)! )/;
+// Autosquash prefixes vanish on rebase.
+const AUTOSQUASH = /^(fixup|squash|amend)! /;
 
 /** Parses a Conventional Commits subject, or returns null when it does not match. */
 export function parseSubject(subject) {
@@ -48,7 +48,7 @@ function commitSubjects(range) {
 function subjectsToCheck([mode, value]) {
   if (mode === "--file") {
     const subject = messageSubject(readFileSync(value, "utf8"));
-    return GIT_SUBJECT.test(subject) ? [] : [{ label: "commit message", subject }];
+    return AUTOSQUASH.test(subject) ? [] : [{ label: "commit message", subject }];
   }
 
   if (mode === "--title") {

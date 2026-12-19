@@ -38,14 +38,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          # A new branch or a force-push has no usable before commit; check the head alone.
-          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then BASE_SHA="$HEAD_SHA~1"; fi
-          bun .github/scripts/conventional.mjs --range "$BASE_SHA..$HEAD_SHA"
+          if [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            bun .github/scripts/conventional.mjs --range "$HEAD_SHA"
+          else
+            bun .github/scripts/conventional.mjs --range "$BASE_SHA..$HEAD_SHA"
+          fi
 
   changesets:
     name: Changesets
-    # A title edit changes no files.
-    if: github.event_name == 'pull_request' && github.event.action != 'edited'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

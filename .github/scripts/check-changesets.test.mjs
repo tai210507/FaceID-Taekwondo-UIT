@@ -19,7 +19,9 @@ function readEntry(body) {
 }
 
 test("keeps titles and descriptions paired across languages", async () => {
-  expect(await readEntry(en + "\r\n\r\n" + vi)).toEqual([{ en: en.slice(4), vi: vi.slice(4) }]);
+  expect([...(await readEntry(en + "\r\n\r\n" + vi)).values()]).toEqual([
+    { en: en.slice(4), vi: vi.slice(4) },
+  ]);
 });
 
 test("builds matching lists for desktop changes only", async () => {

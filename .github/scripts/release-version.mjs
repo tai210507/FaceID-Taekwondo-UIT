@@ -133,7 +133,7 @@ if (import.meta.main) {
   // A canary lists the commits since the previous published release; Changesets then bumps the version.
   let notes;
   if (channel === "canary") {
-    notes = canaryNotes(previousRelease(tags, headSha, isAncestor)?.sha, git);
+    notes = await canaryNotes(previousRelease(tags, headSha, isAncestor)?.sha, git);
     changesetVersion();
   }
   const plan = planRelease({

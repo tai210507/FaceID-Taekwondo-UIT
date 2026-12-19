@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -44,14 +44,19 @@ test("reads the subject git keeps from a commit message", () => {
 });
 
 function runHook(message) {
-  const file = join(mkdtempSync(join(tmpdir(), "faceid-commit-msg-")), "COMMIT_EDITMSG");
-  writeFileSync(file, message);
-  return spawnSync(process.execPath, [script, "--file", file], { encoding: "utf8" });
+  const dir = mkdtempSync(join(tmpdir(), "faceid-commit-msg-"));
+  const file = join(dir, "COMMIT_EDITMSG");
+  try {
+    writeFileSync(file, message);
+    return spawnSync(process.execPath, [script, "--file", file], { encoding: "utf8" });
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 }
 
-test("commit-msg check fails bad subjects and lets git's own subjects through", () => {
+test("commit-msg check fails bad subjects and allows temporary autosquash commits", () => {
   expect(runHook("fix(release): pair notes\n").status).toBe(0);
-  expect(runHook("Merge branch 'canary'\n").status).toBe(0);
+  expect(runHook("Merge branch 'canary'\n").status).toBe(1);
   expect(runHook("fixup! feat: x\n").status).toBe(0);
 
   const result = runHook("update stuff\n");
