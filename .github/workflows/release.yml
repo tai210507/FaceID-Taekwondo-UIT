@@ -2,9 +2,9 @@
 name: Release
 
 on:
-  # 03:00 in Vietnam (UTC+7); GitHub cron is UTC.
+  # 03:00, 09:00, 15:00 and 21:00 in Vietnam (UTC+7).
   schedule:
-    - cron: "0 20 * * *"
+    - cron: "0 2,8,14,20 * * *"
   workflow_dispatch:
     inputs:
       channel:
@@ -31,7 +31,26 @@ env:
     ]
 
 jobs:
+  changes:
+    name: Check for changes since the last canary
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        if: github.event_name == 'schedule'
+        run: node .github/scripts/canary-changes.mjs
+
   plan:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.changed == 'true'
     name: Plan the ${{ inputs.channel || 'canary' }} release
     runs-on: ubuntu-latest
     permissions:

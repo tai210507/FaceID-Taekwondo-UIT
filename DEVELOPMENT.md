@@ -158,7 +158,7 @@ For a user-facing change, run `bunx changeset`. Pick `faceid` and a bump, then w
 
 A release is a GitHub draft plus its files staged in R2. It goes public only after every platform built and lint, format and typecheck passed. The `release.yml` workflow runs both channels.
 
-- **Canary.** Publishes at 03:00 UTC+7 when `canary` has a new commit. Pending changesets set the version, so a minor changeset after `0.1.3` makes the next canary `0.2.0-canary.1`. To force one, run `bun run release:canary`.
+- **Canary.** Checks at 03:00, 09:00, 15:00 and 21:00 UTC+7. Scheduled builds run only when app or build files differ from the last published canary. Docs, tests, release notes and stable version bumps alone do not trigger a build. Pending changesets set the version, so a minor changeset after `0.1.3` makes the next canary `0.2.0-canary.1`. Run `bun run release:canary` to bypass the scheduled change check.
 - **Stable.** Run `bun run release:stable`. It promotes the latest canary's commit and its changelog entry. The workflow then commits the version bump and `apps/desktop/CHANGELOG.md` to `canary`. There is no version PR.
 
 Canary notes include new bilingual Changesets since the previous published canary. Stable notes include all pending Changesets at the promoted commit. Both channels use a bilingual maintenance message when there are no entries.
