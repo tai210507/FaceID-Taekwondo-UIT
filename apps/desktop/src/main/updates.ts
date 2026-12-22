@@ -1,11 +1,27 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 
 import { app, shell } from "electron";
 import electronUpdater, { CancellationToken } from "electron-updater";
 
 import { installerUrl, isChannel, type Channel } from "./installer-url";
 import { log } from "./log";
+import {
+  channelOf,
+  findKept,
+  markInstalled,
+  prepareBuild,
+  pruneBuilds,
+  readPrepared,
+  readyDir,
+} from "./prepare";
+import {
+  clearPendingUpdate,
+  swapInto,
+  syncRegistryMetadata,
+  takePendingUpdate,
+  writePendingUpdate,
+} from "./swap";
 
 const { autoUpdater } = electronUpdater;
 
@@ -19,27 +35,22 @@ export type UpdateState =
   | { status: "checking" }
   | { status: "unpublished" }
   | { status: "available"; version: string; releaseNotes?: string }
-  | { status: "downloading"; progress: number; version?: string; releaseNotes?: string }
-  | { status: "ready"; version: string; releaseNotes?: string }
-  | { status: "error"; message: string };
+  | {
+      status: "downloading";
+      channel: Channel;
+      progress: number;
+      version?: string;
+      releaseNotes?: string;
+    }
+  | { status: "ready"; channel: Channel; version: string; releaseNotes?: string }
+  | { status: "error"; channel: Channel; reason: "not-published" | "failed"; message: string };
 
 export type AppInfo = { version: string; channel: string };
 
-/** The About dialog's switch to the other channel. Windows updates in place to it, so it reports progress. */
-export type SwitchState =
-  | { status: "idle" }
-  | { status: "downloading"; progress: number }
-  | { status: "starting" }
-  | { status: "opened" }
-  | { status: "error"; reason: "not-published" | "failed"; message: string };
+/** `kept` is the other channel's prepared version on this computer, so switching to it needs no download. */
+export type Updates = { app: AppInfo; update: UpdateState; kept: string | null };
 
-export type UpdateAction =
-  | "state"
-  | "check"
-  | "download"
-  | "restart"
-  | "switch-channel"
-  | "cancel-switch";
+export type UpdateAction = "state" | "check" | "download" | "restart" | "switch-channel";
 
 /** What the page sends along with an action. The host validates every field. */
 export type HostMessage = { channel?: unknown; dark?: unknown };
@@ -47,30 +58,14 @@ export type HostMessage = { channel?: unknown; dark?: unknown };
 const FIRST_CHECK_MS = 15_000;
 const CHECK_EVERY_MS = 10 * 60_000;
 
-function setFeed(url: string) {
+function setFeed(target: Channel) {
+  if (!FACEID_UPDATES_URL) throw new Error("This build has no update server");
+  const url = new URL(`../${target}`, `${FACEID_UPDATES_URL.replace(/\/+$/, "")}/`).href;
   // R2 serves one byte range per request.
   autoUpdater.setFeedURL({ provider: "generic", url, useMultipleRangeRequest: false });
 }
 
-// The version staff chose to restart into. The next launch compares it with its own version.
-const pendingUpdatePath = () => join(app.getPath("userData"), "pending-update");
-
-/** An error state when the last restart did not install its update, so staff know to try again. */
-function notInstalled(): UpdateState | null {
-  let pending: string;
-  try {
-    pending = readFileSync(pendingUpdatePath(), "utf8");
-    rmSync(pendingUpdatePath(), { force: true });
-  } catch {
-    return null;
-  }
-
-  if (pending === app.getVersion()) return null;
-  log(`[updater] ${pending} did not install. Still on ${app.getVersion()}.`);
-  return { status: "error", message: `Version ${pending} did not install. Try the update again.` };
-}
-
-// electron-updater's messages go on to the stack and the response headers. The "error" event logs all of it.
+// electron-updater's messages include stack traces and headers; the first line is what staff read.
 function errorMessage(error: unknown) {
   const [firstLine = ""] = (error instanceof Error ? error.message : String(error)).split("\n");
   return firstLine;
@@ -79,25 +74,16 @@ function errorMessage(error: unknown) {
 const isUnpublished = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND";
 
-/** The state after a failed check. An unpublished channel is not a failure. */
-const checkFailed = (error: unknown): UpdateState =>
-  isUnpublished(error)
-    ? { status: "unpublished" }
-    : { status: "error", message: errorMessage(error) };
+const failedState = (target: Channel, error: unknown): UpdateState => ({
+  status: "error",
+  channel: target,
+  reason: isUnpublished(error) ? "not-published" : "failed",
+  message: errorMessage(error),
+});
 
 function offered({ version, releaseNotes }: { version: string; releaseNotes?: unknown }) {
   if (typeof releaseNotes !== "string" || !releaseNotes.trim()) return { version };
-
   return { version, releaseNotes };
-}
-
-function install(version: string) {
-  try {
-    writeFileSync(pendingUpdatePath(), version);
-  } catch (error) {
-    log(`[updater] could not note the pending update: ${error}`);
-  }
-  autoUpdater.quitAndInstall(true, true);
 }
 
 /**
@@ -105,34 +91,41 @@ function install(version: string) {
  * because staff may be in the middle of taking attendance. `push` receives every state change.
  */
 export function startUpdates(
-  push: (updates: { app: AppInfo; update: UpdateState; switching: SwitchState }) => void,
+  push: (updates: Updates) => void,
   beforeRestart: () => void
 ): Record<UpdateAction, (message: HostMessage) => unknown> {
   const channel = FACEID_CHANNEL;
-  const info = { version: app.getVersion(), channel };
-  let state: UpdateState = notInstalled() ?? { status: "idle" };
-  let switching: SwitchState = { status: "idle" };
-  let cancelSwitch: CancellationToken | null = null;
+  const info: AppInfo = { version: app.getVersion(), channel };
+  const installDir = dirname(process.execPath);
+  const exeName = basename(process.execPath);
+  const sevenZip = join(process.resourcesPath ?? "", "7za.exe");
+  const canSwap = process.platform === "win32" && channel !== "dev";
+
+  const failedVersion = takePendingUpdate();
+  // After a failed swap this session uses NSIS quitAndInstall so a repeated failure cannot loop.
+  const useInstaller = failedVersion !== null;
+
+  let kept: string | null = null;
+  let downloaded: string | null = null;
+  let job: { cancel: CancellationToken; unpack: AbortController } | null = null;
+  let state: UpdateState = failedVersion
+    ? {
+        status: "error",
+        channel: channelOf(failedVersion),
+        reason: "failed",
+        message: `Version ${failedVersion} did not install. Try the update again.`,
+      }
+    : { status: "idle" };
+
+  const emit = () => push({ app: info, update: state, kept });
   const set = (next: UpdateState) => {
     state = next;
-    push({ app: info, update: state, switching });
+    emit();
   };
-  const setSwitching = (next: SwitchState) => {
-    switching = next;
-    push({ app: info, update: state, switching });
-  };
-
-  // electron-updater keeps one feed and one downloaded file, so polls, manual updates and switches take turns.
-  const busy = () =>
-    state.status === "checking" ||
-    state.status === "downloading" ||
-    switching.status === "downloading" ||
-    switching.status === "starting";
+  const busy = () => state.status === "checking" || state.status === "downloading";
 
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = false;
-  // Windows and macOS manifests carry no CPU in their name, so arm64 builds publish their own (scripts/build.ts).
-  // Setting the channel allows downgrades, which only a channel switch may do.
   if (process.arch === "arm64" && process.platform !== "linux") {
     autoUpdater.channel = "latest-arm64";
     autoUpdater.allowDowngrade = false;
@@ -144,151 +137,212 @@ export function startUpdates(
     set({ status: "checking" });
     try {
       const result = await autoUpdater.checkForUpdates();
+      if (!result?.isUpdateAvailable) return set({ status: "idle" });
+      const offer = offered(result.updateInfo);
+      const ready =
+        canSwap && !useInstaller && (await readPrepared(readyDir(installDir, offer.version)));
+      set(ready ? { status: "ready", channel, ...offer } : { status: "available", ...offer });
+    } catch (error) {
+      if (isUnpublished(error)) return set({ status: "unpublished" });
+      set(manual ? failedState(channel, error) : before);
+    }
+  }
+
+  async function unpackDownloaded(
+    installer: string,
+    sha512: string,
+    version: string,
+    target: Channel,
+    signal: AbortSignal
+  ) {
+    // electron-updater replaces current.blockmap right after download; installer.exe must match it.
+    await copyFile(installer, join(dirname(installer), "..", "installer.exe")).catch((error) =>
+      log(`[updater] could not update cached installer: ${error}`)
+    );
+    if (useInstaller) return;
+    try {
+      await prepareBuild({ installer, sha512, version, installDir, exeName, sevenZip, signal });
+      if (target !== channel) kept = version;
+    } catch (error) {
+      if (!signal.aborted) log(`[updater] could not unpack ${version}: ${error}`);
+    }
+  }
+
+  async function prepare(target: Channel) {
+    if (channel === "dev" || busy()) return;
+    const known = state.status === "available" && target === channel ? offered(state) : undefined;
+    const run = { cancel: new CancellationToken(), unpack: new AbortController() };
+    job = run;
+    set({ status: "downloading", channel: target, progress: 0, ...known });
+
+    try {
+      if (target !== channel) setFeed(target);
+      autoUpdater.allowDowngrade = target !== channel;
+      const result = await autoUpdater.checkForUpdates();
+      if (!result?.isUpdateAvailable && target === channel) return set({ status: "idle" });
+
+      const infoResult = result?.updateInfo;
+      if (!infoResult) throw new Error(`The ${target} channel has no update`);
+      const offer = offered(infoResult);
+      if (target !== channel && channelOf(offer.version) !== target) {
+        throw new Error(`The ${target} channel offers version ${offer.version}`);
+      }
+      if (run.cancel.cancelled) return set({ status: "idle" });
+
+      if (
+        canSwap &&
+        !useInstaller &&
+        (await readPrepared(readyDir(installDir, offer.version), infoResult.sha512))
+      ) {
+        if (target !== channel) kept = offer.version;
+        return set({ status: "ready", channel: target, ...offer });
+      }
+
+      if (known?.version !== offer.version || known.releaseNotes !== offer.releaseNotes) {
+        set({ status: "downloading", channel: target, progress: 0, ...offer });
+      }
+      const [installer] = await autoUpdater.downloadUpdate(run.cancel);
+      if (run.cancel.cancelled) return set({ status: "idle" });
+      downloaded = offer.version;
+
+      if (canSwap && installer) {
+        if (!useInstaller) set({ status: "downloading", channel: target, progress: 100, ...offer });
+        await unpackDownloaded(
+          installer,
+          infoResult.sha512,
+          offer.version,
+          target,
+          run.unpack.signal
+        );
+      }
       set(
-        result?.isUpdateAvailable
-          ? { status: "available", ...offered(result.updateInfo) }
-          : { status: "idle" }
+        run.cancel.cancelled ? { status: "idle" } : { status: "ready", channel: target, ...offer }
       );
     } catch (error) {
-      const after = checkFailed(error);
-      // A failed background check, such as when the club is offline, keeps quiet. The next poll tries again.
-      set(after.status === "error" && !manual ? before : after);
+      log(`[updater] prepare ${target} failed: ${error}`);
+      set(run.cancel.cancelled ? { status: "idle" } : failedState(target, error));
+    } finally {
+      job = null;
+      autoUpdater.allowDowngrade = false;
+      if (target !== channel && FACEID_UPDATES_URL) setFeed(channel);
+    }
+  }
+
+  async function openExternalInstaller(target: Channel) {
+    try {
+      await shell.openExternal(
+        installerUrl(FACEID_UPDATES_URL, target, process.platform, process.arch)
+      );
+    } catch (error) {
+      log(`[updater] open ${target} failed: ${error}`);
+      set(failedState(target, error));
     }
   }
 
   async function download() {
     if (channel === "dev" || busy()) return;
     if (state.status !== "available" && state.status !== "error") return;
-    // An unsigned macOS app cannot replace itself, so staff get the new disk image in the browser.
-    if (process.platform === "darwin") {
-      // A retry after a failed check has to find the update before there is a disk image to open.
-      if (state.status === "error") return check(true);
+    if (
+      process.platform === "darwin" &&
+      (state.status === "available" || state.channel === channel)
+    ) {
+      return state.status === "error" ? check(true) : openExternalInstaller(channel);
+    }
+    return prepare(state.status === "error" ? state.channel : channel);
+  }
+
+  async function restart(verified = false) {
+    if (busy() || state.status !== "ready") return;
+    const { version, channel: targetChannel } = state;
+    writePendingUpdate(version);
+
+    const ready =
+      canSwap && !useInstaller && (verified || (await readPrepared(readyDir(installDir, version))));
+    if (ready) {
       try {
-        await shell.openExternal(installerUrl(FACEID_UPDATES_URL, channel, "darwin", process.arch));
+        await markInstalled(installDir, app.getVersion(), exeName);
+        await swapInto(
+          installDir,
+          readyDir(installDir, version),
+          readyDir(installDir, app.getVersion()),
+          exeName
+        );
+        beforeRestart();
+        app.quit();
+        return;
       } catch (error) {
-        set({ status: "error", message: errorMessage(error) });
+        log(`[updater] could not start the swap: ${error}`);
       }
+    }
+
+    if (downloaded === version) {
+      beforeRestart();
+      autoUpdater.quitAndInstall(true, true);
       return;
     }
-
-    const known = state.status === "available" ? offered(state) : undefined;
-    set({ status: "downloading", progress: 0, ...known });
-    try {
-      // A retry after a failed check has nothing to download yet, so check first every time.
-      const result = await autoUpdater.checkForUpdates();
-      if (!result?.isUpdateAvailable) {
-        set({ status: "idle" });
-        return;
-      }
-
-      const update = offered(result.updateInfo);
-      if (known?.version !== update.version || known.releaseNotes !== update.releaseNotes) {
-        set({ status: "downloading", progress: 0, ...update });
-      }
-      await autoUpdater.downloadUpdate();
-      set({ status: "ready", ...update });
-    } catch (error) {
-      set(checkFailed(error));
-    }
-  }
-
-  function restart() {
-    if (busy() || state.status !== "ready") return;
-    // Only the AppImage starts the new version before this one quits. Elsewhere a failed hand-off keeps the app serving.
-    if (process.platform === "linux") beforeRestart();
-    install(state.version);
-  }
-
-  async function switchInPlace(target: Channel) {
-    const cancel = new CancellationToken();
-    cancelSwitch = cancel;
-    setSwitching({ status: "downloading", progress: 0 });
-    try {
-      if (!FACEID_UPDATES_URL) throw new Error("This build has no update server");
-      setFeed(new URL(`../${target}`, `${FACEID_UPDATES_URL}/`).href);
-      autoUpdater.allowDowngrade = true;
-      const result = await autoUpdater.checkForUpdates();
-      const version = result?.updateInfo.version ?? "none";
-      const expected = target === "canary" ? /-canary\.\d+$/ : /^\d+\.\d+\.\d+$/;
-      if (!result?.isUpdateAvailable || !expected.test(version)) {
-        throw new Error(`The ${target} channel offers version ${version}`);
-      }
-      if (!cancel.cancelled) await autoUpdater.downloadUpdate(cancel);
-      if (cancel.cancelled) {
-        setSwitching({ status: "idle" });
-        return;
-      }
-      setSwitching({ status: "starting" });
-      install(version);
-    } catch (error) {
-      log(`[updater] switch to ${target} failed: ${error}`);
-      setSwitching(
-        cancel.cancelled
-          ? { status: "idle" }
-          : {
-              status: "error",
-              reason: isUnpublished(error) ? "not-published" : "failed",
-              message: errorMessage(error),
-            }
-      );
-    } finally {
-      cancelSwitch = null;
-      autoUpdater.allowDowngrade = false;
-      if (FACEID_UPDATES_URL) setFeed(FACEID_UPDATES_URL);
-    }
+    clearPendingUpdate();
+    set({
+      status: "error",
+      channel: targetChannel,
+      reason: "failed",
+      message: "The prepared build is gone. Try the update again.",
+    });
   }
 
   async function switchChannel(target: unknown) {
-    if (channel === "dev" || !isChannel(target) || target === channel) return;
-    if (process.platform === "win32") {
-      if (busy() || state.status === "ready") return;
-      return switchInPlace(target);
+    if (channel === "dev" || !isChannel(target)) return;
+    if (process.platform !== "win32") {
+      if (target !== channel) await openExternalInstaller(target);
+      return;
     }
 
-    try {
-      await shell.openExternal(
-        installerUrl(FACEID_UPDATES_URL, target, process.platform, process.arch)
-      );
-      setSwitching({ status: "opened" });
-    } catch (error) {
-      log(`[updater] switch to ${target} failed: ${error}`);
-      setSwitching({ status: "error", reason: "failed", message: errorMessage(error) });
+    if (target === channel) {
+      job?.cancel.cancel();
+      job?.unpack.abort();
+      if (state.status === "ready" && state.channel !== channel) set({ status: "idle" });
+      return;
     }
+    if (busy()) return;
+    if (kept && !useInstaller && (await readPrepared(readyDir(installDir, kept)))) {
+      set({ status: "ready", channel: target, version: kept });
+      return restart(true);
+    }
+    kept = null;
+    return prepare(target);
   }
 
   autoUpdater.on("download-progress", ({ percent }) => {
-    const progress = Math.floor(percent);
-    if (switching.status === "downloading") {
-      if (switching.progress !== progress) setSwitching({ status: "downloading", progress });
-      return;
-    }
-    if (state.status === "downloading" && state.progress !== progress) {
-      set({ ...state, progress });
-    }
+    if (state.status !== "downloading") return;
+    // Reserve 100 for the unpack phase so the UI switches to "Preparing…" once download finishes.
+    const progress = Math.min(99, Math.floor(percent));
+    if (state.progress !== progress) set({ ...state, progress });
   });
-  // quitAndInstall reports a failed hand-off to the installer only here.
   autoUpdater.on("error", (error) => {
     log(`[updater] ${errorMessage(error)}`);
-    if (switching.status === "starting") {
-      setSwitching({ status: "error", reason: "failed", message: errorMessage(error) });
-      return;
-    }
-    if (state.status === "ready") set({ status: "error", message: errorMessage(error) });
+    if (state.status === "ready") set(failedState(state.channel, error));
   });
 
+  if (canSwap) {
+    void findKept(installDir, channel).then((version) => {
+      if (!version) return;
+      kept = version;
+      emit();
+    });
+    void syncRegistryMetadata(installDir, app.getVersion());
+  }
   if (channel !== "dev") {
     setTimeout(() => {
+      if (canSwap) void pruneBuilds(installDir, app.getVersion(), channel, failedVersion);
       void check(false);
       setInterval(() => void check(false), CHECK_EVERY_MS);
     }, FIRST_CHECK_MS);
   }
 
   return {
-    state: () => push({ app: info, update: state, switching }),
+    state: emit,
     check: () => check(true),
     download,
-    restart,
+    restart: () => restart(false),
     "switch-channel": ({ channel: target }) => switchChannel(target),
-    "cancel-switch": () => cancelSwitch?.cancel(),
   };
 }

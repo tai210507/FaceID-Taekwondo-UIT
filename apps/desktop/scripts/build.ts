@@ -3,6 +3,7 @@
 //   bun scripts/build.ts canary    also builds this OS's installer into artifacts/
 // UPDATES_URL is the update server's root, such as https://faceid.tku.io.vn. The channel folder goes under it.
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
 import {
   copyFileSync,
   existsSync,
@@ -40,6 +41,8 @@ if (channel !== "dev" && channel !== "canary" && channel !== "stable") {
 }
 const updatesUrl = process.env.UPDATES_URL ? `${process.env.UPDATES_URL}/${channel}` : "";
 const productName = CHANNELS[channel === "dev" ? "stable" : channel].productName;
+const installIdentity =
+  CHANNELS[process.platform === "win32" || channel === "dev" ? "stable" : channel];
 
 async function bundle(entry: string, format: "esm" | "cjs", naming: string) {
   const result = await Bun.build({
@@ -48,11 +51,13 @@ async function bundle(entry: string, format: "esm" | "cjs", naming: string) {
     naming,
     target: "node",
     format,
-    external: ["electron"],
+    external: ["electron", "original-fs"],
     define: {
       FACEID_CHANNEL: JSON.stringify(channel),
       FACEID_UPDATES_URL: JSON.stringify(updatesUrl),
       FACEID_PRODUCT_NAME: JSON.stringify(productName),
+      FACEID_INSTALL_NAME: JSON.stringify(installIdentity.productName),
+      FACEID_UNINSTALL_GUID: JSON.stringify(SHARED_WINDOWS_GUID),
     },
   });
   if (!result.success) throw new AggregateError(result.logs, `Could not bundle ${entry}`);
@@ -111,6 +116,20 @@ if (channel === "dev") {
 
 const { Arch, build, Platform } = await import("electron-builder");
 
+async function sevenZipResources() {
+  if (process.platform !== "win32") return [];
+  const req = createRequire(import.meta.url);
+  const { getPath7za } = createRequire(req.resolve("electron-builder"))(
+    "app-builder-lib/out/toolsets/7zip"
+  ) as { getPath7za: () => Promise<string> };
+  const sevenZip = await getPath7za();
+  const root = resolve(sevenZip, "../..");
+  return [
+    { from: sevenZip, to: "7za.exe" },
+    { from: join(root, "LICENSE.txt"), to: "7za-LICENSE.txt" },
+  ];
+}
+
 const { fileSuffix } = CHANNELS[channel];
 const identity = CHANNELS[process.platform === "win32" ? "stable" : channel];
 const arch = process.arch === "arm64" ? "arm64" : "x64";
@@ -140,6 +159,7 @@ const config: Configuration = {
   extraResources: [
     { from: "../web/dist", to: "mainview" },
     { from: "assets", to: "assets", filter: ["icon.ico", "icon.png"] },
+    ...(await sevenZipResources()),
   ],
   npmRebuild: false,
   publish: {

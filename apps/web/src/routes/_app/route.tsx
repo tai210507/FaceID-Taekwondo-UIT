@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { SidebarContent, useSidebar } from "@workspace/ui/components/sidebar";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
 
@@ -22,7 +22,13 @@ import { StaffMenu } from "@/features/staff/components/staff-menu";
 import { BuildVersion } from "@/features/updates/components/build-version";
 import { UpdateButton } from "@/features/updates/components/update-button";
 
-export const Route = createFileRoute("/_app")({ component: AppLayout });
+export const Route = createFileRoute("/_app")({
+  // Without this, a signed-out launch waits on the session request before it shows the sign-in form.
+  beforeLoad: ({ context }) => {
+    if (!context.hasStoredSession()) throw redirect({ to: "/login" });
+  },
+  component: AppLayout,
+});
 
 function AppLayout() {
   const collapsed = useSidebar().state === "collapsed";

@@ -1,11 +1,15 @@
+import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
+import { homedir } from "node:os";
 import { extname, join, normalize } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
-import { app, clipboard, dialog, ipcMain, type BrowserWindow } from "electron";
+import { app, clipboard, dialog, ipcMain, session, type BrowserWindow } from "electron";
 
 import { log } from "./log";
+import { recoverFromReadyFolder } from "./swap";
 import { startUpdates, type HostMessage } from "./updates";
 import { createMainWindow, openExternal } from "./window";
 
@@ -16,6 +20,8 @@ const DEV = FACEID_CHANNEL === "dev";
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth/betterAuth.ts.
 const DESKTOP_PORT = 47821;
+const PORT_WAIT_MS = 3_000;
+const PORT_RETRY_MS = 25;
 
 const MIME_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -47,6 +53,25 @@ async function isFile(path: string) {
   }
 }
 
+/** Opens the port, retrying briefly while the previous copy finishes exiting during a swap. */
+async function listen(server: Server) {
+  const deadline = Date.now() + PORT_WAIT_MS;
+
+  for (;;) {
+    try {
+      server.listen(DESKTOP_PORT, "127.0.0.1");
+      await once(server, "listening");
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EADDRINUSE" || Date.now() > deadline) {
+        throw error;
+      }
+    }
+
+    await sleep(PORT_RETRY_MS);
+  }
+}
+
 /**
  * Serves the bundled web app on http://localhost:47821. Better Auth's CSRF check needs a real origin, and the
  * camera needs a secure context, which localhost is. Resolves once the port is open.
@@ -65,10 +90,15 @@ async function serveBundle(root: string): Promise<string> {
       response.writeHead(400).end();
       return;
     }
+
     const file = join(root, path);
     if (path && !path.startsWith("..") && (await isFile(file))) {
       response.writeHead(200, {
         "Content-Type": MIME_TYPES[extname(file)] ?? "application/octet-stream",
+        // Vite puts a content hash in every name under assets/, so Chromium may keep the file and its compiled code.
+        ...(/^assets[/\\]/.test(path) && {
+          "Cache-Control": "public, max-age=31536000, immutable",
+        }),
       });
       createReadStream(file).pipe(response);
       return;
@@ -80,10 +110,8 @@ async function serveBundle(root: string): Promise<string> {
   });
 
   bundleServer = server;
-  return new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(DESKTOP_PORT, "127.0.0.1", () => resolve(`http://localhost:${DESKTOP_PORT}/`));
-  });
+  await listen(server);
+  return `http://localhost:${DESKTOP_PORT}/`;
 }
 
 async function mainViewUrl(): Promise<string> {
@@ -104,8 +132,31 @@ async function mainViewUrl(): Promise<string> {
   return serveBundle(root);
 }
 
-async function start() {
-  const url = await mainViewUrl();
+function killAppTree() {
+  for (const { pid } of app.getAppMetrics()) {
+    if (pid === process.pid) continue;
+    try {
+      process.kill(pid);
+    } catch {
+      // It already exited.
+    }
+  }
+  process.kill(process.pid);
+}
+
+/**
+ * Ends every process of the app once Electron's quit steps finish. Chromium's teardown can hold the install
+ * folder for seconds after that, blocking the Windows folder rename.
+ */
+function endProcessesOnQuit() {
+  // Local storage holds the session and flushes a few seconds late unless requested.
+  session.defaultSession.flushStorageData();
+  app.once("quit", killAppTree);
+  // If a busy renderer stalls Electron's quit sequence, force exit so the swap helper does not time out.
+  setTimeout(killAppTree, 1_500).unref();
+}
+
+async function start(url: string) {
   const origin = new URL(url).origin;
   const { window, setDark } = createMainWindow(url);
   mainWindow = window;
@@ -116,8 +167,10 @@ async function start() {
       (updates) => {
         if (!window.isDestroyed()) window.webContents.send("updates", updates);
       },
-      // A Linux AppImage starts its new version before this one quits, and that copy needs the lock and the port.
       () => {
+        if (process.platform === "win32") endProcessesOnQuit();
+        if (process.platform !== "linux") return;
+        // A Linux AppImage starts its new version before this one quits, so it needs the lock and port.
         app.releaseSingleInstanceLock();
         bundleServer?.close();
       }
@@ -159,6 +212,7 @@ function describeStartupFailure(error: unknown) {
 async function failStartup(error: unknown) {
   const detail = describeStartupFailure(error);
   log(`[startup] ${error instanceof Error ? error.stack : error}`);
+  await app.whenReady();
 
   for (;;) {
     const { response } = await dialog.showMessageBox({
@@ -181,10 +235,23 @@ async function failStartup(error: unknown) {
   }
 }
 
-// A second copy would find the port taken, so it hands over to the running one and quits.
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-} else {
+async function boot() {
+  if (process.platform === "win32" && !DEV) {
+    // Move cwd outside the install folder so child processes never inherit it and block a swap rename.
+    try {
+      process.chdir(homedir());
+    } catch {
+      // Best effort.
+    }
+    if (await recoverFromReadyFolder()) return;
+  }
+
+  // A second copy would find the port taken, so it hands over to the running one and quits.
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
+
   // Registered before startup, so a second launch while this one is still loading is not lost.
   app.on("second-instance", () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -193,5 +260,11 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.focus();
   });
   app.on("window-all-closed", () => app.quit());
-  app.whenReady().then(start).catch(failStartup);
+
+  // The local bundle server binds while Chromium starts, so the window's first request never waits for it.
+  Promise.all([mainViewUrl(), app.whenReady()])
+    .then(([url]) => start(url))
+    .catch(failStartup);
 }
+
+void boot();

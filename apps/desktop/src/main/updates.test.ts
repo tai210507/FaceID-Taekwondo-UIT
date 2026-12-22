@@ -5,7 +5,8 @@ import { join } from "node:path";
 
 import { afterAll, beforeEach, describe, expect, jest, mock, test } from "bun:test";
 
-import type { SwitchState, UpdateState } from "./updates";
+import { channelOf, compareVersions } from "./prepare";
+import type { UpdateState } from "./updates";
 
 const userData = mkdtempSync(join(tmpdir(), "faceid-updates-"));
 const openExternal = mock(async (_url: string) => {});
@@ -34,7 +35,11 @@ class FakeUpdater extends EventEmitter {
   notes: string | null = null;
   checkForUpdates = mock(async () => ({
     isUpdateAvailable: true,
-    updateInfo: { version: this.offered, ...(this.notes && { releaseNotes: this.notes }) },
+    updateInfo: {
+      version: this.offered,
+      sha512: "fake-sha512",
+      ...(this.notes && { releaseNotes: this.notes }),
+    },
   }));
   downloadUpdate = mock(async (_token?: FakeToken) => [] as string[]);
   quitAndInstall = mock((_isSilent: boolean, _isForceRunAfter: boolean) => {});
@@ -49,7 +54,7 @@ const autoUpdater = new FakeUpdater();
 
 // Bun keeps module mocks across test files, so this one also covers what window.test.ts loads.
 mock.module("electron", () => ({
-  app: { getVersion: () => "0.2.0", getPath: () => userData },
+  app: { getVersion: () => "0.2.0", getPath: () => userData, quit: () => {} },
   BrowserWindow: class {},
   screen: {},
   shell: { openExternal },
@@ -66,22 +71,22 @@ const platform = process.platform;
 const setPlatform = (value: string) => Object.defineProperty(process, "platform", { value });
 
 function start() {
-  const switches: SwitchState[] = [];
   const updates: UpdateState[] = [];
   const actions = startUpdates(
-    ({ update, switching }) => {
-      if (switches.at(-1) !== switching) switches.push(switching);
+    ({ update }) => {
       if (updates.at(-1) !== update) updates.push(update);
     },
     () => {}
   );
-  return { actions, switches, updates };
+  return { actions, updates };
 }
 
 beforeEach(() => {
   Object.assign(globalThis, {
     FACEID_CHANNEL: "stable",
     FACEID_UPDATES_URL: "https://faceid.example/stable",
+    FACEID_INSTALL_NAME: "Taekwondo UIT Face ID",
+    FACEID_UNINSTALL_GUID: "d0e1224e-26ba-4d95-a45e-40a69e44ffc3",
   });
 
   jest.useFakeTimers();
@@ -104,9 +109,23 @@ afterAll(() => {
   rmSync(userData, { recursive: true, force: true });
 });
 
+describe("version helpers", () => {
+  test("detects channel from semver string", () => {
+    expect(channelOf("0.2.2-canary.1")).toBe("canary");
+    expect(channelOf("0.2.2")).toBe("stable");
+  });
+
+  test("orders stable above canary of the same base and compares canary numbers numerically", () => {
+    expect(compareVersions("0.2.2", "0.2.2-canary.9")).toBeGreaterThan(0);
+    expect(compareVersions("0.2.2-canary.10", "0.2.2-canary.2")).toBeGreaterThan(0);
+    expect(compareVersions("0.2.3-canary.1", "0.2.2")).toBeGreaterThan(0);
+    expect(compareVersions("0.2.2", "0.2.2")).toBe(0);
+  });
+});
+
 describe("switching channels on Windows", () => {
-  test("updates in place from the other channel's folder and relaunches silently", async () => {
-    const { actions, switches } = start();
+  test("downloads in the background and waits for restart before installing", async () => {
+    const { actions, updates } = start();
     let downgradeDuringSwitch = false;
     autoUpdater.downloadUpdate.mockImplementationOnce(async () => {
       downgradeDuringSwitch = autoUpdater.allowDowngrade;
@@ -116,12 +135,16 @@ describe("switching channels on Windows", () => {
 
     await actions["switch-channel"]({ channel: "canary" });
 
-    expect(switches).toEqual([
-      { status: "downloading", progress: 0 },
-      { status: "downloading", progress: 42 },
-      { status: "starting" },
+    expect(updates).toEqual([
+      { status: "downloading", channel: "canary", progress: 0 },
+      { status: "downloading", channel: "canary", progress: 0, version: "0.3.0-canary.1" },
+      { status: "downloading", channel: "canary", progress: 42, version: "0.3.0-canary.1" },
+      { status: "ready", channel: "canary", version: "0.3.0-canary.1" },
     ]);
     expect(downgradeDuringSwitch).toBe(true);
+    expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+
+    await actions.restart({});
     expect(autoUpdater.quitAndInstall).toHaveBeenCalledWith(true, true);
     expect(readFileSync(join(userData, "pending-update"), "utf8")).toBe("0.3.0-canary.1");
   });
@@ -131,7 +154,10 @@ describe("switching channels on Windows", () => {
     let feed: Feed | undefined;
     autoUpdater.checkForUpdates.mockImplementationOnce(async () => {
       feed = autoUpdater.feed();
-      return { isUpdateAvailable: true, updateInfo: { version: "0.3.0-canary.1" } };
+      return {
+        isUpdateAvailable: true,
+        updateInfo: { version: "0.3.0-canary.1", sha512: "fake-sha512" },
+      };
     });
 
     await actions["switch-channel"]({ channel: "canary" });
@@ -152,6 +178,7 @@ describe("switching channels on Windows", () => {
     autoUpdater.offered = "0.1.9";
 
     await actions["switch-channel"]({ channel: "stable" });
+    await actions.restart({});
 
     expect(autoUpdater.feeds[0]?.url).toBe("https://faceid.example/stable");
     expect(autoUpdater.quitAndInstall).toHaveBeenCalledWith(true, true);
@@ -159,12 +186,12 @@ describe("switching channels on Windows", () => {
   });
 
   test("refuses a feed whose version belongs to the other channel, then restores normal updates", async () => {
-    const { actions, switches } = start();
+    const { actions, updates } = start();
     autoUpdater.offered = "0.2.1";
 
     await actions["switch-channel"]({ channel: "canary" });
 
-    expect(switches.at(-1)).toMatchObject({ status: "error", reason: "failed" });
+    expect(updates.at(-1)).toMatchObject({ status: "error", channel: "canary", reason: "failed" });
     expect(autoUpdater.downloadUpdate).not.toHaveBeenCalled();
     expect(autoUpdater.feed()).toEqual({
       provider: "generic",
@@ -175,7 +202,7 @@ describe("switching channels on Windows", () => {
   });
 
   test("reports a channel with no release as not published", async () => {
-    const { actions, switches } = start();
+    const { actions, updates } = start();
     autoUpdater.checkForUpdates.mockImplementationOnce(async () => {
       throw Object.assign(new Error("Cannot find channel"), {
         code: "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND",
@@ -184,43 +211,34 @@ describe("switching channels on Windows", () => {
 
     await actions["switch-channel"]({ channel: "canary" });
 
-    expect(switches.at(-1)).toMatchObject({ status: "error", reason: "not-published" });
+    expect(updates.at(-1)).toMatchObject({
+      status: "error",
+      channel: "canary",
+      reason: "not-published",
+    });
   });
 
-  test("goes back to idle when staff cancel the download", async () => {
-    const { actions, switches } = start();
+  test("goes back to idle when staff choose the running channel to cancel", async () => {
+    const { actions, updates } = start();
     autoUpdater.downloadUpdate.mockImplementationOnce(async (token) => {
-      actions["cancel-switch"]({});
+      await actions["switch-channel"]({ channel: "stable" });
       expect(token?.cancelled).toBe(true);
       return [];
     });
 
     await actions["switch-channel"]({ channel: "canary" });
 
-    expect(switches.at(-1)).toEqual({ status: "idle" });
+    expect(updates.at(-1)).toEqual({ status: "idle" });
     expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled();
     expect(autoUpdater.feed()?.provider).toBe("generic");
     expect(autoUpdater.allowDowngrade).toBe(false);
-  });
-
-  test("keeps a downloaded update available for restart until installed", async () => {
-    const { actions } = start();
-    autoUpdater.offered = "0.2.1";
-    await actions.check({});
-    await actions.download({});
-    await actions["switch-channel"]({ channel: "canary" });
-
-    expect(autoUpdater.feeds).toHaveLength(0);
-    expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled();
-    actions.restart({});
-    expect(autoUpdater.quitAndInstall).toHaveBeenCalledWith(true, true);
   });
 
   test("keeps the background check and manual updates off the updater while it switches", async () => {
     const { actions } = start();
     const check = Promise.withResolvers<{
       isUpdateAvailable: boolean;
-      updateInfo: { version: string };
+      updateInfo: { version: string; sha512: string };
     }>();
     autoUpdater.checkForUpdates.mockImplementationOnce(() => check.promise);
 
@@ -228,7 +246,10 @@ describe("switching channels on Windows", () => {
     jest.advanceTimersByTime(15_000);
     await actions.check({});
     await actions.download({});
-    check.resolve({ isUpdateAvailable: true, updateInfo: { version: "0.3.0-canary.1" } });
+    check.resolve({
+      isUpdateAvailable: true,
+      updateInfo: { version: "0.3.0-canary.1", sha512: "fake-sha512" },
+    });
     await switched;
 
     expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
@@ -237,14 +258,13 @@ describe("switching channels on Windows", () => {
 
 test("opens the other channel's installer in the browser on Linux", async () => {
   setPlatform("linux");
-  const { actions, switches } = start();
+  const { actions } = start();
 
   await actions["switch-channel"]({ channel: "canary" });
 
   expect(openExternal).toHaveBeenCalledWith(
     `https://faceid.example/canary/linux-${process.arch}-TaekwondoUITFaceID-canary.AppImage`
   );
-  expect(switches).toEqual([{ status: "opened" }]);
   expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
 });
 
@@ -265,9 +285,9 @@ describe("release notes", () => {
     expect(updates).toEqual([
       { status: "checking" },
       { status: "available", ...notes },
-      { status: "downloading", progress: 0, ...notes },
-      { status: "downloading", progress: 55, ...notes },
-      { status: "ready", ...notes },
+      { status: "downloading", channel: "stable", progress: 0, ...notes },
+      { status: "downloading", channel: "stable", progress: 55, ...notes },
+      { status: "ready", channel: "stable", ...notes },
     ]);
   });
 
@@ -281,8 +301,13 @@ describe("release notes", () => {
     await actions.download({});
 
     const latest = { version: "0.3.0-canary.2", releaseNotes: "New notes" };
-    expect(updates.at(-2)).toEqual({ status: "downloading", progress: 0, ...latest });
-    expect(updates.at(-1)).toEqual({ status: "ready", ...latest });
+    expect(updates.at(-2)).toEqual({
+      status: "downloading",
+      channel: "stable",
+      progress: 0,
+      ...latest,
+    });
+    expect(updates.at(-1)).toEqual({ status: "ready", channel: "stable", ...latest });
   });
 
   test("clears the previous release's notes when a later manifest has none", async () => {

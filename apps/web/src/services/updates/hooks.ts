@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import type { Channel, Updates } from "@/lib/updates";
 
-type UpdateAction = "state" | "check" | "download" | "restart" | "cancel-switch";
+type UpdateAction = "state" | "check" | "download" | "restart";
 
 export const sendUpdateAction = (action: UpdateAction) =>
   window.desktop?.send({ type: "update", action });

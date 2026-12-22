@@ -21,16 +21,9 @@ import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
-import { sendUpdateAction, switchChannel, useUpdates } from "@/services/updates/hooks";
 import { Segmented } from "@/components/segmented";
-import type { MessageKey } from "@/lib/i18n";
-import { checkStatus, switchStatus, type Channel } from "@/lib/updates";
-
-const CHANNEL_LABELS: Record<string, MessageKey> = {
-  stable: "updates.stable",
-  canary: "updates.canary",
-  dev: "updates.dev",
-};
+import { CHANNEL_LABELS, checkStatus, switchStatus, type Channel } from "@/lib/updates";
+import { sendUpdateAction, switchChannel, useUpdates } from "@/services/updates/hooks";
 
 const isChannel = (channel: string): channel is Channel =>
   channel === "stable" || channel === "canary";
@@ -48,28 +41,31 @@ export function AboutDialog({
   const t = useTranslations("general");
   const updates = useUpdates();
   const [asked, setAsked] = useState(false);
+  const [opened, setOpened] = useState(false);
   // The target outlives the question, so the warning keeps its text while it fades out.
   const [target, setTarget] = useState<Channel>("stable");
   const [asking, setAsking] = useState(false);
   if (!updates) return null;
 
-  const { app, update, switching } = updates;
+  const { app, update, kept } = updates;
   const channelLabel = (channel: string) => t(CHANNEL_LABELS[channel] ?? "updates.dev");
-  const busy = switching.status === "downloading" || switching.status === "starting";
-  const checking = ["checking", "downloading", "ready"].includes(update.status);
-  const switchDisabled = busy || (IS_WINDOWS && checking);
-  const check = checkStatus(update, asked);
-  const switched = switchStatus(switching);
+  const busy = update.status === "checking" || update.status === "downloading";
+  const otherChannel =
+    (update.status === "downloading" || update.status === "ready") && update.channel !== app.channel
+      ? update.channel
+      : null;
+  const switchReady = update.status === "ready" && update.channel !== app.channel;
+  const switchError = update.status === "error" && update.channel !== app.channel;
+  // Choosing the running channel cancels an in-progress switch, so the toggle stays interactive then.
+  const switchDisabled = IS_WINDOWS && !otherChannel && (busy || update.status === "ready");
 
-  const close = (next: boolean) => {
-    // Leaving mid-download would end with the app quitting under staff's hands.
-    if (!next && switching.status === "downloading") sendUpdateAction("cancel-switch");
-    onOpenChange(next);
-  };
+  const check = checkStatus(update, app.channel, asked);
+  const switched = switchStatus(update, app.channel, opened, channelLabel);
+  const hasKept = IS_WINDOWS && kept !== null;
 
   return (
     <>
-      <Dialog open={open} onOpenChange={close}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="text-sm font-medium">{t("updates.about")}</DialogTitle>
@@ -87,7 +83,7 @@ export function AboutDialog({
           <div className="flex items-center gap-3">
             <Button
               variant="outline"
-              disabled={checking || busy}
+              disabled={busy || update.status === "ready"}
               onClick={() => {
                 setAsked(true);
                 sendUpdateAction("check");
@@ -113,9 +109,12 @@ export function AboutDialog({
                   id,
                   label: channelLabel(id),
                 }))}
-                value={asking ? target : app.channel}
+                value={asking ? target : (otherChannel ?? app.channel)}
                 onChange={(id) => {
-                  if (id === app.channel) return;
+                  if (id === app.channel) {
+                    switchChannel(id);
+                    return;
+                  }
                   setTarget(id);
                   setAsking(true);
                 }}
@@ -123,15 +122,23 @@ export function AboutDialog({
               {/* One block, so the grid gap doesn't add a blank row under an empty status. */}
               <div>
                 <p className="text-muted-foreground">{t("updates.switch_hint")}</p>
-                <p
-                  role={switching.status === "error" ? "alert" : "status"}
-                  className={cn(
-                    "not-empty:mt-2",
-                    switching.status === "error" ? "text-destructive" : "tabular-nums"
-                  )}
-                >
-                  {switched && t(switched.key, switched.values)}
-                </p>
+                {switchReady ? (
+                  <div className="mt-2">
+                    <Button size="sm" onClick={() => sendUpdateAction("restart")}>
+                      {t("updates.switch_restart", { channel: channelLabel(update.channel) })}
+                    </Button>
+                  </div>
+                ) : (
+                  <p
+                    role={switchError ? "alert" : "status"}
+                    className={cn(
+                      "not-empty:mt-2",
+                      switchError ? "text-destructive" : "tabular-nums"
+                    )}
+                  >
+                    {switched && t(switched.key, switched.values)}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -145,9 +152,14 @@ export function AboutDialog({
               {t("updates.switch_title", { channel: channelLabel(target) })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t(IS_WINDOWS ? "updates.switch_warning" : "updates.switch_warning_browser", {
-                channel: channelLabel(target),
-              })}
+              {hasKept
+                ? t("updates.switch_warning_kept", {
+                    channel: channelLabel(target),
+                    version: kept,
+                  })
+                : t(IS_WINDOWS ? "updates.switch_warning" : "updates.switch_warning_browser", {
+                    channel: channelLabel(target),
+                  })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -155,11 +167,14 @@ export function AboutDialog({
             <AlertDialogAction
               disabled={switchDisabled}
               onClick={() => {
+                if (!IS_WINDOWS) setOpened(true);
                 switchChannel(target);
                 setAsking(false);
               }}
             >
-              {t("updates.switch_confirm", { channel: channelLabel(target) })}
+              {t(IS_WINDOWS && !kept ? "updates.switch_download" : "updates.switch_confirm", {
+                channel: channelLabel(target),
+              })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

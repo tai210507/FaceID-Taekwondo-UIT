@@ -114,3 +114,24 @@ Var pid
     WinShell::SetLnkAUMI "$newStartMenuLink" "${APP_ID}"
   ${EndIf}
 !macroend
+
+; Channel switches keep whole builds beside the install as "<install>.ready-<version>" and unpack into
+; "<install>.partial-<version>". A real uninstall removes them; an update leaves them for the app to prune.
+!ifdef BUILD_UNINSTALLER
+!macro removeSiblings KIND
+  FindFirst $0 $1 "$INSTDIR.${KIND}-*"
+  ${DoWhile} $1 != ""
+    ${GetParent} "$INSTDIR" $2
+    RMDir /r "$2\$1"
+    FindNext $0 $1
+  ${Loop}
+  FindClose $0
+!macroend
+
+!macro customUnInstall
+  ${IfNot} ${isUpdated}
+    !insertmacro removeSiblings "ready"
+    !insertmacro removeSiblings "partial"
+  ${EndIf}
+!macroend
+!endif
