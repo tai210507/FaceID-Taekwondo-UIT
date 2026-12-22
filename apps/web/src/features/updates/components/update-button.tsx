@@ -12,7 +12,7 @@ import { useTranslations } from "use-intl";
 
 import { IS_MAC } from "@/lib/desktop";
 import type { MessageKey } from "@/lib/i18n";
-import { updateButton, type UpdateState } from "@/lib/updates";
+import { CHANNEL_LABELS, updateButton, type Channel, type UpdateState } from "@/lib/updates";
 import { sendUpdateAction, useUpdates } from "@/services/updates/hooks";
 
 import { UpdateNotes } from "./update-notes";
@@ -95,19 +95,20 @@ function StatusIcon({ update }: { update: Shown }) {
 
 /** Shows release notes on hover or focus and acts only on an explicit press. */
 export function UpdateButton() {
-  const update = useUpdates()?.update;
+  const updates = useUpdates();
 
-  if (!update || !isShown(update)) return null;
+  if (!updates || !isShown(updates.update)) return null;
 
-  return <UpdateControl update={update} />;
+  return <UpdateControl update={updates.update} currentChannel={updates.app.channel} />;
 }
 
-function UpdateControl({ update }: { update: Shown }) {
+function UpdateControl({ update, currentChannel }: { update: Shown; currentChannel: string }) {
   const triggerId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const t = useTranslations("general");
-  const button = updateButton(update);
+  const labelOf = (channel: Channel) => t(CHANNEL_LABELS[channel] ?? "updates.dev");
+  const button = updateButton(update, currentChannel, labelOf);
   if (!button) return null;
 
   const { key, values, action } = button;

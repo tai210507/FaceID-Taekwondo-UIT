@@ -1,19 +1,25 @@
 import { createTranslator } from "use-intl";
 import { describe, expect, test } from "vite-plus/test";
 
-import { MESSAGES, type Locale, type MessageKey } from "../i18n";
 import { installerFile, installerUrl, isChannel } from "../../../../desktop/src/main/installer-url";
+import { MESSAGES, type Locale, type MessageKey } from "../i18n";
 import {
+  CHANNEL_LABELS,
   checkStatus,
   shortVersion,
   switchStatus,
   updateButton,
-  type SwitchState,
+  type Channel,
   type UpdateState,
 } from "../updates";
 
-const buttonText = (update: UpdateState, locale: Locale = "en") => {
-  const button = updateButton(update);
+const labelOf = (locale: Locale) => {
+  const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "general" });
+  return (channel: Channel) => t(CHANNEL_LABELS[channel] ?? "updates.dev");
+};
+
+const buttonText = (update: UpdateState, current = "canary", locale: Locale = "en") => {
+  const button = updateButton(update, current, labelOf(locale));
   if (!button) return null;
   const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "general" });
   return t(button.key, button.values);
@@ -46,30 +52,45 @@ describe("update button", () => {
   test("offers the new version and downloads it on click", () => {
     const update = { status: "available", version: "0.1.3-canary.5" } as const;
     expect(buttonText(update)).toBe("Update to 0.1.3-canary.5");
-    expect(buttonText(update, "vi")).toBe("Cập nhật lên 0.1.3-canary.5");
-    expect(updateButton(update)?.action).toBe("download");
+    expect(buttonText(update, "canary", "vi")).toBe("Cập nhật lên 0.1.3-canary.5");
+    expect(updateButton(update, "canary")?.action).toBe("download");
   });
 
-  test("shows progress and takes no click while downloading", () => {
-    const update = { status: "downloading", progress: 42 } as const;
-    expect(buttonText(update)).toBe("Downloading 42%");
-    expect(updateButton(update)?.action).toBeUndefined();
+  test("shows progress, unpack state, and switch labels while downloading", () => {
+    const same = { status: "downloading", channel: "canary", progress: 42 } as const;
+    expect(buttonText(same, "canary")).toBe("Downloading 42%");
+    expect(updateButton(same, "canary")?.action).toBeUndefined();
+
+    const other = { status: "downloading", channel: "stable", progress: 42 } as const;
+    expect(buttonText(other, "canary")).toBe("Downloading Stable 42%");
+
+    const unpacking = { status: "downloading", channel: "stable", progress: 100 } as const;
+    expect(buttonText(unpacking, "canary")).toBe("Preparing the update…");
   });
 
-  test("restarts only when the update is ready", () => {
-    const update = { status: "ready", version: "0.1.3-canary.5" } as const;
-    expect(buttonText(update)).toBe("Restart to update");
-    expect(updateButton(update)?.action).toBe("restart");
+  test("restarts only when the update or switch build is ready", () => {
+    const same = { status: "ready", channel: "canary", version: "0.1.3-canary.5" } as const;
+    expect(buttonText(same, "canary")).toBe("Restart to update");
+    expect(updateButton(same, "canary")?.action).toBe("restart");
+
+    const other = { status: "ready", channel: "stable", version: "0.2.1" } as const;
+    expect(buttonText(other, "canary")).toBe("Restart to switch to Stable");
+    expect(updateButton(other, "canary")?.action).toBe("restart");
   });
 
   test("shows no button while the channel has no release", () => {
-    expect(updateButton({ status: "unpublished" })).toBeNull();
+    expect(updateButton({ status: "unpublished" }, "canary")).toBeNull();
   });
 
   test("retries the download after an error", () => {
-    const update = { status: "error", message: "Failed to download update: offline" } as const;
+    const update = {
+      status: "error",
+      channel: "canary",
+      reason: "failed",
+      message: "Failed to download update: offline",
+    } as const;
     expect(buttonText(update)).toBe("Update failed. Retry");
-    expect(updateButton(update)?.action).toBe("download");
+    expect(updateButton(update, "canary")?.action).toBe("download");
   });
 });
 
@@ -83,13 +104,19 @@ describe("About dialog update line", () => {
       true,
       "Version 0.1.3-canary.7 is available. Use the Update button in the title bar to download it.",
     ],
-    [{ status: "downloading", progress: 7 }, true, "Downloading 7%"],
+    [{ status: "downloading", channel: "canary", progress: 7 }, true, "Downloading 7%"],
+    [{ status: "downloading", channel: "canary", progress: 100 }, true, "Preparing the update…"],
+    [{ status: "downloading", channel: "stable", progress: 7 }, true, null],
     [
-      { status: "ready", version: "0.1.3-canary.7" },
+      { status: "ready", channel: "canary", version: "0.1.3-canary.7" },
       true,
       "The update is ready. Use Restart to update in the title bar.",
     ],
-    [{ status: "error", message: "offline" }, true, "Update failed: offline"],
+    [
+      { status: "error", channel: "canary", reason: "failed", message: "offline" },
+      true,
+      "Update failed: offline",
+    ],
     [
       { status: "unpublished" },
       true,
@@ -97,26 +124,48 @@ describe("About dialog update line", () => {
     ],
   ];
   test.each(states)("%j after asking=%s", (update, asked, expected) => {
-    expect(text(checkStatus(update, asked))).toBe(expected);
+    expect(text(checkStatus(update, "canary", asked))).toBe(expected);
   });
 });
 
 describe("About dialog switch line", () => {
-  const states: [SwitchState, string | null][] = [
-    [{ status: "idle" }, null],
-    [{ status: "downloading", progress: 40 }, "Downloading update 40%"],
-    [{ status: "starting" }, "Restarting to switch channels…"],
+  const states: [UpdateState, boolean, string | null][] = [
+    [{ status: "idle" }, false, null],
     [
-      { status: "error", reason: "not-published", message: "Not published yet: x" },
+      { status: "idle" },
+      true,
+      "The installer download opened in your browser. Install it to switch, then sign in again.",
+    ],
+    [{ status: "downloading", channel: "stable", progress: 40 }, false, "Downloading Stable 40%"],
+    [{ status: "downloading", channel: "stable", progress: 100 }, false, "Preparing the update…"],
+    [
+      { status: "ready", channel: "stable", version: "0.2.1" },
+      false,
+      "Restart to switch to Stable",
+    ],
+    [
+      {
+        status: "error",
+        channel: "stable",
+        reason: "not-published",
+        message: "Not published yet: x",
+      },
+      false,
       "That channel has no installer published yet. This app stays on its current channel.",
     ],
     [
-      { status: "error", reason: "failed", message: "The download was cut short" },
+      {
+        status: "error",
+        channel: "stable",
+        reason: "failed",
+        message: "The download was cut short",
+      },
+      false,
       "Could not switch channel: The download was cut short. This app stays on its current channel.",
     ],
   ];
-  test.each(states)("%j", (switching, expected) => {
-    expect(text(switchStatus(switching))).toBe(expected);
+  test.each(states)("%j opened=%s", (update, opened, expected) => {
+    expect(text(switchStatus(update, "canary", opened, labelOf("en")))).toBe(expected);
   });
 });
 

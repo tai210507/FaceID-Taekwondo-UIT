@@ -12,7 +12,10 @@ import { LocaleProvider } from "@/lib/i18n";
 
 import "../index.css";
 
-export interface RouterAppContext {}
+export interface RouterAppContext {
+  /** False when this device has no stored session, so the app can skip asking the server. */
+  hasStoredSession: () => boolean;
+}
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
   component: RootComponent,

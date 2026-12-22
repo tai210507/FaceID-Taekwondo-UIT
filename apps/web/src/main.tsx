@@ -21,7 +21,7 @@ const router = createRouter({
   scrollRestoration: true,
   scrollToTopSelectors: ["#main"],
   defaultPendingComponent: () => <Loader />,
-  context: {},
+  context: { hasStoredSession: () => authClient.getCookie() !== "" },
   Wrap: function WrapComponent({ children }: { children: React.ReactNode }) {
     return (
       <ConvexBetterAuthProvider client={convex} authClient={authClient}>

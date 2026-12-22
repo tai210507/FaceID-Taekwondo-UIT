@@ -127,10 +127,9 @@ export function createMainWindow(url: string) {
   const extraHeight = opened.height - bounds.height;
 
   window.on("page-title-updated", (event) => event.preventDefault());
-  window.once("ready-to-show", () => {
-    if (state.maximized) window.maximize();
-    window.show();
-  });
+  // Shown before the page loads, in the remembered theme's color, so a switch never leaves an empty desktop.
+  if (state.maximized) window.maximize();
+  window.show();
   window.on("close", () => {
     const normal = window.getNormalBounds();
     state.bounds = {
