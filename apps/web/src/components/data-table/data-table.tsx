@@ -13,23 +13,20 @@ import type { ComponentProps, ReactNode } from "react";
 
 import type { DataTableInstance } from "@/lib/data-table/features";
 
-// A collapsed border stays behind a sticky cell, so a pinned column draws its divider as a 1px shadow instead,
-// and its neighbour drops the shared border so the line is not doubled.
-const DIVIDER = cn(
-  "border-x first:border-l-0 last:border-r-0",
-  "[[data-pinned=left]+&]:border-l-0 [&:has(+[data-pinned=right])]:border-r-0"
-);
+// Each cell draws the divider on its left. A left-pinned column draws the one on its right as a shadow,
+// so the line stays with it as the table scrolls, and its neighbour drops its own.
+const DIVIDER = "border-l first:border-l-0 [[data-pinned=left]+&]:border-l-0";
 const PIN_SIDE = {
-  left: "left-0 border-r-0 shadow-[inset_-1px_0_0_var(--color-border)]",
-  right: "right-0 border-l-0 shadow-[inset_1px_0_0_var(--color-border)]",
+  left: "left-0 before:shadow-[inset_-1px_0_0_var(--color-border)]",
+  right: "right-0 border-l-0 before:shadow-[inset_1px_0_0_var(--color-border)]",
 };
 // A sticky cell needs an opaque fill, so the row's translucent hover and selected tints are mixed onto the card.
 const PINNED = cn(
-  "sticky z-10 bg-card",
-  "dark:[thead_&]:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]",
-  "[tr:hover>&]:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]",
-  "[tr:has([aria-expanded=true])>&]:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]",
-  "[tr[data-state=selected]>&]:bg-muted"
+  "sticky z-10 before:bg-card",
+  "dark:[thead_&]:before:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]",
+  "group-hover/row:before:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]",
+  "group-has-aria-expanded/row:before:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]",
+  "group-data-[state=selected]/row:before:bg-muted"
 );
 
 /** The table body for a `useDataTable` instance. `empty` shows in place of the rows when the filters match nothing. */
@@ -72,7 +69,7 @@ export function DataTable<TData extends RowData>({
 
       <TableBody>
         {rows.length === 0 && (
-          <TableRow className="hover:bg-transparent">
+          <TableRow className="*:before:bg-transparent!">
             <TableCell colSpan={table.getVisibleLeafColumns().length}>{empty}</TableCell>
           </TableRow>
         )}

@@ -22,7 +22,7 @@ export function DataTableSkeleton({
   return (
     <Table role="status" aria-label={useTranslations("general")("loading")}>
       <TableHeader>
-        <TableRow className="hover:bg-transparent">
+        <TableRow className="*:before:bg-transparent!">
           {cells.map((i) => (
             <TableHead key={i}>
               <Skeleton className="h-5 w-full" />
@@ -32,7 +32,7 @@ export function DataTableSkeleton({
       </TableHeader>
       <TableBody>
         {Array.from({ length: rowCount }, (_, row) => (
-          <TableRow key={row} className="hover:bg-transparent">
+          <TableRow key={row} className="*:before:bg-transparent!">
             {cells.map((i) => (
               <TableCell key={i}>
                 <Skeleton className="h-5 w-full" />

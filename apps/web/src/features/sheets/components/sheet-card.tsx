@@ -22,7 +22,10 @@ export function SheetCard() {
     <Panel>
       <PanelHeader title="Google Sheet" description={<T k="settings_page.sheet_description" />} />
       <div className="space-y-4 p-4">
-        <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-2 border-y py-3 text-sm">
+        <dl
+          data-frame
+          className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-2 py-3.25 text-sm before:border-y"
+        >
           <dt className="text-muted-foreground">Tab</dt>
           <dd className="font-medium">
             {sheet === undefined ? (

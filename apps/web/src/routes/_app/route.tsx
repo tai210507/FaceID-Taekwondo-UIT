@@ -1,8 +1,9 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
-import { SidebarContent, useSidebar } from "@workspace/ui/components/sidebar";
+import { SidebarContent } from "@workspace/ui/components/sidebar";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
 
 import { CommandMenu } from "@/components/command-menu";
+import { AppMain } from "@/components/app-shell/app-main";
 import { BottomNav } from "@/components/app-shell/bottom-nav";
 import {
   AppSidebar,
@@ -32,9 +33,8 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
+// This stays free of the sidebar's state, or every toggle would render the whole page again.
 function AppLayout() {
-  const collapsed = useSidebar().state === "collapsed";
-
   return (
     <StaffGate>
       <TooltipProvider>
@@ -56,9 +56,7 @@ function AppLayout() {
                 <SheetStatus />
               </AppSidebarFold>
               <BuildVersion />
-              <AppSidebarAccount>
-                <StaffMenu compact={collapsed} />
-              </AppSidebarAccount>
+              <AppSidebarAccount>{(compact) => <StaffMenu compact={compact} />}</AppSidebarAccount>
             </AppSidebarFooter>
           </AppSidebar>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -68,12 +66,9 @@ function AppLayout() {
             <TopBar>
               <StaffMenu compact />
             </TopBar>
-            <main
-              id="main"
-              className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 pb-24 md:p-6 lg:p-8"
-            >
+            <AppMain>
               <Outlet />
-            </main>
+            </AppMain>
           </div>
         </div>
         <BottomNav />

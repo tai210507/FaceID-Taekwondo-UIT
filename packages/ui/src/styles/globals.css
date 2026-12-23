@@ -165,17 +165,34 @@
   [role="button"] {
     cursor: pointer;
   }
+
+  /* A box that draws its fill and border on `::before`, so `glide` can stretch them without stretching the content. */
+  [data-frame] {
+    position: relative;
+    isolation: isolate;
+  }
+  [data-frame]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-color: var(--border);
+    /* Widens the painted area, or a stretched frame can show a row of stray pixels along its edge in Chrome. */
+    outline: 1px solid transparent;
+    pointer-events: none;
+  }
 }
 
-/* Parts that only one sidebar state shows. They fade on the sidebar's own 200ms linear clock, and `visibility` takes them out of focus and screen readers. */
+/* Parts that only one sidebar state shows. They fade for as long as `glide` slides, then `visibility` takes them out of focus and screen readers. It flips in one step, because interpolating it restyles every sliding part on each frame. */
 @utility rail-hide {
-  transition:
-    opacity 200ms linear,
-    visibility 200ms linear;
+  transition: opacity 200ms linear;
 
   [data-collapsible="icon"] & {
     visibility: hidden;
     opacity: 0;
+    transition:
+      opacity 200ms linear,
+      visibility 0s 200ms;
   }
 }
 
@@ -184,11 +201,21 @@
   opacity: 0;
   transition:
     opacity 200ms linear,
-    visibility 200ms linear;
+    visibility 0s 200ms;
 
   [data-collapsible="icon"] & {
     visibility: visible;
     opacity: 1;
+    transition: opacity 200ms linear;
+  }
+}
+
+/* A label the rail cuts off. It keeps naming its button, so it only turns transparent. */
+@utility rail-fade {
+  transition: opacity 200ms linear;
+
+  [data-collapsible="icon"] & {
+    opacity: 0;
   }
 }
 

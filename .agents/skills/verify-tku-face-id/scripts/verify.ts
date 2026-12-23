@@ -755,19 +755,22 @@ async function compare(before: string, after: string) {
 }
 
 // The sidebar differs in a browser, on Windows and on a Mac. A stub bridge renders the desktop two without Electron.
-const SHELLS = [
-  { shell: "web", platform: null },
-  { shell: "windows", platform: "Win32" },
-  { shell: "mac", platform: "MacIntel" },
+const MOTION_RUNS = [
+  { name: "web", platform: null, path: "/" },
+  { name: "windows", platform: "Win32", path: "/" },
+  { name: "mac", platform: "MacIntel", path: "/" },
+  { name: "members", platform: null, path: "/members" },
+  { name: "settings", platform: null, path: "/settings" },
 ];
 
-/** Requires every part of the shell to move in a straight line, in step with the sidebar, both ways. */
+/** Requires every part of the shell and the page to move in a straight line, in step with the sidebar, both ways. */
 async function driveMotion(dir: string) {
   const { chromium } = await import("playwright");
   const manager = seedAccount("manager", "Verify Manager");
+  if (table("members").length < 10) seedMembers(Date.now() % 100_000);
   const browser = await launchBrowser(chromium);
   try {
-    const runs = SHELLS.map(async ({ shell, platform }) => {
+    const runs = MOTION_RUNS.map(async ({ name, platform, path }) => {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await page.addInitScript((platform) => {
         if (!platform) return;
@@ -785,15 +788,22 @@ async function driveMotion(dir: string) {
         };
       }, platform);
       await signIn(page, manager);
-      await page.waitForTimeout(1500);
+      if (path !== "/") await page.goto(`${WEB_URL}${path}`);
+      await page.getByRole("navigation", { name: "Chính" }).waitFor();
+      await page.waitForTimeout(500);
+      // Data that lands mid-measurement would read as parts appearing.
+      await page.waitForFunction(() => !document.querySelector("[data-slot=skeleton]"));
+      await page.waitForTimeout(1000);
 
-      const collapse = await measureToggle(page, '[aria-label="Thu gọn thanh bên"]');
-      await page.screenshot({ path: join(dir, `${shell}-rail.png`) });
-      const expand = await measureToggle(page, '[aria-label="Mở rộng thanh bên"]');
-      await page.screenshot({ path: join(dir, `${shell}-full.png`) });
+      const collapse = await measureToggle(page);
+      await page.screenshot({ path: join(dir, `${name}-rail.png`) });
+      const expand = await measureToggle(page);
+      await page.screenshot({ path: join(dir, `${name}-full.png`) });
+      const interrupted = await measureToggle(page, true);
       return [
-        { name: `${shell} collapse`, ...collapse },
-        { name: `${shell} expand`, ...expand },
+        { name: `${name} collapse`, ...collapse },
+        { name: `${name} expand`, ...expand },
+        { name: `${name} interrupted`, ...interrupted },
       ];
     });
     const motions = (await Promise.all(runs)).flat();
@@ -869,11 +879,8 @@ async function driveFaceAuto(dir: string) {
 const GIVEN_NAMES = ["Ánh", "An", "Bình", "Chi", "Dũng", "Đạt", "Giang", "Hà", "Hải", "Hùng"];
 const FAMILY_NAMES = ["Nguyễn Văn", "Trần Thị", "Lê Minh"];
 
-async function driveMembersTable(dir: string) {
-  const { steps, shot } = evidence(dir);
-  const manager = seedAccount("manager", "Verify Manager");
-  const stamp = Date.now() % 100_000;
-  // Members are seed data here: registering 25 faces through the camera would only re-test the `face` journey.
+/** Adds 25 members as data: registering faces through the camera would only re-test the `face` journey. */
+function seedMembers(stamp: number) {
   const seeded = Array.from({ length: 25 }, (_, i) => ({
     studentId: `MT${stamp}-${String(i + 1).padStart(2, "0")}`,
     name: `${FAMILY_NAMES[i % 3]} ${GIVEN_NAMES[i % 10]}`,
@@ -884,6 +891,14 @@ async function driveMembersTable(dir: string) {
   mkdirSync(dirname(seedFile), { recursive: true });
   writeFileSync(seedFile, seeded.map((m) => JSON.stringify(m)).join("\n"));
   convex(["import", "--table", "members", "--append", "-y", seedFile]);
+  return seeded;
+}
+
+async function driveMembersTable(dir: string) {
+  const { steps, shot } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  const stamp = Date.now() % 100_000;
+  const seeded = seedMembers(stamp);
 
   const collator = new Intl.Collator("vi");
   const given = (name: string) => name.split(" ").at(-1) ?? "";

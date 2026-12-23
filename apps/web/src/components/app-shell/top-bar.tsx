@@ -13,6 +13,10 @@ import { T } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
 import BrandMark from "@/components/brand";
 
+/** A header's bottom border, drawn past both ends so sliding the header never uncovers a gap in it. */
+export const HEADER_LINE =
+  "relative border-b border-transparent after:absolute after:-inset-x-[100vw] after:-bottom-px after:h-px after:bg-border";
+
 export function TopBarToggle({ className }: { className?: string } = {}) {
   const { open, toggleSidebar } = useSidebar();
   const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
@@ -90,7 +94,13 @@ export function TopBar({ children }: { children: ReactNode }) {
   }
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 md:pr-6 md:pl-3 lg:pr-8">
+    <header
+      data-glide
+      className={cn(
+        HEADER_LINE,
+        "flex h-14 shrink-0 items-center gap-3 px-4 md:pr-6 md:pl-3 lg:pr-8"
+      )}
+    >
       <TopBarToggle />
       <span className="hidden h-4 w-px bg-border md:block" aria-hidden />
       <BrandMark className="md:hidden" />

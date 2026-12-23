@@ -88,9 +88,8 @@ export function StaffMenu({ compact }: { compact: boolean }) {
             variant="ghost"
             aria-label={t("shell.account", { name: me.name, role })}
             className={cn(
-              // Size runs on the sidebar's clock, so the avatar crosses to its rail spot in a straight line.
-              "w-full justify-start gap-2.5 overflow-hidden rounded-none font-normal [transition:height_200ms_linear,padding_200ms_linear,background-color_150ms,color_150ms]",
-              compact ? "h-9 p-px" : "h-13.5 p-2"
+              "justify-start gap-2.5 rounded-none font-normal transition-colors",
+              compact ? "size-9 p-px" : "h-13.5 w-full p-2"
             )}
           />
         }
@@ -98,8 +97,11 @@ export function StaffMenu({ compact }: { compact: boolean }) {
         {avatar}
         <span
           className={cn(
-            "flex min-w-0 flex-1 items-center gap-2.5 transition-[opacity,visibility] duration-200 ease-linear",
-            compact && "invisible opacity-0"
+            // The full sidebar's width, so the name does not reflow while it fades.
+            "flex min-w-40.75 flex-1 items-center gap-2.5",
+            compact
+              ? "invisible opacity-0 [transition:opacity_200ms_linear,visibility_0s_200ms]"
+              : "[transition:opacity_200ms_linear]"
           )}
         >
           {who}

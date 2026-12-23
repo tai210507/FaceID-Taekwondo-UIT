@@ -20,15 +20,17 @@ export type Motion = {
   pops: string[];
 };
 
-/** Clicks `toggle` and measures every visible part of the shell at each 5 ms of the transition. */
-export function measureToggle(page: Page, toggle: string): Promise<Motion> {
-  return page.evaluate(async (toggle) => {
+const TOGGLE = '[aria-label="Thu gọn thanh bên"], [aria-label="Mở rộng thanh bên"]';
+
+/** Clicks the sidebar's toggle and measures every visible part of the shell and the page at each 5 ms of the transition. `interrupted` starts from halfway through the opposite toggle. */
+export function measureToggle(page: Page, interrupted = false): Promise<Motion> {
+  const args = { toggle: TOGGLE, interrupted };
+  return page.evaluate(async ({ toggle, interrupted }) => {
     type Seen = { x: number; y: number; right: number; shown: number; part: string };
     const STEP = 5;
     const sidebar = document.querySelector<HTMLElement>("[data-slot=sidebar-container]")!;
     const edge = () => sidebar.getBoundingClientRect().right;
-    const inShell = (el: Element) =>
-      sidebar.contains(el) || (!!el.closest("header") && !el.closest("main"));
+    const isMeasured = (el: Element) => sidebar.contains(el) || !!el.closest("header, main");
 
     // Opacity times the share of the box that no ancestor clips.
     const shownShare = (el: Element, box: DOMRect) => {
@@ -49,30 +51,43 @@ export function measureToggle(page: Page, toggle: string): Promise<Motion> {
       return (opacity * area) / (box.width * box.height);
     };
 
-    // A transparent box has no edge to watch.
+    // A transparent box has no edge to watch. A `data-frame` box draws on `::before`, which moves on its own.
     const paints = (el: Element) => {
-      const style = getComputedStyle(el);
-      return style.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(style.borderTopWidth) > 0;
+      const style = getComputedStyle(el, el.matches("[data-frame]") ? "::before" : undefined);
+      const clear = (color: string) => color === "rgba(0, 0, 0, 0)";
+      const line = (side: "Top" | "Right" | "Bottom") =>
+        parseFloat(style[`border${side}Width`]) > 0 && !clear(style[`border${side}Color`]);
+      return !clear(style.backgroundColor) || line("Top") || line("Right") || line("Bottom");
+    };
+    const paintedBox = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      if (!el.matches("[data-frame]")) return box;
+      const { transform } = getComputedStyle(el, "::before");
+      const { a, d, e, f } = new DOMMatrix(transform === "none" ? "" : transform);
+      const [width, height] = [box.width * a, box.height * d];
+      const left = box.left + (box.width - width) / 2 + e;
+      return new DOMRect(left, box.top + (box.height - height) / 2 + f, width, height);
     };
 
     const look = () => {
       const seen = new Map<Node, Seen>();
       const add = (node: Node, el: Element, box: DOMRect, part: string) => {
         if (!box.width || !box.height || el.closest(".sr-only")) return;
+        if (box.top > innerHeight || box.bottom < 0) return;
         const shown = shownShare(el, box);
         seen.set(node, { x: box.left, y: box.top, right: box.right, shown, part });
       };
       for (const el of document.querySelectorAll("body *")) {
-        if (!inShell(el) || el.parentElement!.closest("[data-stage-art]")) continue;
+        if (!isMeasured(el) || el.parentElement!.closest("[data-stage-art]")) continue;
         if (el.matches("[data-stage-art]")) {
           add(el, el, el.getBoundingClientRect(), "box backdrop");
           continue;
         }
         const icon = el.matches("svg, img");
-        const box = el.matches("a, button, section, p, div, header") && paints(el);
+        const box = el instanceof HTMLElement && !icon && paints(el);
         const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 28);
         if (icon) add(el, el, el.getBoundingClientRect(), `icon ${el.classList[1] ?? el.tagName}`);
-        if (box) add(el, el, el.getBoundingClientRect(), `box "${name}"`);
+        if (box) add(el, el, paintedBox(el), `box ${el.localName} "${name}"`);
         if (el.closest("svg")) continue;
         for (const node of el.childNodes) {
           if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
@@ -84,10 +99,6 @@ export function measureToggle(page: Page, toggle: string): Promise<Motion> {
       return seen;
     };
 
-    const before = look();
-    const startEdge = edge();
-    document.querySelector<HTMLElement>(toggle)!.click();
-    await Promise.resolve();
     const running = new Set<Animation>();
     const hold = (time: number) => {
       for (const animation of document.getAnimations()) {
@@ -97,9 +108,22 @@ export function measureToggle(page: Page, toggle: string): Promise<Motion> {
       }
       for (const animation of running) animation.currentTime = time;
     };
-    hold(0);
-    await new Promise(requestAnimationFrame);
-    hold(0);
+    const start = async () => {
+      document.querySelector<HTMLElement>(toggle)!.click();
+      await Promise.resolve();
+      hold(0);
+      await new Promise(requestAnimationFrame);
+      hold(0);
+    };
+    if (interrupted) {
+      await start();
+      hold(100);
+      running.clear();
+    }
+
+    const before = look();
+    const startEdge = edge();
+    await start();
 
     const ends = [...running].map((a) => Number(a.effect!.getComputedTiming().endTime));
     const length = Math.max(0, ...ends);
@@ -146,7 +170,10 @@ export function measureToggle(page: Page, toggle: string): Promise<Motion> {
       for (const node of new Set([...prev.keys(), ...next.keys()])) {
         const [p, n] = [prev.get(node), next.get(node)];
         const step = (n?.shown ?? 0) - (p?.shown ?? 0);
-        if (Math.abs(step) < 0.5) continue;
+        // The sidebar's edge may wipe a part no wider than one step's travel in that one step.
+        const { x, right } = (p ?? n)!;
+        const wipe = (Math.abs(endEdge - startEdge) * STEP) / length / (right - x);
+        if (Math.abs(step) < Math.max(0.5, wipe * 1.2)) continue;
         // An icon that another replaces on the same spot, such as the toggle's, reads as one icon.
         const [from, others] = p ? [p, next] : [n!, prev];
         const replaced = [...others].some(
@@ -172,5 +199,5 @@ export function measureToggle(page: Page, toggle: string): Promise<Motion> {
         drift: round(t.drift),
       })),
     };
-  }, toggle);
+  }, args);
 }

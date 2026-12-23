@@ -55,9 +55,10 @@ export function CameraView({
   return (
     <div
       className={cn(
-        "relative aspect-video w-full overflow-hidden",
-        status.state === "off" ? "bg-muted/40" : "bg-black"
+        "aspect-video w-full",
+        status.state === "off" ? "before:bg-muted/40" : "before:bg-black"
       )}
+      data-frame
       aria-label="Camera"
     >
       <video

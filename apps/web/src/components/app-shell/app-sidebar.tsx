@@ -23,6 +23,7 @@ import BrandMark from "@/components/brand";
 import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import { Brackets } from "@/components/brackets";
 import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
+import { glide } from "@/lib/glide";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
 import { useUpdates } from "@/services/updates/hooks";
@@ -38,7 +39,7 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
       open={open}
       onOpenChange={(next) => {
         localStorage.setItem(COLLAPSED_KEY, next ? "0" : "1");
-        setOpen(next);
+        glide(() => setOpen(next));
       }}
       className="h-svh flex-col"
       style={{ "--sidebar-width": "15rem" } as CSSProperties}
@@ -50,15 +51,17 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
 
 /** The app's sidebar, a rail when collapsed. The route fills it with the parts below and the features' rows. */
 export function AppSidebar({ children }: { children: ReactNode }) {
-  return <Sidebar collapsible="icon">{children}</Sidebar>;
+  return (
+    <Sidebar collapsible="icon" data-glide>
+      {children}
+    </Sidebar>
+  );
 }
 
 /** The club's mark and name, linking home. On desktop this row is the sidebar's title bar; canary and dev builds render the blueprint backdrop with the plain white emblem. */
 export function AppSidebarHeader() {
   const channel = useUpdates()?.app.channel;
   const backdrop = channel === "canary" || channel === "dev";
-  // The Mac window buttons fill the rail, so its toggle stays put and ends up over the title bar.
-  const overTitleBar = useSidebar().state === "collapsed" && IS_MAC;
 
   if (IS_DESKTOP) {
     return (
@@ -66,23 +69,18 @@ export function AppSidebarHeader() {
         className={cn(
           "relative h-10 shrink-0 flex-row items-center gap-2 py-0 select-none [-webkit-app-region:drag]",
           !backdrop && "border-b",
-          IS_MAC ? "pl-0" : "pl-2.25"
+          // On a Mac the window buttons and `TitleBarMacToggle` sit here.
+          IS_MAC ? "pl-27" : "pl-2.25"
         )}
       >
         {backdrop && <SidebarBackdrop />}
-        {/* The Mac inset is a margin, since padding wider than the rail would stretch the header past it. */}
-        <span
-          className={cn(
-            "relative z-10 flex shrink-0 [-webkit-app-region:no-drag]",
-            IS_MAC && "ml-18"
-          )}
-        >
-          <TopBarToggle
-            className={cn(
-              backdrop && !overTitleBar && "text-white hover:bg-white/15 hover:text-white"
-            )}
-          />
-        </span>
+        {!IS_MAC && (
+          <span className="relative z-10 flex shrink-0 [-webkit-app-region:no-drag]">
+            <TopBarToggle
+              className={cn(backdrop && "text-white hover:bg-white/15 hover:text-white")}
+            />
+          </span>
+        )}
         <Link
           to="/"
           aria-label="Taekwondo UIT"
@@ -104,10 +102,10 @@ export function AppSidebarHeader() {
       <Link
         to="/"
         aria-label="Taekwondo UIT"
-        className="relative z-10 flex min-w-0 items-center gap-3 text-white"
+        className="relative z-10 flex min-w-0 items-center gap-3 text-white group-data-[collapsible=icon]:w-8"
       >
         <BrandMark plain className="shrink-0" />
-        <span className="min-w-0 leading-tight whitespace-nowrap rail-hide">
+        <span className="shrink-0 leading-tight whitespace-nowrap rail-hide">
           <span className="block truncate text-sm font-semibold">Taekwondo UIT</span>
           <span className="block truncate text-xs text-white/80">
             <T k="subtitle" />
@@ -134,10 +132,13 @@ export function AppSidebarSearch() {
           >
             <Brackets className="transition-colors group-hover/menu-button:border-foreground/80" />
             <Search />
-            <span className="truncate">
+            <span className="truncate rail-fade">
               <T k="search" />
             </span>
-            <Kbd className="ml-auto rail-hide">{SHORTCUT}</Kbd>
+            {/* The rail's button is 12rem narrower, so this offset leaves the shortcut in place while it fades. */}
+            <Kbd className="absolute right-2 rail-hide group-data-[collapsible=icon]:-right-46">
+              {SHORTCUT}
+            </Kbd>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
@@ -163,7 +164,7 @@ export function AppSidebarNav({ badges }: { badges: Partial<Record<NavPath, Reac
                 className="h-10 text-sm text-muted-foreground"
               >
                 <Icon strokeWidth={1.75} />
-                <span>
+                <span className="rail-fade">
                   <T k={label} />
                 </span>
               </SidebarMenuButton>
@@ -188,11 +189,11 @@ export function AppSidebarSwap({ rail, children }: { rail: ReactNode; children: 
   );
 }
 
-/** A footer row that folds to nothing in the rail, so the rows around it slide instead of jumping. */
+/** A footer row that takes no height in the rail. It fades out resting on the row below, which it moves with. */
 export function AppSidebarFold({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-rows-[1fr] overflow-hidden transition-[grid-template-rows] duration-200 ease-linear group-data-[collapsible=icon]:grid-rows-[0fr]">
-      <div className="min-h-0 rail-hide">{children}</div>
+    <div className="flex flex-col justify-end group-data-[collapsible=icon]:h-0">
+      <div className="shrink-0 rail-hide">{children}</div>
     </div>
   );
 }
@@ -202,11 +203,9 @@ export function AppSidebarFooter({ children }: { children: ReactNode }) {
   return <SidebarFooter className="gap-0 p-0">{children}</SidebarFooter>;
 }
 
-/** The last footer row, which holds the account menu. The rail's insets leave the menu a 2.25rem square. */
-export function AppSidebarAccount({ children }: { children: ReactNode }) {
-  return (
-    <div className="border-t p-2 transition-[padding] duration-200 ease-linear group-data-[collapsible=icon]:pr-1.25 group-data-[collapsible=icon]:pl-1.5">
-      {children}
-    </div>
-  );
+/** The last footer row, which holds the account menu. The rail asks for its `compact` form. */
+export function AppSidebarAccount({ children }: { children: (compact: boolean) => ReactNode }) {
+  const { open } = useSidebar();
+
+  return <div className="border-t p-2 group-data-[collapsible=icon]:pl-1.5">{children(!open)}</div>;
 }
