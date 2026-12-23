@@ -1,8 +1,8 @@
 import { readChangesets } from "@changesets/read";
 import { execFileSync } from "node:child_process";
-import { parseSubject } from "./conventional.mjs";
 
 const ENTRY = /^\*\*([^*:\r\n]+):\*\* (\S.*)$/;
+const NOTED_TITLE = /^(feat|fix|perf)(?:\([^()\s]+\))?!?: \S/;
 
 function entry(line, language, file) {
   const prefix = language + ": ";
@@ -76,8 +76,8 @@ export async function releaseNotes(root = ".", range) {
 
 /** Requires a new validated desktop note for feature, fix and performance PRs. */
 export function checkPullRequest(title, exempt, entries, added) {
-  const type = parseSubject(title)?.type;
-  if (exempt || !["feat", "fix", "perf"].includes(type)) return;
+  const type = NOTED_TITLE.exec(title)?.[1];
+  if (exempt || !type) return;
   if ([...added].some((file) => entries.has(file))) return;
 
   throw new Error(

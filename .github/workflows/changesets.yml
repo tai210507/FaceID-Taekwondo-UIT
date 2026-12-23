@@ -1,0 +1,38 @@
+# Runs on pull_request, not pull_request_target, so fork PRs get a read-only token and no secrets.
+name: Changesets
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changesets-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changesets:
+    name: Changesets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - run: bun install --frozen-lockfile --ignore-scripts
+
+      - run: bun test ./.github/scripts
+
+      - run: bun .github/scripts/check-changesets.mjs --pr
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          EXEMPT: ${{ contains(github.event.pull_request.labels.*.name, 'no-release-note') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
