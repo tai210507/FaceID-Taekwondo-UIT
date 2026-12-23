@@ -17,6 +17,8 @@ import { createConnection } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { measureToggle } from "./motion.ts";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const SCRATCH = join(ROOT, ".verify");
 const STATE = join(SCRATCH, "state.json");
@@ -752,6 +754,65 @@ async function compare(before: string, after: string) {
   console.log(`all ${names.length} screens identical`);
 }
 
+// The sidebar differs in a browser, on Windows and on a Mac. A stub bridge renders the desktop two without Electron.
+const SHELLS = [
+  { shell: "web", platform: null },
+  { shell: "windows", platform: "Win32" },
+  { shell: "mac", platform: "MacIntel" },
+];
+
+/** Requires every part of the shell to move in a straight line, in step with the sidebar, both ways. */
+async function driveMotion(dir: string) {
+  const { chromium } = await import("playwright");
+  const manager = seedAccount("manager", "Verify Manager");
+  const browser = await launchBrowser(chromium);
+  try {
+    const runs = SHELLS.map(async ({ shell, platform }) => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await page.addInitScript((platform) => {
+        if (!platform) return;
+        Object.defineProperty(navigator, "platform", { get: () => platform });
+        const updates = {
+          app: { channel: "canary", version: "1.2.3-canary.4" },
+          update: { status: "idle" },
+        };
+        window.desktop = {
+          send: () => {},
+          onUpdates: (listener) => {
+            setTimeout(() => listener(updates));
+            return () => {};
+          },
+        };
+      }, platform);
+      await signIn(page, manager);
+      await page.waitForTimeout(1500);
+
+      const collapse = await measureToggle(page, '[aria-label="Thu gọn thanh bên"]');
+      await page.screenshot({ path: join(dir, `${shell}-rail.png`) });
+      const expand = await measureToggle(page, '[aria-label="Mở rộng thanh bên"]');
+      await page.screenshot({ path: join(dir, `${shell}-full.png`) });
+      return [
+        { name: `${shell} collapse`, ...collapse },
+        { name: `${shell} expand`, ...expand },
+      ];
+    });
+    const motions = (await Promise.all(runs)).flat();
+    writeFileSync(join(dir, "motion.json"), JSON.stringify(motions, null, 2));
+
+    const faults = motions.flatMap(({ name, tracks, pops }) => [
+      ...(tracks.length ? [] : [`${name}: nothing was measured`]),
+      ...tracks
+        .filter((t) => Math.max(t.jump, t.bend, t.drift) > 1)
+        .map((t) => `${name}: ${t.part} jump=${t.jump} bend=${t.bend} drift=${t.drift}`),
+      ...pops.map((pop) => `${name}: ${pop}`),
+    ]);
+    assert.deepEqual(faults, []);
+    return motions.map(({ name, tracks }) => ({ name, tracks: tracks.length }));
+  } finally {
+    await browser.close();
+  }
+}
+
 async function driveFaceAuto(dir: string) {
   const { steps, shot } = evidence(dir);
   const manager = seedAccount("manager", "Verify Manager");
@@ -1074,6 +1135,7 @@ async function driveMembersTable(dir: string) {
 const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = {
   "members-table": driveMembersTable,
   parity: driveParity,
+  motion: driveMotion,
   auth: driveAuth,
   face: driveFace,
   "face-auto": driveFaceAuto,
