@@ -16,7 +16,7 @@ const OVERLAY_INSET =
 
 function leftInsetClass(standalone: boolean, underToggle: boolean) {
   if (standalone) return IS_MAC ? "pl-18" : "pl-3";
-  if (underToggle) return "pl-18 md:pl-20";
+  if (underToggle) return "pl-18 md:pl-16";
   return IS_MAC ? "pl-18 md:pl-3" : "pl-3";
 }
 
@@ -83,20 +83,14 @@ export function TitleBar({
   );
 }
 
-/** The sidebar's toggle beside the Mac window buttons, which clears the rail's edge when collapsed. It renders after the sidebar and the title bar, since a later drag area would swallow its clicks. */
+/** The sidebar's toggle beside the Mac window buttons. It never moves, so a second click needs no aiming. It renders after the sidebar and the title bar, since a later drag area would swallow its clicks. */
 function TitleBarMacToggle() {
   const { open } = useSidebar();
   const channel = useUpdates()?.app.channel;
   const backdrop = channel === "canary" || channel === "dev";
 
   return (
-    <span
-      data-glide
-      className={cn(
-        "fixed top-1.5 z-20 flex [-webkit-app-region:no-drag]",
-        open ? "left-18" : "left-22"
-      )}
-    >
+    <span className="fixed top-1.5 left-18 z-20 flex [-webkit-app-region:no-drag]">
       <TopBarToggle
         className={cn(backdrop && open && "text-white hover:bg-white/15 hover:text-white")}
       />

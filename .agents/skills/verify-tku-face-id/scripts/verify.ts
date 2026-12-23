@@ -17,7 +17,7 @@ import { createConnection } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { measureToggle } from "./motion.ts";
+import { measureToggle, toggleTwiceInPlace } from "./motion.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const SCRATCH = join(ROOT, ".verify");
@@ -800,6 +800,11 @@ async function driveMotion(dir: string) {
       const expand = await measureToggle(page);
       await page.screenshot({ path: join(dir, `${name}-full.png`) });
       const interrupted = await measureToggle(page, true);
+      assert.deepEqual(
+        await toggleTwiceInPlace(page),
+        [true, false, true],
+        `${name}: toggle moved`
+      );
       return [
         { name: `${name} collapse`, ...collapse },
         { name: `${name} expand`, ...expand },

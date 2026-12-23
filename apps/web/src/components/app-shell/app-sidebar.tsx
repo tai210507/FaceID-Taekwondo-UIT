@@ -58,7 +58,6 @@ export function AppSidebar({ children }: { children: ReactNode }) {
   );
 }
 
-/** The club's mark and name, linking home. On desktop this row is the sidebar's title bar; canary and dev builds render the blueprint backdrop with the plain white emblem. */
 export function AppSidebarHeader() {
   const channel = useUpdates()?.app.channel;
   const backdrop = channel === "canary" || channel === "dev";
@@ -69,7 +68,6 @@ export function AppSidebarHeader() {
         className={cn(
           "relative h-10 shrink-0 flex-row items-center gap-2 py-0 select-none [-webkit-app-region:drag]",
           !backdrop && "border-b",
-          // On a Mac the window buttons and `TitleBarMacToggle` sit here.
           IS_MAC ? "pl-27" : "pl-2.25"
         )}
       >
@@ -77,7 +75,7 @@ export function AppSidebarHeader() {
         {!IS_MAC && (
           <span className="relative z-10 flex shrink-0 [-webkit-app-region:no-drag]">
             <TopBarToggle
-              className={cn(backdrop && "text-white hover:bg-white/15 hover:text-white")}
+              className={cn(backdrop && "text-white mt-0.5 hover:bg-white/15 hover:text-white")}
             />
           </span>
         )}
@@ -97,15 +95,16 @@ export function AppSidebarHeader() {
   }
 
   return (
-    <SidebarHeader className="relative h-14 shrink-0 flex-row items-center px-2 py-0">
+    <SidebarHeader className="relative h-14 shrink-0 flex-row items-center gap-2 py-0 pl-2.5">
       <SidebarBackdrop />
+      <TopBarToggle className="relative z-10 shrink-0 mt-0.5 text-white hover:bg-white/15 hover:text-white" />
       <Link
         to="/"
         aria-label="Taekwondo UIT"
-        className="relative z-10 flex min-w-0 items-center gap-3 text-white group-data-[collapsible=icon]:w-8"
+        className="relative z-10 flex min-w-0 items-center gap-3 overflow-hidden text-white rail-hide"
       >
         <BrandMark plain className="shrink-0" />
-        <span className="shrink-0 leading-tight whitespace-nowrap rail-hide">
+        <span className="shrink-0 leading-tight whitespace-nowrap">
           <span className="block truncate text-sm font-semibold">Taekwondo UIT</span>
           <span className="block truncate text-xs text-white/80">
             <T k="subtitle" />

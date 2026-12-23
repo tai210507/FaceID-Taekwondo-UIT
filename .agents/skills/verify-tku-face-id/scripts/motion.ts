@@ -22,6 +22,23 @@ export type Motion = {
 
 const TOGGLE = '[aria-label="Thu gọn thanh bên"], [aria-label="Mở rộng thanh bên"]';
 
+/** Clicks twice at one spot without moving the cursor. Returns whether the sidebar was open before, between and after. */
+export async function toggleTwiceInPlace(page: Page) {
+  const isOpen = () =>
+    page.locator('[data-slot=sidebar][data-state="expanded"]').count().then(Boolean);
+  const box = (await page.locator(TOGGLE).filter({ visible: true }).boundingBox())!;
+  const states = [await isOpen()];
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let click = 0; click < 2; click++) {
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    states.push(await isOpen());
+  }
+  return states;
+}
+
 /** Clicks the sidebar's toggle and measures every visible part of the shell and the page at each 5 ms of the transition. `interrupted` starts from halfway through the opposite toggle. */
 export function measureToggle(page: Page, interrupted = false): Promise<Motion> {
   const args = { toggle: TOGGLE, interrupted };

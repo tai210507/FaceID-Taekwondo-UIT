@@ -96,13 +96,8 @@ export function TopBar({ children }: { children: ReactNode }) {
   return (
     <header
       data-glide
-      className={cn(
-        HEADER_LINE,
-        "flex h-14 shrink-0 items-center gap-3 px-4 md:pr-6 md:pl-3 lg:pr-8"
-      )}
+      className={cn(HEADER_LINE, "flex h-14 shrink-0 items-center gap-3 px-4 md:px-6 lg:px-8")}
     >
-      <TopBarToggle />
-      <span className="hidden h-4 w-px bg-border md:block" aria-hidden />
       <BrandMark className="md:hidden" />
       <TopBarBreadcrumb />
       {tools}
