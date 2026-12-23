@@ -92,7 +92,7 @@ Cleanup kills only the two PIDs recorded in `.verify/state.json`, each with its 
 
 ## Desktop surface
 
-The Electron app loads the same web bundle. Unpackaged, `apps/desktop/src/main/index.ts` uses `http://localhost:3001` when a web dev server answers there. Otherwise it serves `apps/web/dist` itself on `http://localhost:47821`, the desktop origin that `packages/backend/convex/auth/betterAuth.ts` trusts. A packaged build serves the copy in its `resources/mainview` folder. Do not load the bundle from `file://`. Its origin is `null`, so Better Auth refuses sign-in with `MISSING_OR_NULL_ORIGIN`.
+The Electron app loads the same web bundle. Unpackaged, `apps/desktop/src/main/index.ts` uses `http://localhost:3001` when a web dev server answers there. Otherwise it serves `apps/web/dist` itself on `http://localhost:47821`, the desktop origin that `packages/backend/convex/auth/betterAuth.ts` trusts. Dev listens on port 47822 and maps that origin to it inside Electron, so an installed app can stay open. A packaged build serves the copy in its `resources/mainview` folder. Do not load the bundle from `file://`. Its origin is `null`, so Better Auth refuses sign-in with `MISSING_OR_NULL_ORIGIN`.
 
 To drive it:
 
