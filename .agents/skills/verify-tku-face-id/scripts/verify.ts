@@ -1053,7 +1053,9 @@ async function driveMembersTable(dir: string) {
       "the pinned columns share no border with their neighbours"
     );
     const shadows = await firstRow.evaluate((tr) =>
-      [tr.firstElementChild!, tr.lastElementChild!].map((c) => getComputedStyle(c).boxShadow)
+      [tr.firstElementChild!, tr.lastElementChild!].map(
+        (c) => getComputedStyle(c, "::before").boxShadow
+      )
     );
     assert.ok(
       shadows.every((sh) => sh.includes("1px 0px 0px 0px") || sh.includes("-1px 0px 0px 0px")),
