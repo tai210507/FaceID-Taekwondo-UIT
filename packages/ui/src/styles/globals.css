@@ -202,7 +202,7 @@
 
 /* Toasts rise above the floating action bar only while it is open. Sonner sets the offset inline, hence !important. */
 @media (min-width: 601px) {
-  body:has([data-slot="action-bar"]) [data-sonner-toaster][data-y-position="bottom"] {
+  body:has([data-slot="action-bar"]:not([inert])) [data-sonner-toaster][data-y-position="bottom"] {
     --offset-bottom: 72px !important;
   }
 }

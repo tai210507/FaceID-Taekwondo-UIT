@@ -124,6 +124,8 @@ function ActionBar(props: ActionBarProps) {
   } = props;
 
   const [mounted, setMounted] = React.useState(false);
+  const [present, setPresent] = React.useState(open);
+  if (open && !present) setPresent(true);
 
   const rootRef = React.useRef<RootElement>(null);
   const composedRef = useComposedRefs(ref, rootRef);
@@ -158,6 +160,26 @@ function ActionBar(props: ActionBarProps) {
     return () => ownerDocument.removeEventListener("keydown", onKeyDown);
   }, [open, propsRef]);
 
+  // The caller's children already describe the closed state, so the exit keeps showing the last open ones.
+  const openChildren = React.useRef(rootProps.children);
+  useIsomorphicLayoutEffect(() => {
+    if (open) openChildren.current = rootProps.children;
+  });
+
+  React.useEffect(() => {
+    if (open) return;
+
+    let reopened = false;
+    const exits = rootRef.current?.getAnimations().map((animation) => animation.finished) ?? [];
+    void Promise.allSettled(exits).then(() => {
+      if (!reopened) setPresent(false);
+    });
+
+    return () => {
+      reopened = true;
+    };
+  }, [open]);
+
   const contextValue = React.useMemo<ActionBarContextValue>(
     () => ({
       onOpenChange,
@@ -186,13 +208,16 @@ function ActionBar(props: ActionBarProps) {
         "aria-orientation": orientation,
         dir: dir,
         "data-slot": "action-bar",
+        inert: !open,
       } as React.ComponentProps<"div">,
       rootProps,
       {
         className: cn(
           "bg-card fixed z-50 border shadow-lg outline-none",
-          "fade-in-0 zoom-in-95 animate-in duration-250 [animation-timing-function:cubic-bezier(0.16,1,0.3,1)]",
-          "data-[side=bottom]:slide-in-from-bottom-4 data-[side=top]:slide-in-from-top-4",
+          "[animation-timing-function:cubic-bezier(0.16,1,0.3,1)]",
+          open
+            ? "fade-in-0 zoom-in-95 animate-in duration-250 data-[side=bottom]:slide-in-from-bottom-4 data-[side=top]:slide-in-from-top-4"
+            : "fade-out-0 zoom-out-95 animate-out fill-mode-forwards duration-150 data-[side=bottom]:slide-out-to-bottom-4 data-[side=top]:slide-out-to-top-4",
           "motion-reduce:animate-none motion-reduce:transition-none",
           orientation === "horizontal"
             ? "flex flex-row items-center gap-2 px-2 py-1.5"
@@ -209,10 +234,11 @@ function ActionBar(props: ActionBarProps) {
           ...(align === "end" && { right: `${alignOffset}px` }),
           ...style,
         },
-      }
+      },
+      open ? {} : { children: openChildren.current }
     ),
   });
-  if (!portalContainer || !open) return null;
+  if (!portalContainer || !(open || present)) return null;
   return (
     <DirectionProvider direction={dir}>
       <ActionBarContext.Provider value={contextValue}>
