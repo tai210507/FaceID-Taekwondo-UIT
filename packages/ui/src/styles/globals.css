@@ -165,6 +165,58 @@
   [role="button"] {
     cursor: pointer;
   }
+
+  /* A box that draws its fill and border on `::before`, so `glide` can stretch them without stretching the content. */
+  [data-frame] {
+    position: relative;
+    isolation: isolate;
+  }
+  [data-frame]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-color: var(--border);
+    /* Widens the painted area, or a stretched frame can show a row of stray pixels along its edge in Chrome. */
+    outline: 1px solid transparent;
+    pointer-events: none;
+  }
+}
+
+/* Parts that only one sidebar state shows. They fade for as long as `glide` slides, then `visibility` takes them out of focus and screen readers. It flips in one step, because interpolating it restyles every sliding part on each frame. */
+@utility rail-hide {
+  transition: opacity 200ms linear;
+
+  [data-collapsible="icon"] & {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 200ms linear,
+      visibility 0s 200ms;
+  }
+}
+
+@utility rail-show {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 200ms linear,
+    visibility 0s 200ms;
+
+  [data-collapsible="icon"] & {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 200ms linear;
+  }
+}
+
+/* A label the rail cuts off. It keeps naming its button, so it only turns transparent. */
+@utility rail-fade {
+  transition: opacity 200ms linear;
+
+  [data-collapsible="icon"] & {
+    opacity: 0;
+  }
 }
 
 @utility outline-shadow {
@@ -177,7 +229,7 @@
 
 /* Toasts rise above the floating action bar only while it is open. Sonner sets the offset inline, hence !important. */
 @media (min-width: 601px) {
-  body:has([data-slot="action-bar"]) [data-sonner-toaster][data-y-position="bottom"] {
+  body:has([data-slot="action-bar"]:not([inert])) [data-sonner-toaster][data-y-position="bottom"] {
     --offset-bottom: 72px !important;
   }
 }

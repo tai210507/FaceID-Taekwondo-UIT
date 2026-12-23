@@ -56,6 +56,7 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
+/** The account menu. It fills its parent's width. `compact` shows the avatar alone. */
 export function StaffMenu({ compact }: { compact: boolean }) {
   const me = useStaff();
   const t = useTranslations("general");
@@ -87,19 +88,25 @@ export function StaffMenu({ compact }: { compact: boolean }) {
             variant="ghost"
             aria-label={t("shell.account", { name: me.name, role })}
             className={cn(
-              "h-auto gap-2.5 font-normal rounded-none transition-colors",
-              compact ? "size-9 p-0" : "w-full p-2 data-popup-open:bg-muted"
+              "justify-start gap-2.5 rounded-none font-normal transition-colors",
+              compact ? "size-9 p-px" : "h-13.5 w-full p-2"
             )}
           />
         }
       >
         {avatar}
-        {!compact && (
-          <>
-            {who}
-            <EllipsisVertical className="text-muted-foreground" />
-          </>
-        )}
+        <span
+          className={cn(
+            // The full sidebar's width, so the name does not reflow while it fades.
+            "flex min-w-40.75 flex-1 items-center gap-2.5",
+            compact
+              ? "invisible opacity-0 [transition:opacity_200ms_linear,visibility_0s_200ms]"
+              : "[transition:opacity_200ms_linear]"
+          )}
+        >
+          {who}
+          <EllipsisVertical className="text-muted-foreground" />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side={compact ? "bottom" : "right"}

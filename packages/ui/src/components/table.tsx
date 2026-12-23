@@ -3,10 +3,10 @@ import { cn } from "cn";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div data-slot="table-container" className="relative overflow-x-auto">
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-xs", className)}
+        className={cn("w-full border-separate border-spacing-0 caption-bottom text-xs", className)}
         {...props}
       />
     </div>
@@ -14,14 +14,14 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
-  return <thead data-slot="table-header" className={cn("[&_tr]:border-b", className)} {...props} />;
+  return <thead data-slot="table-header" className={className} {...props} />;
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
+      className={cn("[&_tr:last-child>td]:pb-2 [&_tr:last-child>td]:before:border-b-0", className)}
       {...props}
     />
   );
@@ -37,25 +37,22 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   );
 }
 
+// Each cell draws its part of the row's line and fill, since a table row cannot hold a `::before` box of its own. Bottom padding holds the line's 1px.
+const CELL_FRAME =
+  "before:border-b before:transition-colors before:duration-150 group-hover/row:before:transition-none";
+
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
-  return (
-    <tr
-      data-slot="table-row"
-      className={cn(
-        "border-b smooth-hover hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
-        className
-      )}
-      {...props}
-    />
-  );
+  return <tr data-slot="table-row" className={cn("group/row", className)} {...props} />;
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
       data-slot="table-head"
+      data-frame
       className={cn(
-        "h-10 px-2 text-left dark:bg-muted/50 align-middle font-medium whitespace-nowrap text-foreground has-[[role=checkbox]]:pr-0",
+        CELL_FRAME,
+        "h-10.25 px-2 pb-px text-left align-middle font-medium whitespace-nowrap text-foreground has-[[role=checkbox]]:pr-0 dark:before:bg-muted/50",
         className
       )}
       {...props}
@@ -67,7 +64,12 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       data-slot="table-cell"
-      className={cn("p-2 align-middle whitespace-nowrap has-[[role=checkbox]]:pr-0", className)}
+      data-frame
+      className={cn(
+        CELL_FRAME,
+        "p-2 pb-2.25 align-middle whitespace-nowrap group-hover/row:before:bg-muted/50 group-has-aria-expanded/row:before:bg-muted/50 group-data-[state=selected]/row:before:bg-muted has-[[role=checkbox]]:pr-0",
+        className
+      )}
       {...props}
     />
   );

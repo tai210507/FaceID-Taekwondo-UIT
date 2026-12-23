@@ -29,19 +29,22 @@ The route assembles the shell and passes each feature's piece in:
   <SidebarContent>
     <AppSidebarSearch />
     <AppSidebarNav badges={{ "/members": <MembersCount />, "/settings": <SheetMissingDot /> }} />
-    {collapsed ? <TodayRail /> : <TodayPanel />}
+    <AppSidebarSwap rail={<TodayRail />}>
+      <TodayPanel />
+    </AppSidebarSwap>
   </SidebarContent>
   <AppSidebarFooter>
-    {!collapsed && <SheetStatus />}
+    <AppSidebarFold>
+      <SheetStatus />
+    </AppSidebarFold>
     <BuildVersion />
-    <AppSidebarAccount>
-      <StaffMenu compact={collapsed} />
-    </AppSidebarAccount>
+    <AppSidebarAccount>{(compact) => <StaffMenu compact={compact} />}</AppSidebarAccount>
   </AppSidebarFooter>
 </AppSidebar>
 ```
 
-- **A state is a composition.** The collapsed rail swaps `TodayRail` in where `TodayPanel` goes, and the shell stays the same.
+- **A state is a composition.** The collapsed rail shows `TodayRail` where `TodayPanel` goes, and the shell stays the same. Both stay mounted, because a part that unmounts on the click cannot animate. Fade rail-only and full-only parts with `rail-show` and `rail-hide`.
+- **Read the sidebar's state in the part that needs it.** `AppMain` and `AppSidebarAccount` call `useSidebar`. A route that calls it renders its whole page on every toggle.
 - **Content is children.** A part takes `children` where its caller decides what goes inside, as `TopBar` takes the account menu and `TitleBar` the update button.
 - **Siblings stay independent.** `SheetStatus` and `BuildVersion` each fetch their own data, and the route places them.
 - Split a component into a family once three or more variants render the same layout. A component with one layout stays one component.
@@ -49,6 +52,16 @@ The route assembles the shell and passes each feature's piece in:
 ## Build on `@workspace/ui`
 
 Each part wraps its shadcn counterpart and adds what only the app knows: `AppSidebarNav` renders `SidebarMenuButton`, and `AppSidebarFooter` renders `SidebarFooter`. When a part has no counterpart, add the shadcn component to `packages/ui` first. Color, typography and hover treatment belong in a `cva` variant there. Layout of the surrounding list belongs in the part's `className`.
+
+## Motion around the sidebar
+
+`lib/glide.ts` slides everything when the sidebar toggles. It lays the page out once in its new state, then moves each part from its old place with a `transform`. Three rules keep that working:
+
+- Set the resting layout for each state and leave the movement to `glide`. A CSS transition on `width`, `height`, `padding` or `margin` fights it, and so does `transition-all`.
+- Put `data-frame` on a box that has content and a fill or border, and whose width follows the page. Draw both with `before:` classes, as `Panel` and `TableCell` do. `glide` stretches that `::before`, so the text inside keeps its shape.
+- Animate only `transform` and `opacity` during the slide. Any other property makes the browser restyle every sliding part on each frame.
+
+The `motion` journey in `verify-tku-face-id` checks the result.
 
 ## Prop shapes
 

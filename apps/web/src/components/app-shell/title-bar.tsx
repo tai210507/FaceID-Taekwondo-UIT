@@ -4,18 +4,19 @@ import { useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
 
 import { useMe } from "@/services/staff/hooks";
-import { TopBarBreadcrumb, TopBarToggle } from "@/components/app-shell/top-bar";
+import { HEADER_LINE, TopBarBreadcrumb, TopBarToggle } from "@/components/app-shell/top-bar";
 import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
 import BrandMark from "@/components/brand";
+import { useUpdates } from "@/services/updates/hooks";
 
 // Room for the window buttons that Windows and Linux draw over the title bar (apps/desktop/src/main/window.ts).
 // The overlay reports its free area through these env() values.
 const OVERLAY_INSET =
   "calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.5rem)";
 
-function leftInsetClass(standalone: boolean, macCollapsedToggle: boolean) {
+function leftInsetClass(standalone: boolean, underToggle: boolean) {
   if (standalone) return IS_MAC ? "pl-18" : "pl-3";
-  if (macCollapsedToggle) return "pl-10";
+  if (underToggle) return "pl-18 md:pl-16";
   return IS_MAC ? "pl-18 md:pl-3" : "pl-3";
 }
 
@@ -41,43 +42,58 @@ export function TitleBar({
   const inApp = !!me?.role;
   if (standalone && inApp) return null;
 
-  const macCollapsedToggle = !standalone && IS_MAC && collapsed;
+  // The Mac rail is narrower than the window buttons, so the toggle beside them overlaps this bar.
+  const underToggle = !standalone && IS_MAC && collapsed;
 
   return (
-    <header
-      className={cn(
-        "flex h-10 shrink-0 items-center gap-3 border-b bg-background text-sm select-none [-webkit-app-region:drag]",
-        leftInsetClass(standalone, macCollapsedToggle)
-      )}
-      style={IS_MAC ? undefined : { paddingRight: OVERLAY_INSET }}
-    >
-      {macCollapsedToggle && (
-        <span className="hidden [-webkit-app-region:no-drag] md:flex">
-          <TopBarToggle />
-        </span>
-      )}
-
-      <span
+    <>
+      <header
+        data-glide
         className={cn(
-          "pointer-events-none flex shrink-0 items-center gap-2",
-          !standalone && "md:hidden"
+          HEADER_LINE,
+          "flex h-10 shrink-0 items-center gap-3 text-sm select-none [-webkit-app-region:drag]",
+          leftInsetClass(standalone, underToggle)
         )}
+        style={IS_MAC ? undefined : { paddingRight: OVERLAY_INSET }}
       >
-        <BrandMark className="size-5" />
-        <span className="font-medium">Taekwondo UIT</span>
-      </span>
-
-      {!standalone && (
-        <span className="pointer-events-none flex min-w-0 items-center gap-3">
-          <span className="h-4 w-px shrink-0 bg-border md:hidden" aria-hidden />
-          <TopBarBreadcrumb club={false} />
+        <span
+          className={cn(
+            "pointer-events-none flex shrink-0 items-center gap-2",
+            !standalone && "md:hidden"
+          )}
+        >
+          <BrandMark className="size-5" />
+          <span className="font-medium">Taekwondo UIT</span>
         </span>
-      )}
 
-      {/* An empty item whose margin pushes the rest right. The margin is the header's, so the gap still drags the window. */}
-      <span className="ml-auto" aria-hidden />
+        {!standalone && (
+          <span className="pointer-events-none flex min-w-0 items-center gap-3">
+            <span className="h-4 w-px shrink-0 bg-border md:hidden" aria-hidden />
+            <TopBarBreadcrumb club={false} />
+          </span>
+        )}
 
-      {children}
-    </header>
+        {/* An empty item whose margin pushes the rest right. The margin is the header's, so the gap still drags the window. */}
+        <span className="ml-auto" aria-hidden />
+
+        {children}
+      </header>
+      {!standalone && IS_MAC && <TitleBarMacToggle />}
+    </>
+  );
+}
+
+/** The sidebar's toggle beside the Mac window buttons. It never moves, so a second click needs no aiming. It renders after the sidebar and the title bar, since a later drag area would swallow its clicks. */
+function TitleBarMacToggle() {
+  const { open } = useSidebar();
+  const channel = useUpdates()?.app.channel;
+  const backdrop = channel === "canary" || channel === "dev";
+
+  return (
+    <span className="fixed top-1.5 left-18 z-20 flex [-webkit-app-region:no-drag]">
+      <TopBarToggle
+        className={cn(backdrop && open && "text-white hover:bg-white/15 hover:text-white")}
+      />
+    </span>
   );
 }

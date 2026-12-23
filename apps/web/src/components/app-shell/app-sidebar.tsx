@@ -23,6 +23,7 @@ import BrandMark from "@/components/brand";
 import { SHORTCUT, openCommandMenu } from "@/components/command-menu";
 import { Brackets } from "@/components/brackets";
 import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
+import { glide } from "@/lib/glide";
 import { T } from "@/lib/i18n";
 import { NAV, type NavPath } from "@/lib/nav";
 import { useUpdates } from "@/services/updates/hooks";
@@ -38,7 +39,7 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
       open={open}
       onOpenChange={(next) => {
         localStorage.setItem(COLLAPSED_KEY, next ? "0" : "1");
-        setOpen(next);
+        glide(() => setOpen(next));
       }}
       className="h-svh flex-col"
       style={{ "--sidebar-width": "15rem" } as CSSProperties}
@@ -50,14 +51,16 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
 
 /** The app's sidebar, a rail when collapsed. The route fills it with the parts below and the features' rows. */
 export function AppSidebar({ children }: { children: ReactNode }) {
-  return <Sidebar collapsible="icon">{children}</Sidebar>;
+  return (
+    <Sidebar collapsible="icon" data-glide>
+      {children}
+    </Sidebar>
+  );
 }
 
-/** The club's mark and name, linking home. On desktop this row is the sidebar's title bar; canary and dev builds render the blueprint backdrop with the plain white emblem. */
 export function AppSidebarHeader() {
   const channel = useUpdates()?.app.channel;
   const backdrop = channel === "canary" || channel === "dev";
-  const collapsed = useSidebar().state === "collapsed";
 
   if (IS_DESKTOP) {
     return (
@@ -65,14 +68,14 @@ export function AppSidebarHeader() {
         className={cn(
           "relative h-10 shrink-0 flex-row items-center gap-2 py-0 select-none [-webkit-app-region:drag]",
           !backdrop && "border-b",
-          IS_MAC ? "pl-18" : "pl-2.25"
+          IS_MAC ? "pl-27" : "pl-2.25"
         )}
       >
         {backdrop && <SidebarBackdrop />}
-        {(!IS_MAC || !collapsed) && (
+        {!IS_MAC && (
           <span className="relative z-10 flex shrink-0 [-webkit-app-region:no-drag]">
             <TopBarToggle
-              className={backdrop ? "text-white hover:bg-white/15 hover:text-white" : undefined}
+              className={cn(backdrop && "text-white mt-0.5 hover:bg-white/15 hover:text-white")}
             />
           </span>
         )}
@@ -80,7 +83,7 @@ export function AppSidebarHeader() {
           to="/"
           aria-label="Taekwondo UIT"
           className={cn(
-            "relative z-10 flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden [-webkit-app-region:no-drag]",
+            "relative z-10 flex min-w-0 items-center gap-2 overflow-hidden rail-hide [-webkit-app-region:no-drag]",
             backdrop && "text-white"
           )}
         >
@@ -92,15 +95,16 @@ export function AppSidebarHeader() {
   }
 
   return (
-    <SidebarHeader className="relative h-14 shrink-0 flex-row items-center px-2 py-0">
+    <SidebarHeader className="relative h-14 shrink-0 flex-row items-center gap-2 py-0 pl-2.5">
       <SidebarBackdrop />
+      <TopBarToggle className="relative z-10 shrink-0 mt-0.5 text-white hover:bg-white/15 hover:text-white" />
       <Link
         to="/"
         aria-label="Taekwondo UIT"
-        className="relative z-10 flex min-w-0 items-center gap-3 text-white"
+        className="relative z-10 flex min-w-0 items-center gap-3 overflow-hidden text-white rail-hide"
       >
-        <BrandMark plain />
-        <span className="min-w-0 leading-tight whitespace-nowrap group-data-[collapsible=icon]:hidden">
+        <BrandMark plain className="shrink-0" />
+        <span className="shrink-0 leading-tight whitespace-nowrap">
           <span className="block truncate text-sm font-semibold">Taekwondo UIT</span>
           <span className="block truncate text-xs text-white/80">
             <T k="subtitle" />
@@ -127,10 +131,13 @@ export function AppSidebarSearch() {
           >
             <Brackets className="transition-colors group-hover/menu-button:border-foreground/80" />
             <Search />
-            <span className="truncate">
+            <span className="truncate rail-fade">
               <T k="search" />
             </span>
-            <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">{SHORTCUT}</Kbd>
+            {/* The rail's button is 12rem narrower, so this offset leaves the shortcut in place while it fades. */}
+            <Kbd className="absolute right-2 rail-hide group-data-[collapsible=icon]:-right-46">
+              {SHORTCUT}
+            </Kbd>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
@@ -156,7 +163,7 @@ export function AppSidebarNav({ badges }: { badges: Partial<Record<NavPath, Reac
                 className="h-10 text-sm text-muted-foreground"
               >
                 <Icon strokeWidth={1.75} />
-                <span>
+                <span className="rail-fade">
                   <T k={label} />
                 </span>
               </SidebarMenuButton>
@@ -171,14 +178,33 @@ export function AppSidebarNav({ badges }: { badges: Partial<Record<NavPath, Reac
   );
 }
 
+/** One slot that shows `children` in the full sidebar and `rail` in the rail, crossfading between them. */
+export function AppSidebarSwap({ rail, children }: { rail: ReactNode; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)]">
+      <div className="[grid-area:1/1] rail-hide">{children}</div>
+      <div className="[grid-area:1/1] self-start justify-self-start rail-show">{rail}</div>
+    </div>
+  );
+}
+
+/** A footer row that takes no height in the rail. It fades out resting on the row below, which it moves with. */
+export function AppSidebarFold({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col justify-end group-data-[collapsible=icon]:h-0">
+      <div className="shrink-0 rail-hide">{children}</div>
+    </div>
+  );
+}
+
 /** The bordered rows at the foot of the sidebar. */
 export function AppSidebarFooter({ children }: { children: ReactNode }) {
   return <SidebarFooter className="gap-0 p-0">{children}</SidebarFooter>;
 }
 
-/** The last footer row, which holds the account menu. In the rail, a fixed inset centers the 2.25rem button and keeps it still while the width animates. */
-export function AppSidebarAccount({ children }: { children: ReactNode }) {
-  const collapsed = useSidebar().state === "collapsed";
+/** The last footer row, which holds the account menu. The rail asks for its `compact` form. */
+export function AppSidebarAccount({ children }: { children: (compact: boolean) => ReactNode }) {
+  const { open } = useSidebar();
 
-  return <div className={cn("border-t p-2", collapsed && "px-1.5")}>{children}</div>;
+  return <div className="border-t p-2 group-data-[collapsible=icon]:pl-1.5">{children(!open)}</div>;
 }

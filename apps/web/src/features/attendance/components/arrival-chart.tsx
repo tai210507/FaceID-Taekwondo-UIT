@@ -18,7 +18,8 @@ export function ArrivalChart({ arrivals }: { arrivals: readonly Arrival[] }) {
   if (!result) {
     return (
       <div
-        className="grid place-items-center border border-dashed text-xs text-muted-foreground"
+        data-frame
+        className="grid place-items-center text-xs text-muted-foreground before:border before:border-dashed"
         style={{ height: CHART_HEIGHT }}
       >
         <T k="chart.empty" />

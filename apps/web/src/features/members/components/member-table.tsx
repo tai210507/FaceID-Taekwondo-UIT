@@ -120,7 +120,7 @@ const COLUMNS: DataTableColumnDef<MemberRow>[] = [
     accessorKey: "studentId",
     header: ({ column }) => <DataTableColumnHeader column={column} label={<T k="student_id" />} />,
     cell: ({ row }) => <MemberTableCell row={row.original} field="studentId" />,
-    meta: { label: <T k="student_id" />, className: "truncate text-muted-foreground tabular-nums" },
+    meta: { label: <T k="student_id" />, className: "text-muted-foreground tabular-nums" },
   },
   {
     id: "today",
@@ -137,7 +137,7 @@ const COLUMNS: DataTableColumnDef<MemberRow>[] = [
     sortUndefined: "last",
     filterFn: (row, _columnId, today: "present" | "absent") =>
       (row.original.arrivedAt !== undefined) === (today === "present"),
-    meta: { label: <T k="today" />, className: "truncate tabular-nums" },
+    meta: { label: <T k="today" />, className: "tabular-nums" },
   },
   {
     id: "createdAt",

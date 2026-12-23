@@ -17,6 +17,8 @@ import { createConnection } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { measureToggle, toggleTwiceInPlace } from "./motion.ts";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const SCRATCH = join(ROOT, ".verify");
 const STATE = join(SCRATCH, "state.json");
@@ -752,6 +754,80 @@ async function compare(before: string, after: string) {
   console.log(`all ${names.length} screens identical`);
 }
 
+// The sidebar differs in a browser, on Windows and on a Mac. A stub bridge renders the desktop two without Electron.
+const MOTION_RUNS = [
+  { name: "web", platform: null, path: "/" },
+  { name: "windows", platform: "Win32", path: "/" },
+  { name: "mac", platform: "MacIntel", path: "/" },
+  { name: "members", platform: null, path: "/members" },
+  { name: "settings", platform: null, path: "/settings" },
+];
+
+/** Requires every part of the shell and the page to move in a straight line, in step with the sidebar, both ways. */
+async function driveMotion(dir: string) {
+  const { chromium } = await import("playwright");
+  const manager = seedAccount("manager", "Verify Manager");
+  if (table("members").length < 10) seedMembers(Date.now() % 100_000);
+  const browser = await launchBrowser(chromium);
+  try {
+    const runs = MOTION_RUNS.map(async ({ name, platform, path }) => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await page.addInitScript((platform) => {
+        if (!platform) return;
+        Object.defineProperty(navigator, "platform", { get: () => platform });
+        const updates = {
+          app: { channel: "canary", version: "1.2.3-canary.4" },
+          update: { status: "idle" },
+        };
+        window.desktop = {
+          send: () => {},
+          onUpdates: (listener) => {
+            setTimeout(() => listener(updates));
+            return () => {};
+          },
+        };
+      }, platform);
+      await signIn(page, manager);
+      if (path !== "/") await page.goto(`${WEB_URL}${path}`);
+      await page.getByRole("navigation", { name: "Chính" }).waitFor();
+      await page.waitForTimeout(500);
+      // Data that lands mid-measurement would read as parts appearing.
+      await page.waitForFunction(() => !document.querySelector("[data-slot=skeleton]"));
+      await page.waitForTimeout(1000);
+
+      const collapse = await measureToggle(page);
+      await page.screenshot({ path: join(dir, `${name}-rail.png`) });
+      const expand = await measureToggle(page);
+      await page.screenshot({ path: join(dir, `${name}-full.png`) });
+      const interrupted = await measureToggle(page, true);
+      assert.deepEqual(
+        await toggleTwiceInPlace(page),
+        [true, false, true],
+        `${name}: toggle moved`
+      );
+      return [
+        { name: `${name} collapse`, ...collapse },
+        { name: `${name} expand`, ...expand },
+        { name: `${name} interrupted`, ...interrupted },
+      ];
+    });
+    const motions = (await Promise.all(runs)).flat();
+    writeFileSync(join(dir, "motion.json"), JSON.stringify(motions, null, 2));
+
+    const faults = motions.flatMap(({ name, tracks, pops }) => [
+      ...(tracks.length ? [] : [`${name}: nothing was measured`]),
+      ...tracks
+        .filter((t) => Math.max(t.jump, t.bend, t.drift) > 1)
+        .map((t) => `${name}: ${t.part} jump=${t.jump} bend=${t.bend} drift=${t.drift}`),
+      ...pops.map((pop) => `${name}: ${pop}`),
+    ]);
+    assert.deepEqual(faults, []);
+    return motions.map(({ name, tracks }) => ({ name, tracks: tracks.length }));
+  } finally {
+    await browser.close();
+  }
+}
+
 async function driveFaceAuto(dir: string) {
   const { steps, shot } = evidence(dir);
   const manager = seedAccount("manager", "Verify Manager");
@@ -808,11 +884,8 @@ async function driveFaceAuto(dir: string) {
 const GIVEN_NAMES = ["Ánh", "An", "Bình", "Chi", "Dũng", "Đạt", "Giang", "Hà", "Hải", "Hùng"];
 const FAMILY_NAMES = ["Nguyễn Văn", "Trần Thị", "Lê Minh"];
 
-async function driveMembersTable(dir: string) {
-  const { steps, shot } = evidence(dir);
-  const manager = seedAccount("manager", "Verify Manager");
-  const stamp = Date.now() % 100_000;
-  // Members are seed data here: registering 25 faces through the camera would only re-test the `face` journey.
+/** Adds 25 members as data: registering faces through the camera would only re-test the `face` journey. */
+function seedMembers(stamp: number) {
   const seeded = Array.from({ length: 25 }, (_, i) => ({
     studentId: `MT${stamp}-${String(i + 1).padStart(2, "0")}`,
     name: `${FAMILY_NAMES[i % 3]} ${GIVEN_NAMES[i % 10]}`,
@@ -823,6 +896,14 @@ async function driveMembersTable(dir: string) {
   mkdirSync(dirname(seedFile), { recursive: true });
   writeFileSync(seedFile, seeded.map((m) => JSON.stringify(m)).join("\n"));
   convex(["import", "--table", "members", "--append", "-y", seedFile]);
+  return seeded;
+}
+
+async function driveMembersTable(dir: string) {
+  const { steps, shot } = evidence(dir);
+  const manager = seedAccount("manager", "Verify Manager");
+  const stamp = Date.now() % 100_000;
+  const seeded = seedMembers(stamp);
 
   const collator = new Intl.Collator("vi");
   const given = (name: string) => name.split(" ").at(-1) ?? "";
@@ -977,7 +1058,9 @@ async function driveMembersTable(dir: string) {
       "the pinned columns share no border with their neighbours"
     );
     const shadows = await firstRow.evaluate((tr) =>
-      [tr.firstElementChild!, tr.lastElementChild!].map((c) => getComputedStyle(c).boxShadow)
+      [tr.firstElementChild!, tr.lastElementChild!].map(
+        (c) => getComputedStyle(c, "::before").boxShadow
+      )
     );
     assert.ok(
       shadows.every((sh) => sh.includes("1px 0px 0px 0px") || sh.includes("-1px 0px 0px 0px")),
@@ -1074,6 +1157,7 @@ async function driveMembersTable(dir: string) {
 const JOURNEYS: Record<string, (dir: string) => Promise<unknown>> = {
   "members-table": driveMembersTable,
   parity: driveParity,
+  motion: driveMotion,
   auth: driveAuth,
   face: driveFace,
   "face-auto": driveFaceAuto,

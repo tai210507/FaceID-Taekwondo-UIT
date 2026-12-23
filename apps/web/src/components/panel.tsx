@@ -8,9 +8,10 @@ export function Panel({ className, children, ...props }: ComponentProps<"section
   return (
     <section
       className={cn(
-        "relative min-w-0 border border-border/70 bg-card text-card-foreground",
+        "min-w-0 border border-transparent text-card-foreground before:-inset-px before:border before:border-border/70 before:bg-card",
         className
       )}
+      data-frame
       {...props}
     >
       <Brackets className="-m-px" />

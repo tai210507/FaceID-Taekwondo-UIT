@@ -134,7 +134,7 @@ export function MembersView({
 
       <Panel>
         <MemberTableContext value={context}>
-          <DataTableToolbar table={table} className="border-b p-3">
+          <DataTableToolbar table={table} data-frame className="p-3 pb-3.25 before:border-b">
             <div className="relative w-full sm:max-w-xs">
               <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input

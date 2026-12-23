@@ -23,7 +23,7 @@ Preconditions:
 - **Language.** The `settings` journey opens the staff menu, focuses `Ngôn ngữ` and presses ArrowRight, chooses `English`, waits for button `Restore defaults`, and requires `<html lang="en">`. It then switches back through `Language` and `Tiếng Việt`. Screenshot `04`.
 - **Command menu** (not in a journey). Press `Control+k`, fill the dialog's combobox with `VERIFY-A`, press `Enter`. The URL becomes `/members?q=VERIFY-A`.
 - **Theme** (not in a journey). Choose `Chuyển sang giao diện tối`. `<html>` gains class `dark`, and the button becomes `Chuyển sang giao diện sáng`.
-- **Sidebar** (not in a journey). Choose `Thu gọn thanh bên`. The storage key becomes `"1"` and the button becomes `Mở rộng thanh bên`.
+- **Sidebar.** The `motion` journey toggles it and checks how every part moves. By hand, choose `Thu gọn thanh bên`. The storage key becomes `"1"` and the button becomes `Mở rộng thanh bên`.
 
 ## Gotchas
 
