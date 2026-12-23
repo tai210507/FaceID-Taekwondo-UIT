@@ -1,3 +1,2 @@
 #!/bin/sh
-if git rev-parse --verify -q MERGE_HEAD >/dev/null; then exit 0; fi
-bun .github/scripts/conventional.mjs --file "$1"
+commitlint --edit "$1"

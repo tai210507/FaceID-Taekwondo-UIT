@@ -152,7 +152,7 @@ The legacy embeddings work as they are. The TypeScript pipeline matches OpenCV's
 
 Use Conventional Commits for PR titles and commit subjects. For example, write `fix(desktop): restore channel switching`. The scope is optional. Add `!` before the colon for a breaking change. Allowed types are `feat`, `fix`, `perf`, `refactor`, `build`, `ci`, `docs`, `style`, `test`, `chore` and `revert`.
 
-Run `bun run hooks:setup` to check messages locally. CI checks the title and every non-merge commit in a PR, plus non-merge commits pushed to `canary`. Squash any temporary fixup commits before submitting.
+`bun install` sets up a `commit-msg` hook that checks each message with [commitlint](https://commitlint.js.org). The rules live in `commitlint.config.mjs`. CI does not check commit messages or the format of PR titles. A PR title still decides whether CI asks for a changeset, so check it by hand. Squash any temporary fixup commits before submitting.
 
 For a user-facing change, run `bunx changeset`. Pick `faceid` and a bump, then write one [English and Vietnamese entry](.changeset/README.md) for the change. Run `bun run check:changesets` to check the format. CI runs the same check on PRs. Changesets determine the version bump, so a `feat` title alone won't raise the minor version.
 
@@ -202,7 +202,7 @@ Run standalone Node or Bun tools that use Varlock from the owning app's director
 ## Format and lint
 
 - `bun run check` lints, then formats. Every lint rule lives in the root `vite.config.ts`: the readability rules, and the `apps/web` import boundaries.
-- `bun run hooks:setup` installs the optional Vite+ Git hooks. See [Vite+ commit hooks](https://viteplus.dev/guide/commit-hooks).
+- `bun install` sets up the Vite+ Git hooks in each clone and worktree. Run `bun run prepare` to set them up again. See [Vite+ commit hooks](https://viteplus.dev/guide/commit-hooks).
 
 ## Scripts
 
@@ -221,5 +221,5 @@ Run standalone Node or Bun tools that use Varlock from the owning app's director
 | `bun run lint`                 | Run Vite+ lint                                    |
 | `bun run format`               | Run Vite+ formatting                              |
 | `bun run staged`               | Run Vite+ checks on staged files                  |
-| `bun run hooks:setup`          | Install the Vite+ Git hooks with `vp config`      |
+| `bun run prepare`              | Install the Vite+ Git hooks with `vp config`      |
 | `bun run env:generate`         | Regenerate `src/env.ts` from the web app's schema |
