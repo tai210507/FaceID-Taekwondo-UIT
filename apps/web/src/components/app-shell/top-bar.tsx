@@ -76,7 +76,7 @@ export function TopBar({ children }: { children: ReactNode }) {
       >
         <Search />
       </Button>
-      <div className="md:hidden">{children}</div>
+      <div className="w-9 shrink-0 md:hidden">{children}</div>
     </>
   );
 

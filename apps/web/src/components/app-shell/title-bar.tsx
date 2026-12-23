@@ -4,7 +4,7 @@ import { useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
 
 import { useMe } from "@/services/staff/hooks";
-import { TopBarBreadcrumb, TopBarToggle } from "@/components/app-shell/top-bar";
+import { TopBarBreadcrumb } from "@/components/app-shell/top-bar";
 import { IS_DESKTOP, IS_MAC } from "@/lib/desktop";
 import BrandMark from "@/components/brand";
 
@@ -13,9 +13,9 @@ import BrandMark from "@/components/brand";
 const OVERLAY_INSET =
   "calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.5rem)";
 
-function leftInsetClass(standalone: boolean, macCollapsedToggle: boolean) {
+function leftInsetClass(standalone: boolean, underToggle: boolean) {
   if (standalone) return IS_MAC ? "pl-18" : "pl-3";
-  if (macCollapsedToggle) return "pl-10";
+  if (underToggle) return "pl-18 md:pl-16";
   return IS_MAC ? "pl-18 md:pl-3" : "pl-3";
 }
 
@@ -41,20 +41,23 @@ export function TitleBar({
   const inApp = !!me?.role;
   if (standalone && inApp) return null;
 
-  const macCollapsedToggle = !standalone && IS_MAC && collapsed;
+  // The Mac rail is narrower than the window buttons, so the sidebar's toggle overlaps this bar.
+  const underToggle = !standalone && IS_MAC && collapsed;
 
   return (
     <header
       className={cn(
-        "flex h-10 shrink-0 items-center gap-3 border-b bg-background text-sm select-none [-webkit-app-region:drag]",
-        leftInsetClass(standalone, macCollapsedToggle)
+        "relative flex h-10 shrink-0 items-center gap-3 border-b bg-background text-sm transition-[padding] duration-200 ease-linear select-none [-webkit-app-region:drag]",
+        leftInsetClass(standalone, underToggle)
       )}
       style={IS_MAC ? undefined : { paddingRight: OVERLAY_INSET }}
     >
-      {macCollapsedToggle && (
-        <span className="hidden [-webkit-app-region:no-drag] md:flex">
-          <TopBarToggle />
-        </span>
+      {/* This bar's drag area would swallow the toggle's clicks, so it leaves a hole there. */}
+      {underToggle && (
+        <span
+          aria-hidden
+          className="absolute left-6 hidden size-7 [-webkit-app-region:no-drag] md:block"
+        />
       )}
 
       <span

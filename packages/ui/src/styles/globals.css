@@ -167,6 +167,31 @@
   }
 }
 
+/* Parts that only one sidebar state shows. They fade on the sidebar's own 200ms linear clock, and `visibility` takes them out of focus and screen readers. */
+@utility rail-hide {
+  transition:
+    opacity 200ms linear,
+    visibility 200ms linear;
+
+  [data-collapsible="icon"] & {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+@utility rail-show {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 200ms linear,
+    visibility 200ms linear;
+
+  [data-collapsible="icon"] & {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
 @utility outline-shadow {
   @apply shadow-[inset_0_1px_0_0_rgba(0,0,0,0.1)] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.15)];
 }

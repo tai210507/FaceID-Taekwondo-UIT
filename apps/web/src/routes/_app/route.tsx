@@ -7,10 +7,12 @@ import { BottomNav } from "@/components/app-shell/bottom-nav";
 import {
   AppSidebar,
   AppSidebarAccount,
+  AppSidebarFold,
   AppSidebarFooter,
   AppSidebarHeader,
   AppSidebarNav,
   AppSidebarSearch,
+  AppSidebarSwap,
 } from "@/components/app-shell/app-sidebar";
 import { TitleBar } from "@/components/app-shell/title-bar";
 import { TopBar } from "@/components/app-shell/top-bar";
@@ -45,10 +47,14 @@ function AppLayout() {
               <AppSidebarNav
                 badges={{ "/members": <MembersCount />, "/settings": <SheetMissingDot /> }}
               />
-              {collapsed ? <TodayRail /> : <TodayPanel />}
+              <AppSidebarSwap rail={<TodayRail />}>
+                <TodayPanel />
+              </AppSidebarSwap>
             </SidebarContent>
             <AppSidebarFooter>
-              {!collapsed && <SheetStatus />}
+              <AppSidebarFold>
+                <SheetStatus />
+              </AppSidebarFold>
               <BuildVersion />
               <AppSidebarAccount>
                 <StaffMenu compact={collapsed} />

@@ -29,7 +29,7 @@ export function TodayPanel() {
     <Panel aria-labelledby="sidebar-today" className="mx-2 mt-2 mb-3 bg-transparent">
       <Link
         to="/"
-        className="block space-y-2 p-3 whitespace-nowrap transition-colors outline-none hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-ring"
+        className="block space-y-2 overflow-hidden p-3 whitespace-nowrap transition-colors outline-none hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-ring"
       >
         <h2 id="sidebar-today" className="text-xs text-muted-foreground">
           <T k="today" />

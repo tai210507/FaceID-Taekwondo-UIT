@@ -28,22 +28,19 @@ export function BuildVersion() {
             tabIndex={version || collapsed ? 0 : undefined}
             aria-label={collapsed ? label : undefined}
             className={cn(
-              "flex h-9 shrink-0 items-center gap-2.5 border-t text-xs whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring",
-              // A fixed inset, not centering, so the icon stays put while the sidebar animates its width.
+              "flex h-9 shrink-0 items-center gap-2.5 overflow-hidden border-t text-xs whitespace-nowrap text-muted-foreground transition-[padding] duration-200 ease-linear outline-none focus-visible:ring-1 focus-visible:ring-ring",
               collapsed ? "px-4" : "px-3"
             )}
           />
         }
       >
         <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-        {!collapsed && (
-          <>
-            {version ? <T k="shell.version" /> : <T k="shell.build" />}
-            <span className="ml-auto font-mono text-foreground">
-              {version ? shortVersion(version) : __BUILD__}
-            </span>
-          </>
-        )}
+        <span className="flex flex-1 items-center gap-2.5 rail-hide">
+          {version ? <T k="shell.version" /> : <T k="shell.build" />}
+          <span className="ml-auto font-mono text-foreground">
+            {version ? shortVersion(version) : __BUILD__}
+          </span>
+        </span>
       </TooltipTrigger>
       {/* A commit build's expanded row already shows everything the tooltip would. */}
       <TooltipContent side="right" hidden={!version || !collapsed}>

@@ -29,10 +29,14 @@ The route assembles the shell and passes each feature's piece in:
   <SidebarContent>
     <AppSidebarSearch />
     <AppSidebarNav badges={{ "/members": <MembersCount />, "/settings": <SheetMissingDot /> }} />
-    {collapsed ? <TodayRail /> : <TodayPanel />}
+    <AppSidebarSwap rail={<TodayRail />}>
+      <TodayPanel />
+    </AppSidebarSwap>
   </SidebarContent>
   <AppSidebarFooter>
-    {!collapsed && <SheetStatus />}
+    <AppSidebarFold>
+      <SheetStatus />
+    </AppSidebarFold>
     <BuildVersion />
     <AppSidebarAccount>
       <StaffMenu compact={collapsed} />
@@ -41,7 +45,7 @@ The route assembles the shell and passes each feature's piece in:
 </AppSidebar>
 ```
 
-- **A state is a composition.** The collapsed rail swaps `TodayRail` in where `TodayPanel` goes, and the shell stays the same.
+- **A state is a composition.** The collapsed rail shows `TodayRail` where `TodayPanel` goes, and the shell stays the same. Both stay mounted, because a part that unmounts on the click cannot animate. Fade rail-only and full-only parts with `rail-show` and `rail-hide`.
 - **Content is children.** A part takes `children` where its caller decides what goes inside, as `TopBar` takes the account menu and `TitleBar` the update button.
 - **Siblings stay independent.** `SheetStatus` and `BuildVersion` each fetch their own data, and the route places them.
 - Split a component into a family once three or more variants render the same layout. A component with one layout stays one component.
