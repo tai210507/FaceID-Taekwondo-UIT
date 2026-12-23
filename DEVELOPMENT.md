@@ -89,7 +89,7 @@ The app needs three things configured: the Convex deployment that `bunx convex d
 
 Attendance works without Google Sheets. Until you [connect a Sheet](#connect-the-google-sheet), every mark shows **Not written** with "Google Sheet not set up".
 
-To run the desktop shell, use `bun run dev:desktop`. It loads the web dev server on port 3001 with hot reload.
+To run the desktop shell, use `bun run dev:desktop`. It loads the web dev server on port 3001 with hot reload. It runs next to an installed stable or canary app, because dev keeps its profile in its own `faceid-dev` folder and serves its bundle on port 47822.
 
 ## Deploy for the club
 

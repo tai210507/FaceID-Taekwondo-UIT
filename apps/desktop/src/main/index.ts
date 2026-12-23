@@ -20,6 +20,8 @@ const DEV = FACEID_CHANNEL === "dev";
 const DEV_SERVER_URL = "http://localhost:3001";
 // Must match the desktop origin trusted in packages/backend/convex/auth/betterAuth.ts.
 const DESKTOP_PORT = 47821;
+// Dev listens on its own port, so it runs next to an installed build.
+const LISTEN_PORT = DEV ? 47822 : DESKTOP_PORT;
 const PORT_WAIT_MS = 3_000;
 const PORT_RETRY_MS = 25;
 
@@ -38,6 +40,16 @@ const MIME_TYPES: Record<string, string> = {
 
 let bundleServer: Server | undefined;
 let mainWindow: BrowserWindow | undefined;
+
+if (DEV) {
+  // Electron keeps the single-instance lock in this folder, so sharing it would make dev quit.
+  app.setPath("userData", join(app.getPath("appData"), "faceid-dev"));
+  // The page keeps the origin Better Auth trusts while its requests reach the dev port.
+  app.commandLine.appendSwitch(
+    "host-resolver-rules",
+    `MAP localhost:${DESKTOP_PORT} 127.0.0.1:${LISTEN_PORT}`
+  );
+}
 
 class MissingBundle extends Error {
   constructor(root: string) {
@@ -59,7 +71,7 @@ async function listen(server: Server) {
 
   for (;;) {
     try {
-      server.listen(DESKTOP_PORT, "127.0.0.1");
+      server.listen(LISTEN_PORT, "127.0.0.1");
       await once(server, "listening");
       return;
     } catch (error) {
@@ -203,7 +215,7 @@ async function start(url: string) {
 function describeStartupFailure(error: unknown) {
   if (error instanceof MissingBundle) return `${error.message}. Reinstall the app.`;
   if (error instanceof Error && "code" in error && error.code === "EADDRINUSE") {
-    return `Port ${DESKTOP_PORT} is taken. Another copy of Face ID may be running, such as the other channel or an older version. Close it, then retry.`;
+    return `Port ${LISTEN_PORT} is taken. Another copy of Face ID may be running, such as the other channel or an older version. Close it, then retry.`;
   }
   return String(error);
 }
