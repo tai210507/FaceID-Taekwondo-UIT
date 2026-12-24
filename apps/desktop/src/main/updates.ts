@@ -55,7 +55,7 @@ export type UpdateAction = "state" | "check" | "download" | "restart" | "switch-
 /** What the page sends along with an action. The host validates every field. */
 export type HostMessage = { channel?: unknown; dark?: unknown };
 
-const FIRST_CHECK_MS = 15_000;
+const FIRST_CHECK_MS = 5_000;
 const CHECK_EVERY_MS = 10 * 60_000;
 
 function setFeed(target: Channel) {

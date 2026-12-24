@@ -243,7 +243,7 @@ describe("switching channels on Windows", () => {
     autoUpdater.checkForUpdates.mockImplementationOnce(() => check.promise);
 
     const switched = actions["switch-channel"]({ channel: "canary" });
-    jest.advanceTimersByTime(15_000);
+    jest.advanceTimersByTime(5_000);
     await actions.check({});
     await actions.download({});
     check.resolve({
