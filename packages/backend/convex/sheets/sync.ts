@@ -36,7 +36,7 @@ export const PENDING = { status: "pending", attempts: 0 } as const;
 const pool = new Workpool(components.sheetWrites, {
   maxParallelism: 1,
   retryActionsByDefault: true,
-  defaultRetryBehavior: { maxAttempts: 5, initialBackoffMs: 15_000, base: 2 },
+  defaultRetryBehavior: { maxAttempts: 5, initialBackoffMs: 5_000, base: 2 },
 });
 
 /** Queues the Sheet write for a row whose status is pending. */
