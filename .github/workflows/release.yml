@@ -135,7 +135,7 @@ jobs:
           fi
           if [ -z "$release" ]; then
             if [ "$PRERELEASE" = true ]; then
-              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "Canary $VERSION (${SHA::7})" --notes-file "$NOTES_FILE"
+              gh release create "$TAG" --draft --prerelease --target "$SHA" --title "$TAG" --notes-file "$NOTES_FILE"
             else
               # The version step left HEAD on the canary's commit, so compare against the branch.
               git merge-base --is-ancestor "$SHA" "origin/$GITHUB_REF_NAME" || { echo "::error::$CANARY_TAG is not on $GITHUB_REF_NAME"; exit 1; }
