@@ -16,6 +16,7 @@ import { CHANNEL_LABELS, updateButton, type Channel, type UpdateState } from "@/
 import { sendUpdateAction, useUpdates } from "@/services/updates/hooks";
 
 import { UpdateNotes } from "./update-notes";
+import { UpdateRestartDialog } from "./update-restart-dialog";
 
 type Shown = Extract<UpdateState, { status: "available" | "downloading" | "ready" | "error" }>;
 
@@ -106,6 +107,7 @@ function UpdateControl({ update, currentChannel }: { update: Shown; currentChann
   const triggerId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
   const t = useTranslations("general");
   const labelOf = (channel: Channel) => t(CHANNEL_LABELS[channel] ?? "updates.dev");
   const button = updateButton(update, currentChannel, labelOf);
@@ -114,63 +116,81 @@ function UpdateControl({ update, currentChannel }: { update: Shown; currentChann
   const { key, values, action } = button;
   const detail = update.status === "error" ? update.message : update.version;
 
-  return (
-    <Popover
-      open={open}
-      triggerId={triggerId}
-      onOpenChange={(next, details) => {
-        if (details.reason === "trigger-press") return details.cancel();
-        if (details.reason === "escape-key") trigger.current?.focus();
+  const press = () => {
+    // A question left open by a failed update must not return once the retry is ready.
+    setAsking(action === "restart");
 
-        setOpen(next);
-      }}
-    >
-      <PopoverTrigger
-        id={triggerId}
-        openOnHover
-        delay={100}
-        closeDelay={150}
-        onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) setOpen(true);
+    if (action === "restart") setOpen(false);
+    else sendUpdateAction("download");
+  };
+
+  return (
+    <>
+      <Popover
+        open={open}
+        triggerId={triggerId}
+        onOpenChange={(next, details) => {
+          if (details.reason === "trigger-press") return details.cancel();
+          if (details.reason === "escape-key") trigger.current?.focus();
+
+          setOpen(next);
         }}
-        render={
-          <Button
-            ref={trigger}
-            variant="ghost"
-            size="icon"
-            aria-label={t(key, values)}
-            aria-disabled={!action || undefined}
-            onClick={action && (() => sendUpdateAction(action))}
-            className={cn(
-              "relative rounded-full [-webkit-app-region:no-drag] aria-disabled:cursor-default",
-              update.status === "error" && "text-destructive hover:text-destructive",
-              IS_MAC && "mr-3"
-            )}
-          >
-            <StatusIcon update={update} />
-          </Button>
-        }
-      />
-      <PopoverContent
-        initialFocus={false}
-        finalFocus={false}
-        side="bottom"
-        align="end"
-        className="flex max-h-[min(24rem,calc(var(--available-height)-0.5rem))] w-88 max-w-[calc(100vw-2rem)] flex-col p-0 text-left text-xs"
       >
-        <div className="shrink-0 px-4 pt-3 pb-2">
-          <PopoverTitle className="text-sm leading-5 font-medium">
-            {t(TITLES[update.status])}
-          </PopoverTitle>
-          {detail && <div className="mt-0.5 wrap-anywhere text-muted-foreground">{detail}</div>}
-          {update.status === "downloading" && (
-            <div className="mt-0.5 text-muted-foreground">{t(key, values)}</div>
+        <PopoverTrigger
+          id={triggerId}
+          openOnHover
+          delay={100}
+          closeDelay={150}
+          onFocus={(event) => {
+            if (event.currentTarget.matches(":focus-visible")) setOpen(true);
+          }}
+          render={
+            <Button
+              ref={trigger}
+              variant="ghost"
+              size="icon"
+              aria-label={t(key, values)}
+              aria-disabled={!action || undefined}
+              onClick={action && press}
+              className={cn(
+                "relative rounded-full [-webkit-app-region:no-drag] aria-disabled:cursor-default",
+                update.status === "error" && "text-destructive hover:text-destructive",
+                IS_MAC && "mr-3"
+              )}
+            >
+              <StatusIcon update={update} />
+            </Button>
+          }
+        />
+        <PopoverContent
+          initialFocus={false}
+          finalFocus={false}
+          side="bottom"
+          align="end"
+          className="flex max-h-[min(24rem,calc(var(--available-height)-0.5rem))] w-88 max-w-[calc(100vw-2rem)] flex-col p-0 text-left text-xs"
+        >
+          <div className="shrink-0 px-4 pt-3 pb-2">
+            <PopoverTitle className="text-sm leading-5 font-medium">
+              {t(TITLES[update.status])}
+            </PopoverTitle>
+            {detail && <div className="mt-0.5 wrap-anywhere text-muted-foreground">{detail}</div>}
+            {update.status === "downloading" && (
+              <div className="mt-0.5 text-muted-foreground">{t(key, values)}</div>
+            )}
+          </div>
+          {update.status !== "error" && (
+            <UpdateNotes key={update.version} markdown={update.releaseNotes} />
           )}
-        </div>
-        {update.status !== "error" && (
-          <UpdateNotes key={update.version} markdown={update.releaseNotes} />
-        )}
-      </PopoverContent>
-    </Popover>
+        </PopoverContent>
+      </Popover>
+      {update.status === "ready" && (
+        <UpdateRestartDialog
+          open={asking}
+          onOpenChange={setAsking}
+          update={update}
+          currentChannel={currentChannel}
+        />
+      )}
+    </>
   );
 }
