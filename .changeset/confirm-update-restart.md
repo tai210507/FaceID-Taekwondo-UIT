@@ -1,5 +1,5 @@
 ---
-"faceid": minor
+"faceid": patch
 ---
 
 EN: **Restart confirmation:** The app asks before it restarts to install an update or switch channels, so you can finish what you are doing first.
