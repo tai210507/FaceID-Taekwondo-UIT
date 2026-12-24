@@ -25,6 +25,8 @@ import { Segmented } from "@/components/segmented";
 import { CHANNEL_LABELS, checkStatus, switchStatus, type Channel } from "@/lib/updates";
 import { sendUpdateAction, switchChannel, useUpdates } from "@/services/updates/hooks";
 
+import { UpdateRestartDialog } from "./update-restart-dialog";
+
 const isChannel = (channel: string): channel is Channel =>
   channel === "stable" || channel === "canary";
 
@@ -45,6 +47,7 @@ export function AboutDialog({
   // The target outlives the question, so the warning keeps its text while it fades out.
   const [target, setTarget] = useState<Channel>("stable");
   const [asking, setAsking] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   if (!updates) return null;
 
   const { app, update, kept } = updates;
@@ -115,6 +118,8 @@ export function AboutDialog({
                     switchChannel(id);
                     return;
                   }
+                  // A question left open by a failed switch must not return once the retry is ready.
+                  setRestarting(false);
                   setTarget(id);
                   setAsking(true);
                 }}
@@ -124,7 +129,7 @@ export function AboutDialog({
                 <p className="text-muted-foreground">{t("updates.switch_hint")}</p>
                 {switchReady ? (
                   <div className="mt-2">
-                    <Button size="sm" onClick={() => sendUpdateAction("restart")}>
+                    <Button size="sm" onClick={() => setRestarting(true)}>
                       {t("updates.switch_restart", { channel: channelLabel(update.channel) })}
                     </Button>
                   </div>
@@ -179,6 +184,15 @@ export function AboutDialog({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {update.status === "ready" && (
+        <UpdateRestartDialog
+          open={restarting}
+          onOpenChange={setRestarting}
+          update={update}
+          currentChannel={app.channel}
+        />
+      )}
     </>
   );
 }
