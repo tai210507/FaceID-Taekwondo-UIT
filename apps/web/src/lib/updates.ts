@@ -2,7 +2,8 @@ import type { MessageKey } from "@/lib/i18n";
 
 export type Channel = "stable" | "canary";
 
-export type ReleaseNote = { version: string; markdown: string };
+/** `date` is when the release was published, as an ISO string. */
+export type ReleaseNote = { version: string; markdown: string; date?: string };
 
 /** apps/desktop/src/main/updates.ts owns these and sends every change. Keep both copies in step. */
 export type UpdateState =

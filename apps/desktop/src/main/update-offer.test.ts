@@ -1,5 +1,6 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 
+const DATE = "2026-12-24T15:56:48Z";
 const published = [
   "0.2.2-canary.9",
   "0.2.2-canary.10",
@@ -8,7 +9,11 @@ const published = [
   "0.2.1",
   "0.2.1-canary.2",
   "0.1.3-nightly.10",
-].map((version) => ({ tag_name: `faceid@${version}`, body: `Notes ${version}` }));
+].map((version) => ({
+  tag_name: `faceid@${version}`,
+  body: `Notes ${version}`,
+  published_at: DATE,
+}));
 const netFetch = mock(async () => Response.json(published));
 
 mock.module("electron", () => ({
@@ -22,8 +27,12 @@ mock.module("./log", () => ({ log: () => {} }));
 
 const { offerReader } = await import("./update-offer");
 
-const note = (version: string) => ({ version, markdown: `Notes ${version}` });
-const manifest = (version: string) => ({ version, releaseNotes: `Notes ${version}` });
+const note = (version: string) => ({ version, markdown: `Notes ${version}`, date: DATE });
+const manifest = (version: string) => ({
+  version,
+  releaseNotes: `Notes ${version}`,
+  releaseDate: DATE,
+});
 
 beforeEach(() => {
   netFetch.mockClear();

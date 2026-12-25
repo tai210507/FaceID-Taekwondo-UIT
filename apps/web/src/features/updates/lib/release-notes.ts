@@ -106,25 +106,6 @@ export function parseReleaseNotes(markdown: string | undefined): NoteBlock[] {
   return blocks;
 }
 
-export type NotesPreview = { visible: NoteBlock[]; hidden: number };
-
-const isTopItem = (block: NoteBlock) => block.kind === "item" && block.depth === 0;
-
-/** Keeps the first `limit` changes with their nested details and drops headings left with nothing under them. A change is a top-level bullet, or a paragraph when the notes have no bullets. */
-export function previewNotes(blocks: NoteBlock[], limit: number): NotesPreview {
-  const startsChange = blocks.some(isTopItem)
-    ? isTopItem
-    : (block: NoteBlock) => block.kind === "paragraph";
-  const starts = blocks.flatMap((block, index) => (startsChange(block) ? [index] : []));
-
-  if (starts.length <= limit) return { visible: blocks, hidden: 0 };
-
-  const visible = blocks.slice(0, starts[limit]);
-  while (visible.at(-1)?.kind === "heading") visible.pop();
-
-  return { visible, hidden: starts.length - limit };
-}
-
 const LANGUAGE_HEADINGS = MESSAGES.en.general.shell;
 
 const languageOf = (block: NoteBlock) => {
@@ -154,19 +135,14 @@ export function selectLanguage(blocks: NoteBlock[], locale: Locale): NoteBlock[]
   return shared.concat(sections[locale].length ? sections[locale] : sections[fallback]);
 }
 
-/** Joins the releases' notes in one language. Each release gets its version as a heading when there are several. */
-export function readReleases(notes: ReleaseNote[], locale: Locale): NoteBlock[] {
-  const releases = notes
-    .map(({ version, markdown }) => ({
+export type Release = { version: string; date?: string; blocks: NoteBlock[] };
+
+/** Reads each release's notes in one language and drops the releases with nothing to show. */
+export const readReleases = (notes: ReleaseNote[], locale: Locale): Release[] =>
+  notes
+    .map(({ version, date, markdown }) => ({
       version,
+      date,
       blocks: selectLanguage(parseReleaseNotes(markdown), locale),
     }))
     .filter(({ blocks }) => blocks.length > 0);
-
-  if (releases.length <= 1) return releases.flatMap(({ blocks }) => blocks);
-
-  return releases.flatMap(({ version, blocks }) => [
-    { kind: "heading", spans: [{ style: "text", text: version }] },
-    ...blocks,
-  ]);
-}

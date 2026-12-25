@@ -1,11 +1,9 @@
-import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
-import { useId, useState } from "react";
-import { useLocale, useTranslations } from "use-intl";
+import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import type { ReleaseNote } from "@/lib/updates";
 
-import { previewNotes, readReleases, type NoteBlock, type NoteSpan } from "../lib/release-notes";
+import { readReleases, type NoteBlock, type NoteSpan } from "../lib/release-notes";
 
 const SPAN_CLASS: Record<NoteSpan["style"], string | undefined> = {
   text: undefined,
@@ -15,8 +13,6 @@ const SPAN_CLASS: Record<NoteSpan["style"], string | undefined> = {
 };
 
 const INDENT = ["ml-4", "ml-8", "ml-12"];
-
-const PREVIEW_CHANGES = 3;
 
 function Spans({ spans }: { spans: NoteSpan[] }) {
   return spans.map((span, index) => {
@@ -83,48 +79,44 @@ function Block({ block }: { block: Group }) {
   );
 }
 
-/** Previews the releases and expands the full notes in place. */
-export function UpdateNotes({ notes = [] }: { notes?: ReleaseNote[] }) {
+/** A release's version and how long ago it was published. */
+export function ReleaseLabel({ version, date }: { version: string; date?: string }) {
+  const format = useFormatter();
+  const now = useNow();
+
+  if (!date) return version;
+
+  return `${version} · ${format.relativeTime(new Date(date), { now, style: "narrow" })}`;
+}
+
+/** Lists every release's changes. The card's header already names `offered`, so only the others get a label. */
+export function UpdateNotes({ offered, notes = [] }: { offered?: string; notes?: ReleaseNote[] }) {
   const t = useTranslations("general");
-  const regionId = useId();
-  const [expanded, setExpanded] = useState(false);
   const locale = useLocale();
-  const blocks = readReleases(notes, locale);
-  const preview = previewNotes(blocks, PREVIEW_CHANGES);
-  const shown = expanded ? blocks : preview.visible;
+  const releases = readReleases(notes, locale);
 
   return (
-    <div className="flex min-h-0 flex-col">
-      <div
-        id={regionId}
-        tabIndex={0}
-        role="region"
-        aria-label={t("updates.notes")}
-        className={cn(
-          "min-h-0 overflow-y-auto overscroll-contain px-4 leading-5 wrap-anywhere focus-visible:outline-ring focus-visible:-outline-offset-2",
-          preview.hidden > 0 && !expanded ? "pb-1" : "pb-4"
-        )}
-      >
-        {blocks.length === 0 ? (
-          <p className="text-muted-foreground">{t("updates.no_notes")}</p>
-        ) : (
-          groupItems(shown).map((block, index) => <Block key={index} block={block} />)
-        )}
-      </div>
-      {preview.hidden > 0 && (
-        <div className={cn("shrink-0 px-4", expanded ? "order-first pb-1" : "pb-3")}>
-          <Button
-            variant="link"
-            size="xs"
-            aria-expanded={expanded}
-            aria-controls={regionId}
-            onClick={() => setExpanded(!expanded)}
-            className="h-auto px-0 py-1"
-          >
-            {expanded ? t("updates.notes_less") : t("updates.more_notes", { n: preview.hidden })}
-          </Button>
-        </div>
-      )}
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={t("updates.notes")}
+      className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 leading-5 wrap-anywhere focus-visible:outline-ring focus-visible:-outline-offset-2"
+    >
+      {releases.length === 0 && <p className="text-muted-foreground">{t("updates.no_notes")}</p>}
+      {releases.map(({ version, date, blocks }) => (
+        <section key={version} className="mt-4 first:mt-0">
+          {version !== offered && (
+            <h3 className="mb-1 text-muted-foreground">
+              <ReleaseLabel version={version} date={date} />
+            </h3>
+          )}
+          <div>
+            {groupItems(blocks).map((block, index) => (
+              <Block key={index} block={block} />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

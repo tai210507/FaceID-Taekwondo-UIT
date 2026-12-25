@@ -3,15 +3,15 @@ import { net } from "electron";
 import { log } from "./log";
 import { channelOf, compareVersions } from "./prepare";
 
-/** apps/web/src/lib/updates.ts renders these. Keep both copies in step. */
-export type ReleaseNote = { version: string; markdown: string };
+/** apps/web/src/lib/updates.ts renders these. `date` is an ISO string. Keep both copies in step. */
+export type ReleaseNote = { version: string; markdown: string; date?: string };
 
 const RELEASES_URL =
   "https://api.github.com/repos/tai210507/FaceID-Taekwondo-UIT/releases?per_page=100";
 const TIMEOUT_MS = 5_000;
 const TAG = /^faceid@(\d+\.\d+\.\d+(?:-canary\.\d+)?)$/;
 
-type GitHubRelease = { tag_name: string; body: string | null };
+type GitHubRelease = { tag_name: string; body: string | null; published_at: string };
 
 export const toOffer = (version: string, releaseNotes: ReleaseNote[] = []) =>
   releaseNotes.length ? { version, releaseNotes } : { version };
@@ -27,9 +27,9 @@ async function skippedReleases(installed: string, offered: string): Promise<Rele
     const releases = (await response.json()) as GitHubRelease[];
 
     return releases
-      .flatMap(({ tag_name, body }) => {
+      .flatMap(({ tag_name, body, published_at }) => {
         const version = TAG.exec(tag_name)?.[1];
-        return version && body?.trim() ? [{ version, markdown: body }] : [];
+        return version && body?.trim() ? [{ version, markdown: body, date: published_at }] : [];
       })
       .filter(
         ({ version }) =>
@@ -44,6 +44,8 @@ async function skippedReleases(installed: string, offered: string): Promise<Rele
   }
 }
 
+type Manifest = { version: string; releaseNotes?: unknown; releaseDate?: string };
+
 /**
  * Turns a manifest into an offer with the notes of every release since `installed`, newest first.
  * The manifest describes only its own release, so GitHub supplies the ones in between, once per offered version.
@@ -51,7 +53,7 @@ async function skippedReleases(installed: string, offered: string): Promise<Rele
 export function offerReader(installed: string) {
   let skipped: { before: string; notes: ReleaseNote[] } | null = null;
 
-  return async ({ version, releaseNotes }: { version: string; releaseNotes?: unknown }) => {
+  return async ({ version, releaseNotes, releaseDate }: Manifest) => {
     if (skipped?.before !== version) {
       const notes = await skippedReleases(installed, version);
       skipped = notes && { before: version, notes };
@@ -59,7 +61,7 @@ export function offerReader(installed: string) {
 
     const newest =
       typeof releaseNotes === "string" && releaseNotes.trim()
-        ? [{ version, markdown: releaseNotes }]
+        ? [{ version, markdown: releaseNotes, date: releaseDate }]
         : [];
     return toOffer(version, [...newest, ...(skipped?.notes ?? [])]);
   };
