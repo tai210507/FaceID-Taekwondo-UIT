@@ -3,14 +3,20 @@ import { IntlProvider } from "use-intl";
 import { describe, expect, test } from "vite-plus/test";
 
 import { MESSAGES, type Locale } from "@/lib/i18n";
+import type { ReleaseNote } from "@/lib/updates";
 
 import { UpdateNotes } from "../../components/update-notes";
-import { parseReleaseNotes, parseSpans, previewNotes, selectLanguage } from "../release-notes";
+import { parseReleaseNotes, parseSpans, selectLanguage } from "../release-notes";
 
-const render = (markdown: string | undefined, locale: Locale = "en") =>
+const NOW = new Date("2026-12-25T00:00:00Z");
+
+const render = (notes: string | ReleaseNote[] | undefined, locale: Locale = "en") =>
   renderToStaticMarkup(
-    <IntlProvider locale={locale} messages={MESSAGES[locale]} timeZone="Asia/Ho_Chi_Minh">
-      <UpdateNotes markdown={markdown} />
+    <IntlProvider locale={locale} messages={MESSAGES[locale]} timeZone="Asia/Ho_Chi_Minh" now={NOW}>
+      <UpdateNotes
+        offered={typeof notes === "string" ? "0.2.1" : notes?.[0]?.version}
+        notes={typeof notes === "string" ? [{ version: "0.2.1", markdown: notes }] : notes}
+      />
     </IntlProvider>
   );
 
@@ -133,72 +139,6 @@ describe("release notes", () => {
     expect(render("", "vi")).toContain(MESSAGES.vi.general.updates.no_notes);
     expect(render(undefined)).toContain('aria-label="Release notes"');
   });
-
-  test("previews the first three changes with their nested details and counts the rest", () => {
-    const blocks = parseReleaseNotes(
-      [
-        "### Features",
-        "- one",
-        "  - detail",
-        "- two",
-        "### Fixes",
-        "- three",
-        "- four",
-        "- five",
-      ].join("\n")
-    );
-
-    const { visible, hidden } = previewNotes(blocks, 3);
-
-    expect(hidden).toBe(2);
-    expect(visible.map((block) => block.kind)).toEqual([
-      "heading",
-      "item",
-      "item",
-      "item",
-      "heading",
-      "item",
-    ]);
-  });
-
-  test("drops a heading whose changes are all hidden", () => {
-    const blocks = parseReleaseNotes("- one\n- two\n- three\n### Fixes\n- four");
-
-    const { visible, hidden } = previewNotes(blocks, 3);
-
-    expect(hidden).toBe(1);
-    expect(visible.at(-1)).toEqual({
-      kind: "item",
-      depth: 0,
-      spans: [{ style: "text", text: "three" }],
-    });
-  });
-
-  test("counts paragraphs as changes when the notes have no bullets", () => {
-    const blocks = parseReleaseNotes("First.\n\nSecond.\n\nThird.\n\nFourth.");
-
-    expect(previewNotes(blocks, 3)).toEqual({ visible: blocks.slice(0, 3), hidden: 1 });
-  });
-
-  test("shows every block when there are three changes or fewer", () => {
-    const blocks = parseReleaseNotes("Intro.\n\n- one\n- two\n- three\n\nThanks!");
-
-    expect(previewNotes(blocks, 3)).toEqual({ visible: blocks, hidden: 0 });
-  });
-
-  test("offers the hidden changes in the staff's language", () => {
-    const many = render("- one\n- two\n- three\n- four\n- five");
-    const one = render("- one\n- two\n- three\n- four");
-
-    expect(many.match(/<li/g)).toHaveLength(3);
-    expect(many).toContain("and 2 more changes…");
-    expect(many).toContain('aria-expanded="false"');
-    expect(one).toContain("and 1 more change…");
-    expect(render("- one\n- two\n- three\n- four", "vi")).toContain(
-      MESSAGES.vi.general.updates.more_notes.replace("{n}", "1")
-    );
-    expect(render("- one\n- two\n- three")).not.toContain("aria-expanded");
-  });
 });
 
 const bilingual = (english: string[], vietnamese: string[]) =>
@@ -225,13 +165,6 @@ describe("bilingual release notes", () => {
     expect(en + vi).not.toContain("<h4");
   });
 
-  test("counts hidden changes within the chosen language only", () => {
-    expect(render(FEED)).toContain("and 1 more change…");
-    expect(render(FEED, "vi")).toContain(
-      MESSAGES.vi.general.updates.more_notes.replace("{n}", "1")
-    );
-  });
-
   test("falls back when the selected translation is missing or empty", () => {
     expect(render("## English\n- Works.", "vi")).toContain(">Works.</li>");
     expect(render(bilingual(["- Works."], []), "vi")).toContain(">Works.</li>");
@@ -245,5 +178,49 @@ describe("bilingual release notes", () => {
     expect(render(`Intro.\n\n${bilingual(["- one"], ["- B"])}`, "vi")).toMatch(
       /<p[^>]*>Intro\.<\/p>.*>B<\/li>/
     );
+  });
+});
+
+describe("notes of several releases", () => {
+  const RELEASES: ReleaseNote[] = [
+    {
+      version: "0.2.2-canary.4",
+      markdown: bilingual(["- Four"], ["- vi four"]),
+      date: "2026-12-24T18:00:00Z",
+    },
+    {
+      version: "0.2.2-canary.3",
+      markdown: bilingual(["- Three", "- Two", "- One"], ["- vi three"]),
+      date: "2026-12-23T23:00:00Z",
+    },
+  ];
+
+  test("labels each older release with its version and age, above its changes", () => {
+    const html = render(RELEASES);
+
+    expect(html).toMatch(/Four<\/li>.*<h3[^>]*>0\.2\.2-canary\.3 · 1d ago<\/h3>.*Three<\/li>/);
+    expect(html).not.toContain("0.2.2-canary.4");
+  });
+
+  test("shows every change without a control to expand them", () => {
+    const html = render(RELEASES);
+
+    expect(html.match(/<li/g)).toHaveLength(4);
+    expect(html).not.toContain("<button");
+  });
+
+  test("uses the staff's language for changes and ages", () => {
+    const html = render(RELEASES, "vi");
+    const age = new Intl.RelativeTimeFormat("vi", { style: "narrow" }).format(-1, "day");
+
+    expect(html).toContain(age);
+    expect(html).toContain("vi three");
+    expect(html).not.toMatch(/Four|Three/);
+  });
+
+  test("leaves out a release with no notes", () => {
+    const html = render([RELEASES[0]!, { version: "0.2.2-canary.3", markdown: "" }]);
+
+    expect(html).not.toContain("0.2.2-canary.3");
   });
 });

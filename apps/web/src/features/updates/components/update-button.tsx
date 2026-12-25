@@ -15,7 +15,7 @@ import type { MessageKey } from "@/lib/i18n";
 import { CHANNEL_LABELS, updateButton, type Channel, type UpdateState } from "@/lib/updates";
 import { sendUpdateAction, useUpdates } from "@/services/updates/hooks";
 
-import { UpdateNotes } from "./update-notes";
+import { ReleaseLabel, UpdateNotes } from "./update-notes";
 import { UpdateRestartDialog } from "./update-restart-dialog";
 
 type Shown = Extract<UpdateState, { status: "available" | "downloading" | "ready" | "error" }>;
@@ -114,7 +114,15 @@ function UpdateControl({ update, currentChannel }: { update: Shown; currentChann
   if (!button) return null;
 
   const { key, values, action } = button;
-  const detail = update.status === "error" ? update.message : update.version;
+  const detail =
+    update.status === "error" ? (
+      update.message
+    ) : (
+      <ReleaseLabel
+        version={update.version ?? ""}
+        date={update.releaseNotes?.find(({ version }) => version === update.version)?.date}
+      />
+    );
 
   const press = () => {
     // A question left open by a failed update must not return once the retry is ready.
@@ -167,7 +175,7 @@ function UpdateControl({ update, currentChannel }: { update: Shown; currentChann
           finalFocus={false}
           side="bottom"
           align="end"
-          className="flex max-h-[min(24rem,calc(var(--available-height)-0.5rem))] w-88 max-w-[calc(100vw-2rem)] flex-col p-0 text-left text-xs"
+          className="flex max-h-[min(28rem,calc(var(--available-height)-0.5rem))] w-88 max-w-[calc(100vw-2rem)] flex-col p-0 text-left text-xs"
         >
           <div className="shrink-0 px-4 pt-3 pb-2">
             <PopoverTitle className="text-sm leading-5 font-medium">
@@ -179,7 +187,11 @@ function UpdateControl({ update, currentChannel }: { update: Shown; currentChann
             )}
           </div>
           {update.status !== "error" && (
-            <UpdateNotes key={update.version} markdown={update.releaseNotes} />
+            <UpdateNotes
+              key={update.version}
+              offered={update.version}
+              notes={update.releaseNotes}
+            />
           )}
         </PopoverContent>
       </Popover>

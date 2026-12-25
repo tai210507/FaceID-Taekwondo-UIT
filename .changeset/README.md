@@ -28,6 +28,6 @@ VI: **Kết nối lại camera:** Ứng dụng tiếp tục quét khi bạn kế
 
 PR titles starting with `feat`, `fix` or `perf` require at least one new `faceid` Changeset. For internal work, the `no-release-note` label waives that requirement. Other PRs can include notes voluntarily. CI checks the format of every pending entry even when the label is present.
 
-Run `bun run check:changesets` to check the format. The update popover shows the first three changes in the app language. Staff can expand the rest without opening GitHub.
+Run `bun run check:changesets` to check the format. The update popover lists the changes of every version since the installed one in the app language. Staff scroll to read older versions.
 
 The release workflow applies pending changesets when it picks a canary version. Promoting a canary to stable commits the version bump and `apps/desktop/CHANGELOG.md` to `canary`.
