@@ -2,20 +2,22 @@ import type { MessageKey } from "@/lib/i18n";
 
 export type Channel = "stable" | "canary";
 
+export type ReleaseNote = { version: string; markdown: string };
+
 /** apps/desktop/src/main/updates.ts owns these and sends every change. Keep both copies in step. */
 export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "unpublished" }
-  | { status: "available"; version: string; releaseNotes?: string }
+  | { status: "available"; version: string; releaseNotes?: ReleaseNote[] }
   | {
       status: "downloading";
       channel: Channel;
       progress: number;
       version?: string;
-      releaseNotes?: string;
+      releaseNotes?: ReleaseNote[];
     }
-  | { status: "ready"; channel: Channel; version: string; releaseNotes?: string }
+  | { status: "ready"; channel: Channel; version: string; releaseNotes?: ReleaseNote[] }
   | { status: "error"; channel: Channel; reason: "not-published" | "failed"; message: string };
 
 export type AppInfo = { version: string; channel: string };

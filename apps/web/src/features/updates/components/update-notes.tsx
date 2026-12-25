@@ -3,13 +3,9 @@ import { cn } from "@workspace/ui/lib/utils";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
-import {
-  parseReleaseNotes,
-  previewNotes,
-  selectLanguage,
-  type NoteBlock,
-  type NoteSpan,
-} from "../lib/release-notes";
+import type { ReleaseNote } from "@/lib/updates";
+
+import { previewNotes, readReleases, type NoteBlock, type NoteSpan } from "../lib/release-notes";
 
 const SPAN_CLASS: Record<NoteSpan["style"], string | undefined> = {
   text: undefined,
@@ -87,13 +83,13 @@ function Block({ block }: { block: Group }) {
   );
 }
 
-/** Previews the release and expands the full notes in place. */
-export function UpdateNotes({ markdown }: { markdown?: string }) {
+/** Previews the releases and expands the full notes in place. */
+export function UpdateNotes({ notes = [] }: { notes?: ReleaseNote[] }) {
   const t = useTranslations("general");
   const regionId = useId();
   const [expanded, setExpanded] = useState(false);
   const locale = useLocale();
-  const blocks = selectLanguage(parseReleaseNotes(markdown), locale);
+  const blocks = readReleases(notes, locale);
   const preview = previewNotes(blocks, PREVIEW_CHANGES);
   const shown = expanded ? blocks : preview.visible;
 

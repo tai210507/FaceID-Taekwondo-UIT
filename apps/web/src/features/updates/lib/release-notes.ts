@@ -1,4 +1,5 @@
 import { LOCALES, MESSAGES, type Locale } from "@/lib/i18n";
+import type { ReleaseNote } from "@/lib/updates";
 
 export type NoteSpan = { style: "text" | "strong" | "em" | "code"; text: string };
 
@@ -151,4 +152,21 @@ export function selectLanguage(blocks: NoteBlock[], locale: Locale): NoteBlock[]
 
   const fallback = locale === "vi" ? "en" : "vi";
   return shared.concat(sections[locale].length ? sections[locale] : sections[fallback]);
+}
+
+/** Joins the releases' notes in one language. Each release gets its version as a heading when there are several. */
+export function readReleases(notes: ReleaseNote[], locale: Locale): NoteBlock[] {
+  const releases = notes
+    .map(({ version, markdown }) => ({
+      version,
+      blocks: selectLanguage(parseReleaseNotes(markdown), locale),
+    }))
+    .filter(({ blocks }) => blocks.length > 0);
+
+  if (releases.length <= 1) return releases.flatMap(({ blocks }) => blocks);
+
+  return releases.flatMap(({ version, blocks }) => [
+    { kind: "heading", spans: [{ style: "text", text: version }] },
+    ...blocks,
+  ]);
 }

@@ -179,7 +179,7 @@ function UpdateControl({ update, currentChannel }: { update: Shown; currentChann
             )}
           </div>
           {update.status !== "error" && (
-            <UpdateNotes key={update.version} markdown={update.releaseNotes} />
+            <UpdateNotes key={update.version} notes={update.releaseNotes} />
           )}
         </PopoverContent>
       </Popover>

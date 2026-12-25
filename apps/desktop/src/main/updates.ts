@@ -1,5 +1,6 @@
 import { copyFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import { app, shell } from "electron";
 import electronUpdater, { CancellationToken } from "electron-updater";
@@ -22,6 +23,7 @@ import {
   takePendingUpdate,
   writePendingUpdate,
 } from "./swap";
+import { offerReader, toOffer, type ReleaseNote } from "./update-offer";
 
 const { autoUpdater } = electronUpdater;
 
@@ -34,15 +36,15 @@ export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "unpublished" }
-  | { status: "available"; version: string; releaseNotes?: string }
+  | { status: "available"; version: string; releaseNotes?: ReleaseNote[] }
   | {
       status: "downloading";
       channel: Channel;
       progress: number;
       version?: string;
-      releaseNotes?: string;
+      releaseNotes?: ReleaseNote[];
     }
-  | { status: "ready"; channel: Channel; version: string; releaseNotes?: string }
+  | { status: "ready"; channel: Channel; version: string; releaseNotes?: ReleaseNote[] }
   | { status: "error"; channel: Channel; reason: "not-published" | "failed"; message: string };
 
 export type AppInfo = { version: string; channel: string };
@@ -81,11 +83,6 @@ const failedState = (target: Channel, error: unknown): UpdateState => ({
   message: errorMessage(error),
 });
 
-function offered({ version, releaseNotes }: { version: string; releaseNotes?: unknown }) {
-  if (typeof releaseNotes !== "string" || !releaseNotes.trim()) return { version };
-  return { version, releaseNotes };
-}
-
 /**
  * Checks for updates on a timer and runs the page's update actions. It never downloads or restarts on its own,
  * because staff may be in the middle of taking attendance. `push` receives every state change.
@@ -96,6 +93,7 @@ export function startUpdates(
 ): Record<UpdateAction, (message: HostMessage) => unknown> {
   const channel = FACEID_CHANNEL;
   const info: AppInfo = { version: app.getVersion(), channel };
+  const readOffer = offerReader(info.version);
   const installDir = dirname(process.execPath);
   const exeName = basename(process.execPath);
   const sevenZip = join(process.resourcesPath ?? "", "7za.exe");
@@ -138,7 +136,7 @@ export function startUpdates(
     try {
       const result = await autoUpdater.checkForUpdates();
       if (!result?.isUpdateAvailable) return set({ status: "idle" });
-      const offer = offered(result.updateInfo);
+      const offer = await readOffer(result.updateInfo);
       const ready =
         canSwap && !useInstaller && (await readPrepared(readyDir(installDir, offer.version)));
       set(ready ? { status: "ready", channel, ...offer } : { status: "available", ...offer });
@@ -170,7 +168,10 @@ export function startUpdates(
 
   async function prepare(target: Channel) {
     if (channel === "dev" || busy()) return;
-    const known = state.status === "available" && target === channel ? offered(state) : undefined;
+    const known =
+      state.status === "available" && target === channel
+        ? toOffer(state.version, state.releaseNotes)
+        : undefined;
     const run = { cancel: new CancellationToken(), unpack: new AbortController() };
     job = run;
     set({ status: "downloading", channel: target, progress: 0, ...known });
@@ -183,7 +184,7 @@ export function startUpdates(
 
       const infoResult = result?.updateInfo;
       if (!infoResult) throw new Error(`The ${target} channel has no update`);
-      const offer = offered(infoResult);
+      const offer = await readOffer(infoResult);
       if (target !== channel && channelOf(offer.version) !== target) {
         throw new Error(`The ${target} channel offers version ${offer.version}`);
       }
@@ -198,7 +199,7 @@ export function startUpdates(
         return set({ status: "ready", channel: target, ...offer });
       }
 
-      if (known?.version !== offer.version || known.releaseNotes !== offer.releaseNotes) {
+      if (!isDeepStrictEqual(known, offer)) {
         set({ status: "downloading", channel: target, progress: 0, ...offer });
       }
       const [installer] = await autoUpdater.downloadUpdate(run.cancel);
