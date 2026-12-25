@@ -3,14 +3,17 @@ import { IntlProvider } from "use-intl";
 import { describe, expect, test } from "vite-plus/test";
 
 import { MESSAGES, type Locale } from "@/lib/i18n";
+import type { ReleaseNote } from "@/lib/updates";
 
 import { UpdateNotes } from "../../components/update-notes";
 import { parseReleaseNotes, parseSpans, previewNotes, selectLanguage } from "../release-notes";
 
-const render = (markdown: string | undefined, locale: Locale = "en") =>
+const render = (notes: string | ReleaseNote[] | undefined, locale: Locale = "en") =>
   renderToStaticMarkup(
     <IntlProvider locale={locale} messages={MESSAGES[locale]} timeZone="Asia/Ho_Chi_Minh">
-      <UpdateNotes markdown={markdown} />
+      <UpdateNotes
+        notes={typeof notes === "string" ? [{ version: "0.2.1", markdown: notes }] : notes}
+      />
     </IntlProvider>
   );
 
@@ -245,5 +248,41 @@ describe("bilingual release notes", () => {
     expect(render(`Intro.\n\n${bilingual(["- one"], ["- B"])}`, "vi")).toMatch(
       /<p[^>]*>Intro\.<\/p>.*>B<\/li>/
     );
+  });
+});
+
+describe("notes of several releases", () => {
+  const RELEASES: ReleaseNote[] = [
+    { version: "0.2.2-canary.4", markdown: bilingual(["- Four"], ["- vi four"]) },
+    { version: "0.2.2-canary.3", markdown: bilingual(["- Three"], ["- vi three"]) },
+  ];
+
+  test("puts each release's changes under its version in the staff's language", () => {
+    const html = render(RELEASES, "vi");
+
+    expect(html).toMatch(
+      /<h4[^>]*>0\.2\.2-canary\.4<\/h4>.*vi four.*0\.2\.2-canary\.3<\/h4>.*vi three/
+    );
+    expect(html).not.toMatch(/Four|Three/);
+  });
+
+  test("omits the version when there is one release", () => {
+    expect(render(RELEASES.slice(0, 1))).not.toContain("<h4");
+  });
+
+  test("leaves out a release with no notes", () => {
+    const html = render([RELEASES[0]!, { version: "0.2.2-canary.3", markdown: "" }]);
+
+    expect(html).not.toContain("0.2.2-canary.3");
+  });
+
+  test("counts hidden changes across releases", () => {
+    const html = render([
+      { version: "0.2.2-canary.4", markdown: "- one\n- two" },
+      { version: "0.2.2-canary.3", markdown: "- three\n- four\n- five" },
+    ]);
+
+    expect(html.match(/<li/g)).toHaveLength(3);
+    expect(html).toContain("and 2 more changes…");
   });
 });

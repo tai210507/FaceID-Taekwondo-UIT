@@ -11,6 +11,10 @@ import type { UpdateState } from "./updates";
 const userData = mkdtempSync(join(tmpdir(), "faceid-updates-"));
 const openExternal = mock(async (_url: string) => {});
 
+let installed = "0.2.0";
+let published: { tag_name: string; body: string | null }[] = [];
+const netFetch = mock(async (_url: string, _init?: RequestInit) => Response.json(published));
+
 class FakeToken {
   cancelled = false;
   cancel() {
@@ -54,8 +58,9 @@ const autoUpdater = new FakeUpdater();
 
 // Bun keeps module mocks across test files, so this one also covers what window.test.ts loads.
 mock.module("electron", () => ({
-  app: { getVersion: () => "0.2.0", getPath: () => userData, quit: () => {} },
+  app: { getVersion: () => installed, getPath: () => userData, quit: () => {} },
   BrowserWindow: class {},
+  net: { fetch: netFetch },
   screen: {},
   shell: { openExternal },
 }));
@@ -101,6 +106,9 @@ beforeEach(() => {
   autoUpdater.downloadUpdate.mockClear();
   autoUpdater.quitAndInstall.mockClear();
   openExternal.mockClear();
+  netFetch.mockClear();
+  installed = "0.2.0";
+  published = [];
 });
 
 afterAll(() => {
@@ -269,6 +277,8 @@ test("opens the other channel's installer in the browser on Linux", async () => 
 });
 
 describe("release notes", () => {
+  const note = (version: string, markdown: string) => ({ version, markdown });
+
   test("follow the update from available through download to ready", async () => {
     const { actions, updates } = start();
     autoUpdater.offered = "0.2.1";
@@ -281,7 +291,7 @@ describe("release notes", () => {
     await actions.check({});
     await actions.download({});
 
-    const notes = { version: "0.2.1", releaseNotes: "## Fixes\n- Faster check-in" };
+    const notes = { version: "0.2.1", releaseNotes: [note("0.2.1", autoUpdater.notes)] };
     expect(updates).toEqual([
       { status: "checking" },
       { status: "available", ...notes },
@@ -300,7 +310,8 @@ describe("release notes", () => {
     autoUpdater.notes = "New notes";
     await actions.download({});
 
-    const latest = { version: "0.3.0-canary.2", releaseNotes: "New notes" };
+    const version = "0.3.0-canary.2";
+    const latest = { version, releaseNotes: [note(version, "New notes")] };
     expect(updates.at(-2)).toEqual({
       status: "downloading",
       channel: "stable",
@@ -320,5 +331,23 @@ describe("release notes", () => {
     await actions.check({});
 
     expect(updates.at(-1)).toEqual({ status: "available", version: "0.3.0-canary.2" });
+  });
+
+  test("list every canary after the installed one, newest first", async () => {
+    Object.assign(globalThis, { FACEID_CHANNEL: "canary" });
+    installed = "0.2.2-canary.2";
+    published = [4, 3, 2].map((n) => ({
+      tag_name: `faceid@0.2.2-canary.${n}`,
+      body: `Notes ${n}`,
+    }));
+    autoUpdater.offered = "0.2.2-canary.4";
+    autoUpdater.notes = "Notes 4";
+    const { actions, updates } = start();
+
+    await actions.check({});
+
+    expect(updates.at(-1)).toMatchObject({
+      releaseNotes: [note("0.2.2-canary.4", "Notes 4"), note("0.2.2-canary.3", "Notes 3")],
+    });
   });
 });
