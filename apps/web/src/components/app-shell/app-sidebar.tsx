@@ -134,7 +134,6 @@ export function AppSidebarSearch() {
             <span className="truncate rail-fade">
               <T k="search" />
             </span>
-            {/* The rail's button is 12rem narrower, so this offset leaves the shortcut in place while it fades. */}
             <Kbd className="absolute right-2 rail-hide group-data-[collapsible=icon]:-right-46">
               {SHORTCUT}
             </Kbd>
