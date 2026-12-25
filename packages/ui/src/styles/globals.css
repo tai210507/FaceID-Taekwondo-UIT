@@ -185,14 +185,14 @@
 
 /* Parts that only one sidebar state shows. They fade for as long as `glide` slides, then `visibility` takes them out of focus and screen readers. It flips in one step, because interpolating it restyles every sliding part on each frame. */
 @utility rail-hide {
-  transition: opacity 200ms linear;
+  transition: opacity 150ms linear;
 
   [data-collapsible="icon"] & {
     visibility: hidden;
     opacity: 0;
     transition:
-      opacity 200ms linear,
-      visibility 0s 200ms;
+      opacity 150ms linear,
+      visibility 0s 150ms;
   }
 }
 
@@ -200,19 +200,19 @@
   visibility: hidden;
   opacity: 0;
   transition:
-    opacity 200ms linear,
-    visibility 0s 200ms;
+    opacity 150ms linear,
+    visibility 0s 150ms;
 
   [data-collapsible="icon"] & {
     visibility: visible;
     opacity: 1;
-    transition: opacity 200ms linear;
+    transition: opacity 150ms linear;
   }
 }
 
 /* A label the rail cuts off. It keeps naming its button, so it only turns transparent. */
 @utility rail-fade {
-  transition: opacity 200ms linear;
+  transition: opacity 150ms linear;
 
   [data-collapsible="icon"] & {
     opacity: 0;
