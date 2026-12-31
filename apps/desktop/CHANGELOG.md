@@ -1,5 +1,45 @@
 # faceid
 
+## 0.2.2
+
+### Patch Changes
+
+- [#54](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/54) [`f0e8132`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/f0e8132cf9825c25b7917e1db8a34c8960df021a) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Restart confirmation:** The app asks before it restarts to install an update or switch channels, so you can finish what you are doing first.
+
+  VI: **Xác nhận khởi động lại:** Ứng dụng sẽ hỏi trước khi khởi động lại để cài bản cập nhật hoặc chuyển kênh, nhờ đó bạn có thể hoàn tất việc đang làm.
+
+- [#52](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/52) [`5e17da1`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/5e17da1b7e8df5e7f80b4f718b5fd59a7643b15d) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Development build:** Developers can run the development build while the installed app stays open. The installed app works as before.
+
+  VI: **Bản phát triển:** Lập trình viên có thể chạy bản phát triển trong khi ứng dụng đã cài đặt vẫn mở. Ứng dụng đã cài đặt hoạt động như trước.
+
+- [#58](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/58) [`2406670`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/2406670fa4bda64213b204d97571ea1207752149) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Sidebar transition:** Sidebar now expands or collapses faster and smoother.
+
+  VI: **Chuyển động sidebar:** Sidebar mở rộng hoặc thu gọn nhanh và mượt hơn.
+
+- [#50](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/50) [`0351a12`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/0351a1287010749770a6e1121cb131d0bb354e8f) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Faster channel switching:** Switching between Canary and Stable downloads and unpacks in the background, then swaps builds on restart in under two seconds.
+
+  VI: **Chuyển kênh nhanh hơn:** Chuyển đổi giữa bản Canary và Stable sẽ tải và giải nén trong nền, rồi đổi bản khi khởi động lại trong chưa đầy hai giây.
+
+- [#49](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/49) [`e99bc27`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/e99bc27e59817e642bfa4e5b12de8176732be275) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Update preview:** Hover over the update button to see the first three changes in your language. Expand the list to read the rest.
+
+  VI: **Xem trước bản cập nhật:** Di chuột đến nút cập nhật để xem ba thay đổi đầu tiên bằng ngôn ngữ đã chọn. Mở rộng danh sách để xem phần còn lại.
+
+- [#51](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/51) [`efba295`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/efba2951efd192f75e25aefff0c278404245d4b9) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Selection bar:** The bar for selected members now fades out instead of disappearing at once.
+
+  VI: **Thanh chọn thành viên:** Thanh thao tác cho các thành viên đã chọn giờ mờ dần thay vì biến mất ngay.
+
+- [#57](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/57) [`2558b48`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/2558b48bdeb49f769d8d75b936fe13b1bea8b3e0) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Notes for skipped versions:** The update popover lists the changes of every version since yours, grouped by version, instead of only the newest one.
+
+  VI: **Ghi chú của các bản đã bỏ qua:** Khung cập nhật liệt kê thay đổi của mọi phiên bản sau bản bạn đang dùng, chia theo từng phiên bản, thay vì chỉ bản mới nhất.
+
+- [#55](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/55) [`92df651`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/92df65159862886b4f3a6a1868e48d1167d49274) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Sooner update check:** The app looks for a new version 5 seconds after it opens instead of 15, so the update button appears sooner.
+
+  VI: **Kiểm tra cập nhật sớm hơn:** Ứng dụng tìm phiên bản mới sau khi mở 5 giây thay vì 15 giây, nhờ đó nút cập nhật xuất hiện sớm hơn.
+
+- [#51](https://github.com/tai210507/FaceID-Taekwondo-UIT/pull/51) [`d6e12a2`](https://github.com/tai210507/FaceID-Taekwondo-UIT/commit/d6e12a2b6d09e187bcd1d7b853bda9d898a9550a) Thanks [@gbaolt](https://github.com/gbaolt)! - EN: **Smoother sidebar:** The account menu, the rest of the sidebar and the page beside it now glide in a straight line when you collapse or expand the sidebar, with less work for your computer. The toggle button stays at the left edge, so you can click it again without moving the pointer.
+
+  VI: **Thanh bên mượt hơn:** Menu tài khoản, các mục khác trong thanh bên và nội dung trang bên cạnh giờ di chuyển theo đường thẳng khi bạn thu gọn hoặc mở rộng thanh bên, và máy tính phải xử lý ít hơn. Nút thu gọn luôn nằm sát mép trái, nên bạn có thể bấm lại mà không cần di chuyển con trỏ.
+
 ## 0.2.1
 
 ### Patch Changes
